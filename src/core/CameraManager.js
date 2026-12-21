@@ -38,7 +38,10 @@ export default class CameraManager {
         this.controls = new OrbitControls(this.instance, this.canvas)
         this.controls.enableDamping = true // inercia suave; exige controls.update() cada frame
         this.controls.dampingFactor = 0.08
-        this.controls.maxPolarAngle = Math.PI * 0.495 // no pasar por debajo del suelo
+        // Ángulo polar = ángulo entre "arriba" y la dirección target → cámara.
+        // > 90° significa que la cámara está MÁS BAJA que su target (mira hacia arriba),
+        // como en el encuadre hero. Limitarlo a 90° "corregiría" la cámara sin avisar.
+        this.controls.maxPolarAngle = Math.PI * 0.62
         this.controls.minDistance = 1
         this.controls.maxDistance = config.camera.far * 0.5
     }

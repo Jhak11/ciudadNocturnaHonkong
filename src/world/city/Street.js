@@ -7,7 +7,7 @@ import m from '../../config/measurements.js'
  *
  *   - Asfalto: un único plano grande (las calles son el hueco entre manzanas)
  *   - Aceras: una losa de 15 cm por manzana
- *   - Marcas de la avenida: línea central doble y separadores de carril
+ * La avenida (carriles, medianas, tranvía) está en Avenue.js.
  */
 export default class Street {
     constructor(layout, materials, isVisible = () => true) {
@@ -17,7 +17,6 @@ export default class Street {
 
         this.#createGround(layout.bounds, materials.ground)
         this.#createSidewalks(layout.blocks.filter(isVisible), materials.sidewalk)
-        this.#createAvenueMarkings(layout.avenue, materials.roadLine)
     }
 
     #createGround(bounds, material) {
@@ -45,19 +44,6 @@ export default class Street {
         }
     }
 
-    /** 4 carriles de 5 m: línea central doble + 2 separadores. Leen la escala y la dirección. */
-    #createAvenueMarkings(avenue, material) {
-        const length = avenue.z1 - avenue.z0
-        const geometry = new THREE.PlaneGeometry(0.15, length).rotateX(-Math.PI / 2)
-        this.geometries.push(geometry)
-        const lane = (avenue.x1 - avenue.x0) / 4
-        for (const x of [-0.2, 0.2, -lane, lane]) {
-            const line = new THREE.Mesh(geometry, material)
-            // 2 cm sobre el asfalto: a la misma altura habría z-fighting (parpadeo)
-            line.position.set(x, 0.02, (avenue.z0 + avenue.z1) / 2)
-            this.group.add(line)
-        }
-    }
 
     dispose() {
         this.geometries.forEach((g) => g.dispose())

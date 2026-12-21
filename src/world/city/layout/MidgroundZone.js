@@ -6,7 +6,7 @@ import { insetRect, rectWidth, rectDepth, rectsOverlap, rectTouchesCircle } from
  * MidgroundZone — zona media: manzanas generadas por procedimiento.
  *
  * Para cada manzana:
- *   1. retirar las aceras (5 m frente a la avenida, 2.5 m en el resto)
+ *   1. retirar las aceras (la de la avenida según el lado, 2.5 m en el resto)
  *   2. dividir en lotes de 22–40 m de frente
  *   3. por lote: altura según el anillo (más alto junto a la avenida) + azar controlado
  *   4. arquetipo según la altura → BuildingMassing → masas
@@ -35,7 +35,7 @@ export default class MidgroundZone {
     #fillBlock(block) {
         const r = this.random
         const sw = m.street.sidewalk
-        const av = m.avenue.sidewalk
+        const av = block.avenueSidewalk
         // [oeste, sur, este, norte]: el lado que da a la avenida lleva la acera ancha
         const inset = block.facesAvenue ? (block.side < 0 ? [sw, sw, av, sw] : [av, sw, sw, sw]) : sw
         const inner = insetRect(block.rect, inset)

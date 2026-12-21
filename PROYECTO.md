@@ -155,13 +155,14 @@ Proyecto3DPacificRim/
 ├── docs/
 │   └── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
 ├── tools/
-│   └── project.mjs             # Proyecta objetos 3D a píxeles de la referencia (validación numérica en Node)
+│   ├── camera-match.mjs        # Proyección inversa: píxel → metros (planta y alturas) para el camera match
+│   └── project.mjs             # Proyección directa: objetos 3D → píxeles de la referencia (validación)
 │
 ├── public/                     # Archivos estáticos (se sirven tal cual, sin procesar)
 │   ├── models/                 # .glb exportados desde Blender (robot, criatura, props)
 │   ├── textures/               # Texturas (asfalto, normal maps, letreros, HDRI)
 │   ├── draco/                  # Decodificador Draco (copiado de three/examples/jsm/libs/draco)
-│   └── reference/reference.jpg # Imagen de referencia para el overlay
+│   └── reference/              # Referencias para el overlay: greybox.jpg, color.jpg, reference.jpg (original)
 │
 └── src/
     ├── main.js                 # Crea el Engine con el canvas. Nada más.
@@ -197,7 +198,8 @@ Proyecto3DPacificRim/
     │   ├── city/
     │   │   ├── City.js         # Plan de datos → objetos 3D; culling por la cámara hero (THREE.Frustum); GUI
     │   │   ├── Building.js     # Un edificio = sus masas (cajas) con la geometría unitaria compartida
-    │   │   ├── Street.js       # Asfalto, losas de acera, marcas de la avenida
+    │   │   ├── Street.js       # Asfalto y losas de acera
+    │   │   ├── Avenue.js       # Avenida de 8 carriles: medianas, vallas, tranvía, parada, marcas (geometrías fusionadas)
     │   │   ├── layout/         # DATOS PUROS (sin Three.js → se prueban en Node)
     │   │   │   ├── CityPlanner.js     # Combina las 3 zonas en un único plan
     │   │   │   ├── StreetGrid.js      # Trama: manzanas a partir de columnas y filas
@@ -252,7 +254,7 @@ Proyecto3DPacificRim/
    - `dispose()` → libera geometrías, materiales y texturas de la GPU.
 5. **Datos separados de la presentación**: `city/layout/` calcula *dónde* van las cosas (números); `City`/`Building` deciden *cómo* se ven (Three.js).
 6. **Nada mágico en el código**: medidas en `measurements.js`, plan en `cityPlan.js`, motor en `config.js`; lo ajustable se expone en la GUI.
-7. **Convenciones de escena**: `1 unidad = 1 metro`, eje **Y hacia arriba**, avenida en x = 0 avanzando hacia −Z, z = 0 en la calle del robot. Los modelos de Blender se exportan con la misma escala (*Apply Transforms* antes de exportar).
+7. **Convenciones de escena**: `1 unidad = 1 metro`, eje **Y hacia arriba**, avenida centrada en x = 0 avanzando hacia −Z, z = 0 en la calle transversal frente al edificio de esquina. Los modelos de Blender se exportan con la misma escala (*Apply Transforms* antes de exportar).
 
 ### 5.4 Clases principales y responsabilidad
 
@@ -267,7 +269,7 @@ Proyecto3DPacificRim/
 | `Renderer` | Configurar WebGL y dibujar | `update()`, `resize()` |
 | `PostProcessing` | Cadena de passes | `update()`, `resize()` |
 | `World` | Componer el mundo cuando hay recursos | `update()` |
-| `City`, `Building`, `Street` | Ciudad en 3D | `build()`, `rebuild()`, `setColorMode()`, `dispose()` |
+| `City`, `Building`, `Street`, `Avenue` | Ciudad en 3D | `build()`, `rebuild()`, `setColorMode()`, `dispose()` |
 | `CityPlanner` → `StreetGrid`, `HeroZone`, `MidgroundZone`, `SkylineZone`, `BuildingMassing` | Plan de la ciudad (solo datos) | `generate()` |
 | `Environment`, `Lighting`, `Sky`, `Rain` | Atmósfera | `update()` |
 | `Entity` → `Jaeger`, `Kaiju` | Modelos importados y animación | `update(delta)`, `play(clip)` |
@@ -308,7 +310,7 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 > colocar volúmenes simples sin materiales para validar **escala, proporciones, espacio ocupado y encuadre** antes de detallar.
 > Incluye **proxies** de los objetos futuros (robot y criatura) y **referencias de escala**.
 - **Metodología**: ver [docs/METODOLOGIA_GREYBOX.md](docs/METODOLOGIA_GREYBOX.md): leer la referencia → medidas reales → *camera match* → 3 zonas de profundidad (hero a mano, media procedural, horizonte) → regla de las 3 masas → proxies → validación con overlay → iterar.
-- **Hacer**: `measurements.js` y `cityPlan.js`; `city/layout/` (planner, trama, zonas, masas); `Building`, `Street`, `City` con culling por `THREE.Frustum`; `EntityProxy` (robot 79 m, criatura 62 m) con área reservada; `ScaleReferences`; `ReferenceOverlay`; `tools/project.mjs`.
+- **Hacer**: `measurements.js` y `cityPlan.js`; `city/layout/` (planner, trama, zonas, masas); `Building`, `Street`, `Avenue` (8 carriles), `City` con culling por `THREE.Frustum`; `EntityProxy` (robot 56 m, criatura 44 m, escala de la imagen) con área reservada; `ScaleReferences`; `ReferenceOverlay`; `tools/camera-match.mjs` y `tools/project.mjs`.
 - **Aprender**: grafo de escena, transformaciones, pivote de una caja, cámara estenopeica (FOV, focal en píxeles, horizonte, puntos de fuga), proyección mundo → pantalla (`Vector3.project`), frustum, generación procedimental reproducible.
 - **Entregable**: con el overlay activo, el horizonte, la fuga de la avenida, el robot, el podio con su torre y la criatura coinciden con la referencia.
 - **Preguntas**: ¿Por qué se escala la geometría con `mesh.scale` y no se crea una geometría nueva por edificio?

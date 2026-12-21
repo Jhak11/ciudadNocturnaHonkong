@@ -18,11 +18,11 @@ export default class ScaleReferences {
         this.disposables = []
 
         this.#createGrid(bounds)
-        // A la misma profundidad que el robot, en la acera derecha de la avenida
-        this.#createRuler(new THREE.Vector3(12, 0, -10), 200)
-        this.#createHuman(new THREE.Vector3(-20, m.curb, 14))
-        this.#createBox('Coche', m.car, new THREE.Vector3(4, 0, 12), 0)
-        this.#createBox('Autobús', m.bus, new THREE.Vector3(-6, 0, -30), 0)
+        // Regla en la acera derecha, a la profundidad del robot; vehículos en los carriles
+        this.#createRuler(new THREE.Vector3(23, 0, -49), 200)
+        this.#createHuman(new THREE.Vector3(-24, m.curb, -11))
+        this.#createBox('Coche', m.car, new THREE.Vector3(13.7, 0, -20), 0)
+        this.#createBox('Autobús', m.bus, new THREE.Vector3(18.7, 0, -75), 0)
 
         const axes = new THREE.AxesHelper(20)
         axes.position.y = 0.05

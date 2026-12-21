@@ -13,17 +13,17 @@ import config from '../config/config.js'
  *   normal     → imagen semitransparente encima
  *   difference → lo que coincide se ve oscuro; lo que no, brilla
  *
- * Guías: tercios y línea de horizonte medida en la referencia.
- * Activación: GUI (#debug) o ?ref=0.5 en la URL (opacidad).
+ * Guías: tercios, línea de horizonte y punto de fuga medidos en cada referencia.
+ * Activación: GUI (#debug) o ?ref=0.5 en la URL (opacidad); ?refimg=color|greybox|original.
  */
 export default class ReferenceOverlay {
     constructor() {
         this.engine = new Engine()
         this.debug = this.engine.debug
-        this.settings = config.reference
-
-        const urlOpacity = new URLSearchParams(window.location.search).get('ref')
+        const query = new URLSearchParams(window.location.search)
+        const urlOpacity = query.get('ref')
         this.params = {
+            image: query.get('refimg') ?? config.reference.default,
             visible: urlOpacity !== null,
             opacity: urlOpacity !== null ? Number(urlOpacity) || 0.5 : 0.5,
             blend: 'normal',
@@ -35,7 +35,12 @@ export default class ReferenceOverlay {
         this.#setDebug()
     }
 
+    get settings() {
+        return config.reference.images[this.params.image]
+    }
+
     #createDom() {
+        this.container?.remove()
         const { width, height } = this.settings.size
 
         this.container = document.createElement('div')
@@ -88,6 +93,13 @@ export default class ReferenceOverlay {
         const folder = this.debug.folder('Referencia')
         if (!folder) return
         const apply = () => this.#apply()
+        folder
+            .add(this.params, 'image', Object.keys(config.reference.images))
+            .name('Imagen')
+            .onChange(() => {
+                this.#createDom()
+                apply()
+            })
         folder.add(this.params, 'visible').name('Mostrar imagen').onChange(apply)
         folder.add(this.params, 'opacity', 0, 1, 0.01).name('Opacidad').onChange(apply)
         folder.add(this.params, 'blend', ['normal', 'difference']).name('Mezcla').onChange(apply)

@@ -30,8 +30,11 @@ export default class World {
 
         // Proxies de los modelos de Blender. Al moverlos desde la GUI, la ciudad
         // se regenera para despejar su nuevo espacio (clearance).
+        // ?proxies=0 los oculta (útil para comparar con las referencias sin personajes).
+        const showProxies = new URLSearchParams(window.location.search).get('proxies') !== '0'
         this.proxies = Object.entries(this.city.params.entities).map(([key, params]) => {
             const proxy = new EntityProxy(params, config.greybox[key])
+            proxy.group.visible = showProxies
             proxy.setDebug(this.debug.folder(params.label)?.close(), (position) => {
                 params.position = position
                 this.city.rebuild()

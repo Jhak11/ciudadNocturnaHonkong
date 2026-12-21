@@ -13,8 +13,12 @@ const measurements = {
     },
 
     // Calles: `road` es la calzada; las aceras forman parte de la manzana (losa elevada)
-    avenue: { road: 20, sidewalk: 5 }, // 30 m entre fachadas (tipo Nathan Road)
-    street: { road: 9, sidewalk: 2.5 }, // 14 m entre fachadas
+    lane: 3.5, // ancho de un carril
+    street: { road: 9, sidewalk: 2.5 }, // calle secundaria: 14 m entre fachadas
+    railing: { height: 1.1, width: 0.12 }, // valla peatonal / de mediana
+    median: { height: 0.25 }, // las medianas e islas van más altas que la acera
+    tram: { gauge: 1.435, trackSpacing: 3.8, rail: 0.08 }, // trocha estándar y separación entre vías
+    tramStop: { length: 18, width: 2.4, height: 3 }, // marquesina de la parada
     curb: 0.15, // altura del bordillo / acera
 
     // Rangos de la gramática de masas (paso 5)
@@ -28,9 +32,10 @@ const measurements = {
     car: { width: 1.8, height: 1.5, length: 4.5 },
     bus: { width: 2.5, height: 4.4, length: 12 }, // autobús de dos pisos
 
-    // Personajes (proxies)
-    jaeger: 79,
-    kaiju: 62 // altura encorvado (su cabeza queda algo por encima de la cámara); erguido rondaría 90 m
+    // Personajes (proxies). La escala sale de la imagen (cámara a 22 m), no del canon:
+    // con esa cámara el robot dibujado mide ~56 m. Ver docs/METODOLOGIA_GREYBOX.md, paso 3.
+    jaeger: 56,
+    kaiju: 44 // encorvado
 }
 
 export default measurements

@@ -1,15 +1,22 @@
 # Metodología del greybox (Fase 2)
 
-Objetivo: un greybox que **reproduzca el encuadre y la escala de la imagen de referencia**
-(`public/reference/reference.jpg`, 1599 × 899 px) antes de añadir cualquier material.
+Objetivo: un greybox que **reproduzca el encuadre y la escala de la imagen de referencia** antes de añadir
+materiales.
 
-La metodología tiene 8 pasos. Combina el *camera-first composition* y la regla de las 3 masas
-(recomendados) con dos técnicas de producción de cine y videojuegos: **camera matching**
-(reconstruir la cámara a partir de la foto) y **validación por superposición**
-(ver la referencia semitransparente encima del render).
+Referencias (mismo encuadre, en `public/reference/`):
+
+| Archivo | Contenido | Uso |
+|---------|-----------|-----|
+| `greybox.jpg` (1309 × 736) | Ciudad sin personajes, en gris | **Principal**: medir volúmenes y calles |
+| `color.jpg` (1309 × 736) | Misma vista, de noche y a color | Paleta y luces (Fases 4 a 8) |
+| `reference.jpg` (1599 × 899) | Imagen original con el robot y la criatura | Posición y tamaño de los personajes |
+
+La metodología tiene 8 pasos. Combina el *camera-first composition* y la regla de las 3 masas con tres técnicas
+de producción: **camera matching** (reconstruir la cámara a partir de la imagen), **proyección inversa**
+(medir la planta en metros desde los píxeles) y **validación por superposición**.
 
 ```
-1. Leer la referencia ──► 2. Sistema de medidas ──► 3. Camera match
+1. Leer la referencia ──► 2. Sistema de medidas ──► 3. Camera match + escala
         ▲                                                  │
         │                                                  ▼
 8. Iterar ◄── 7. Validar (overlay + checklist) ◄── 4. Zonas de profundidad
@@ -21,135 +28,126 @@ La metodología tiene 8 pasos. Combina el *camera-first composition* y la regla 
 
 ## Paso 1 · Leer la referencia
 
-Antes de modelar, se hace un inventario de lo que se ve y de **dónde** se ve, en píxeles de la imagen.
-Coordenadas: origen arriba a la izquierda; x hacia la derecha, y hacia abajo.
+Inventario de lo que se ve y de **dónde** se ve, en píxeles de `greybox.jpg`
+(origen arriba a la izquierda; x hacia la derecha, y hacia abajo).
 
-| Dato | Lectura en la imagen | Para qué sirve |
-|------|----------------------|----------------|
-| Línea de horizonte | y ≈ 550 | Altura e inclinación (pitch) de la cámara |
-| Punto de fuga de la avenida | (1465, 545) | Hacia dónde gira la cámara (yaw) |
-| Robot: cabeza / pies | y ≈ 210 / y ≈ 765, x ≈ 1190 | Escala y distancia (altura conocida: ~79 m) |
-| Borde izquierdo de la avenida | x ≈ 1250 en y = 899 · x ≈ 1330 en y = 765 | Posición lateral de la avenida |
-| Edificio de esquina (podio) | x 740–1010, y 580–770 | Podio de unos 7 pisos |
-| Torre sobre el podio | x 740–910, techo en y ≈ 140 | Torre de unos 90 m sobre el mismo lote |
-| Cabeza de la criatura | ojo en (600, 355), ancho ≈ 270 px | Muy cerca de la cámara, a la izquierda |
-| Torre oscura a la izquierda | x 380–660, sale del cuadro por arriba | Edificio hero muy cercano |
-| Edificios a la derecha | x > 1300 | Fachada izquierda de la avenida, lejos |
+| Dato | Lectura | Para qué sirve |
+|------|---------|----------------|
+| Horizonte | y ≈ 470 | Inclinación (pitch) de la cámara |
+| Punto de fuga de la avenida | (1195, 468) | Giro (yaw) de la cámara |
+| Podio de esquina | esquinas en (600, 640), (760, 645) y (840, 605); techo en y ≈ 476 | Posición y altura del podio |
+| Torre sobre el podio | x 600–745, techo en y ≈ 135, corona en y ≈ 105 | Altura de la torre |
+| Primer plano izquierdo | torres en x 0–170, 170–335 y 330–540; edificio bajo en x 165–420 con techo en y ≈ 515 | Edificios hero cercanos |
+| Avenida | vallas, isla con parada, paso de cebra, bordillos | Sección transversal |
 
-**Zonas de profundidad** que se identifican:
-- **Hero** (primer plano y centro): criatura, robot, edificio de esquina con torre, torre oscura de la izquierda.
-- **Media**: las fachadas que flanquean la avenida hasta el fondo.
-- **Horizonte**: siluetas altas y difusas detrás de todo.
+**Lectura de la avenida** (la corrección principal): detrás del robot **no hay edificios**. Es una avenida
+de **8 carriles** que llega hasta el fondo, organizada en **4 plataformas de 2 carriles** separadas por
+medianas. La primera plataforma lleva las vías del tranvía.
 
 ## Paso 2 · Sistema de medidas (1 unidad = 1 metro)
 
-Todas las dimensiones salen de **medidas reales** de una ciudad densa del sudeste asiático
-(Hong Kong, Kowloon) y están en `src/config/measurements.js`. Ningún tamaño es arbitrario.
+Las dimensiones salen de medidas reales de una ciudad densa del sudeste asiático y están en
+`src/config/measurements.js`.
 
-| Elemento | Medida | Fuente o criterio |
-|----------|--------|-------------------|
-| Piso residencial | 3.0 m | Torres residenciales típicas de Hong Kong |
-| Piso de oficinas | 3.8 m | Edificios comerciales y de oficinas |
-| Piso comercial (podio) | 4.5 m | Planta baja y podios con tiendas |
-| Podio | 3–6 pisos (13–27 m) | Base comercial que ocupa todo el lote |
-| Torre | 20–45 pisos (60–170 m) | Ocupa el 55–80 % del podio |
-| Coronación | 1–2 pisos (4–8 m) | Cuarto de máquinas o tanques; ocupa el 30–55 % de la torre |
-| Avenida principal | 30 m entre fachadas (calzada 20 + aceras 5 + 5) | Del tipo de Nathan Road |
-| Calle secundaria | 14 m (calzada 9 + aceras 2.5 + 2.5) | Calles transversales de Kowloon |
-| Manzana | 60–80 m × 70 m | Trama urbana densa |
-| Bordillo | 0.15 m | Estándar urbano |
-| Persona / coche / autobús de dos pisos | 1.75 m / 4.5 m / 12 × 2.5 × 4.4 m | Referencias de escala |
-| Robot | ~79 m | Altura de referencia del personaje |
-| Criatura | ~62 m encorvada (~90 m erguida) | Su cabeza se ve un poco por encima de la cámara |
+| Elemento | Medida |
+|----------|--------|
+| Piso residencial / oficinas / comercial | 3.0 / 3.8 / 4.5 m |
+| Podio | 3–6 pisos comerciales; ocupa todo el lote |
+| Torre | 55–80 % del podio; coronación del 30–55 % de la torre |
+| Carril | 3.5 m |
+| Vía de tranvía | trocha de 1.435 m; 3.8 m entre ejes de vía |
+| Calle secundaria | 9 m de calzada + aceras de 2.5 m |
+| Bordillo / mediana / valla | 0.15 / 0.25 / 1.1 m |
+| Persona / coche / autobús de dos pisos | 1.75 m / 4.5 m / 12 × 2.5 × 4.4 m |
 
-## Paso 3 · Camera match (reconstruir la cámara)
+## Paso 3 · Camera match y escala
 
-Se reconstruye la cámara de la imagen **con geometría**, sin adivinar.
+**a) Orientación (no depende de la escala).**
+- FOV vertical de 45°. La focal en píxeles es `f = (736 / 2) / tan(22.5°) ≈ 888 px`.
+- Pitch: el horizonte está 102 px por debajo del centro, así que la cámara mira hacia arriba `atan(102 / 888) ≈ 6.55°`.
+- Yaw: el punto de fuga está 540 px a la derecha del centro, así que la cámara está girada `atan(540 / 888) ≈ 31.3°` a la izquierda del eje de la avenida.
 
-**a) Campo de visión.** Se elige un FOV vertical de 45° (un lente de unos 29 mm en formato 35 mm).
-La distancia focal en píxeles es `f = (alto / 2) / tan(fov / 2) = 449.5 / tan(22.5°) ≈ 1085 px`.
+**b) Proyección inversa** (`tools/camera-match.mjs`). Se lanza un rayo desde un píxel y se intersecta
+con el suelo (`THREE.Raycaster` + `Ray.intersectPlane`). Así se obtiene la posición en metros de
+bordillos, vallas y esquinas. **Comprobación**: los bordes de la avenida proyectados quedan paralelos al eje Z
+a lo largo de cientos de metros, lo que confirma la orientación.
 
-**b) Altura de la cámara (regla del horizonte).** El horizonte siempre está a la altura del ojo.
-Si un objeto de altura `H` apoyado en el suelo tiene la cabeza en `y_cabeza` y los pies en `y_pies`:
+**c) Escala por triangulación de módulos conocidos.** Una sola imagen no dice si la escena es grande y está
+lejos o pequeña y está cerca. Todas las distancias son proporcionales a la altura de la cámara. Por eso se
+prueban varias alturas y se comparan los módulos de tamaño conocido:
+
+| Altura de cámara | Piso del podio (5 pisos) | Piso de la torre (28 franjas) | Fachada → bordillo derecho |
+|------------------|--------------------------|-------------------------------|----------------------------|
+| 31 m | 6.0 m | 2.4 m | 73 m (demasiado ancha para 8 carriles) |
+| 25 m | 4.8 m | 2.0 m | 59 m |
+| **22 m** | **4.25 m ✓** | 1.7 m | **52 m ✓ (8 carriles + 3 medianas + aceras)** |
+| 19 m | 3.7 m | 1.5 m | 45 m |
+
+**Decisión: 22 m.** Cumple la avenida de 8 carriles y la tipología del podio.
+La torre está estilizada en la ilustración: tiene más franjas que pisos reales posibles a esa altura.
+Consecuencia: el robot dibujado mide **~56 m** en esta escena. El modelo de Blender se escalará a esa altura
+para encajar en la imagen.
+
+**d) Sección transversal medida** (x relativa al centro de la calzada):
 
 ```
-altura_cámara = H · (y_pies − y_horizonte) / (y_pies − y_cabeza)
-              = 79 · (765 − 550) / (765 − 210) ≈ 31 m
+fachada -31.8 │ acera 11.5 │ -20.3 ┃ tranvía 9.5 ┃ valla 1.5 ┃ 2 carriles ┃ mediana 1.5 ┃ 2 carriles ┃ isla 4 + parada ┃ 2 carriles ┃ bahía 3.1 ┃ 20.3 │ acera 5 │ fachada 25.3
 ```
 
-**c) Distancia al robot.** `d = H · f / altura_en_px = 79 · 1085 / 555 ≈ 155 m`.
+Las vallas, la isla y el bordillo derecho medidos caen a menos de 1 m de esta sección.
 
-**d) Inclinación (pitch).** El horizonte está 100 px por debajo del centro (550 − 449.5),
-así que la cámara mira hacia arriba: `atan(100 / 1085) ≈ 5.3°`.
+**Resultado** (`config.camera.presets.hero`): cámara en (17.2, 22, 85) mirando a (−60.2, 39.1, −42.3), FOV 45°.
 
-**e) Giro (yaw).** El punto de fuga de la avenida está 665 px a la derecha del centro:
-`atan(665 / 1085) ≈ 31.5°`. Es decir, la cámara está girada unos 32° **a la izquierda** del eje de la avenida.
-
-**f) Posición lateral.** Si se proyectan los dos puntos del borde izquierdo de la avenida al suelo,
-ambos caen en la misma línea x = cámara − 17.6 m. Esto confirma que el borde es paralelo al eje Z,
-es decir, que los números son coherentes. Si la fachada izquierda de la avenida está en x = −15,
-la cámara queda en **x ≈ +3.6 m, sobre la avenida, a 31 m de altura**.
-
-**g) Posición del robot.** Proyectando sus pies (x = 1190, d = 155 m), queda unos 35 m a la izquierda
-de la cámara: **(−32, 0, 0)**, en la calle transversal que cruza la avenida.
-
-Resultado (en `config.camera.presets.hero`):
-
-| Parámetro | Valor |
-|-----------|-------|
-| Posición | (3.6, 31, 162) |
-| Mira hacia | (−75.6, 44.9, 35.4) |
-| FOV vertical | 45° |
+> **Error encontrado durante el camera match**: `OrbitControls.maxPolarAngle` estaba en 89°, para no pasar
+> bajo el suelo. Pero una cámara que mira **hacia arriba** tiene un ángulo polar mayor de 90°, y los controles
+> la "corregían" en silencio. El overlay lo delató: el horizonte del render no coincidía con el de la imagen.
 
 ## Paso 4 · Composición en 3 zonas de profundidad
 
 | Zona | Contenido | Cómo se construye |
 |------|-----------|-------------------|
-| **Hero** | Edificio de esquina (podio y torre), torre oscura izquierda, edificios detrás del robot, plaza bajo el robot | **A mano**: datos en `src/config/cityPlan.js`, colocados con el overlay |
-| **Media** | Manzanas a ambos lados de la avenida hasta ~1.1 km | **Procedimental**: bucles con variación controlada por semilla; la altura baja al alejarse de la avenida |
-| **Horizonte** | Torres de 150–320 m entre 1 y 1.8 km | **Procedimental** dentro del cono de visión de la cámara hero |
+| **Hero** | Podio y torre de esquina, las 3 torres del primer plano, el edificio bajo, la torre tras la de balcones, la torre con aguja del fondo | **A mano** en `src/config/cityPlan.js`, con rectángulos despejados de los píxeles |
+| **Media** | Manzanas a ambos lados de la avenida hasta ~1.1 km | **Procedural**, con alturas calibradas con el overlay |
+| **Horizonte** | Torres de 150–320 m entre 1.1 y 1.9 km | **Procedural** dentro del cono de visión de la cámara hero |
 
-**Camera-first**: se descartan los edificios que la cámara hero no ve. Para eso se usa `THREE.Frustum`
-con un margen extra. Desde otros ángulos la ciudad se ve incompleta, como un set de rodaje.
-Esto se puede desactivar desde la GUI para comparar.
+**Regla de las esquinas.** En una caja a la izquierda de la cámara, el borde izquierdo en pantalla es la
+esquina (x0, z1), la arista visible es (x1, z1) y el borde derecho es (x1, z0). Con los píxeles de esos bordes
+se despeja cada lado del rectángulo con una búsqueda binaria.
+
+**Camera-first**: con `THREE.Frustum` se descarta lo que la cámara hero no ve.
 
 ## Paso 5 · Gramática de masas (regla de las 3 masas)
 
-Cada edificio se compone con **un máximo de 3 cajas**, según un arquetipo:
-
 | Arquetipo | Primaria | Secundaria | Terciaria | Cuándo |
 |-----------|----------|------------|-----------|--------|
-| `podiumTower` | Podio (3–6 pisos comerciales, lote completo) | Torre (55–80 % del podio, alineada a la calle) | Coronación (30–55 % de la torre) | Altura > 60 m |
-| `slab` | Bloque (8–20 pisos) | — | Coronación | 25–60 m |
-| `lowrise` | Bloque comercial (2–5 pisos) | — | Caseta en la azotea | < 25 m |
-| `skyline` | Torre esbelta | Retranqueo superior (70 %) | Aguja | Zona horizonte |
+| `podiumTower` | Podio | Torre (alineada a la avenida) | Coronación | > 60 m |
+| `slab` | Bloque | — | Coronación | 25–60 m |
+| `lowrise` | Bloque comercial | — | Caseta | < 25 m |
+| `skyline` | Torre esbelta | Retranqueo | Aguja | Horizonte |
 
-Cada masa se pinta de un tono distinto en el modo **"Masas"** de la GUI: así se valida a simple vista
-que la regla se cumple.
+El modo **"Masas"** de la GUI pinta cada tipo de masa de un tono distinto.
 
 ## Paso 6 · Proxies y espacio reservado
 
-El robot (79 m) y la criatura (62 m encorvada) son volúmenes provisionales con la altura real.
-Cada uno reserva un círculo (`clearance`) donde no se generan edificios.
-En la Fase 12 se reemplazan por los `.glb` de Blender, con la misma posición y escala.
+El robot (56 m) avanza por la avenida y la criatura (44 m) ocupa el primer plano izquierdo. Cada uno
+reserva un círculo (`clearance`) donde no se generan edificios. En la Fase 12 se reemplazan por los `.glb`.
 
 ## Paso 7 · Validar
 
-1. **Overlay**: la referencia semitransparente sobre el render (`?ref=0.5` o la GUI).
-   En el modo *difference* las zonas que coinciden se ven oscuras.
-2. **Guías de composición**: tercios y línea de horizonte.
-3. **Vistas de control**: aérea (¿la planta es coherente?) y peatón (¿la escala humana es creíble?).
-4. **Presupuesto**: los draw calls y triángulos que muestra la GUI.
+1. **Overlay**: `?ref=0.5&refimg=greybox` (o `color` / `original`). Con `?proxies=0` se ocultan los personajes.
+2. **Guías**: tercios, horizonte (cian) y punto de fuga (rojo).
+3. **Numérico**: `node tools/camera-match.mjs` (píxel → metros) y `node tools/project.mjs` (metros → píxel).
+4. **Vistas de control**: `aerea`, `planta`, `peaton` y `avenida` (a ras de calle, con los 8 carriles).
+5. **Presupuesto**: draw calls y triángulos en la GUI.
 
 Checklist:
-- [ ] El horizonte coincide (y ≈ 550)
-- [ ] La avenida fuga hacia (1465, 545)
-- [ ] El proxy del robot cubre la silueta del robot
-- [ ] El podio y la torre de esquina coinciden con la imagen
-- [ ] La cabeza de la criatura ocupa el primer plano izquierdo
-- [ ] No queda cielo vacío detrás de la ciudad (el horizonte está tapado)
+- [x] El horizonte y el punto de fuga coinciden
+- [x] El podio y la torre de esquina coinciden con su silueta
+- [x] Las 3 torres del primer plano y el edificio bajo ocupan sus franjas de píxeles
+- [x] La parada del tranvía, el paso de cebra y las vías caen sobre los de la imagen
+- [x] Detrás del robot solo hay avenida
+- [ ] Las alturas de la zona media están ajustadas edificio a edificio (pendiente: hoy son procedurales)
 
 ## Paso 8 · Iterar
 
-Se ajusta en la GUI (posiciones de los proxies, alturas, semilla), se copian los valores buenos
-a `cityPlan.js` y se repite el paso 7. El botón *Imprimir posición* de la cámara ayuda a guardar encuadres.
+Se ajusta en la GUI o con las herramientas, se copian los valores a `cityPlan.js` y se repite el paso 7.

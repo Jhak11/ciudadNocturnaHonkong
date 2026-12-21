@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import Engine from '../../core/Engine.js'
 import CityPlanner from './layout/CityPlanner.js'
 import Street from './Street.js'
+import Avenue from './Avenue.js'
 import Building from './Building.js'
 import config from '../../config/config.js'
 import cityPlan from '../../config/cityPlan.js'
@@ -11,7 +12,7 @@ import cityPlan from '../../config/cityPlan.js'
  *
  *   1. CityPlanner genera los datos de las 3 zonas (hero, media, horizonte)
  *   2. Camera-first: THREE.Frustum descarta lo que la cámara hero no ve
- *   3. Street (suelo y aceras) + un Building por edificio visible
+ *   3. Street (suelo y aceras) + Avenue (sección transversal) + un Building por edificio visible
  *
  * Los parámetros se copian de cityPlan para que la GUI los cambie sin
  * tocar los originales; `rebuild()` regenera todo.
@@ -40,6 +41,11 @@ export default class City {
         this.materials = {
             ground: standard(c.ground),
             sidewalk: standard(c.sidewalk),
+            median: standard(c.median),
+            tramLane: standard(c.tramLane),
+            railing: standard(c.railing),
+            rail: new THREE.MeshStandardMaterial({ color: c.rail, roughness: 0.4, metalness: 0.8 }),
+            tramStop: standard(c.tramStop),
             roadLine: new THREE.MeshBasicMaterial({ color: c.roadLine }),
             roles: mapOf(c.roles),
             zones: mapOf(c.zones)
@@ -87,6 +93,9 @@ export default class City {
         this.street = new Street(this.layout, this.materials, blockVisible)
         this.group.add(this.street.group)
 
+        this.avenue = new Avenue(this.layout, this.materials)
+        this.group.add(this.avenue.group)
+
         const visible = this.layout.buildings.filter(isVisible)
         this.buildings = visible.map((spec) => {
             const building = new Building(spec, this.#materialFor)
@@ -119,6 +128,7 @@ export default class City {
 
     #clear() {
         this.street?.dispose()
+        this.avenue?.dispose()
         this.group?.removeFromParent()
         this.buildings = []
     }

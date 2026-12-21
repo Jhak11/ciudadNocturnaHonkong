@@ -2,8 +2,8 @@
  * tools/project.mjs — proyecta puntos 3D a píxeles de la imagen de referencia
  * usando la cámara hero (misma matemática que THREE.PerspectiveCamera).
  *
- * Uso:  node tools/project.mjs              → informe de proxies y edificios hero
- *       node tools/project.mjs fit-kaiju    → busca la posición de la criatura
+ * Uso:  node tools/project.mjs              → informe de proxies y edificios hero (píxeles de greybox.jpg)
+ *       node tools/project.mjs fit-kaiju    → busca la posición de la criatura (píxeles de reference.jpg)
  */
 import * as THREE from 'three'
 import config from '../src/config/config.js'
@@ -12,7 +12,8 @@ import EntityProxy from '../src/world/entities/EntityProxy.js'
 import BuildingMassing from '../src/world/city/layout/BuildingMassing.js'
 import m from '../src/config/measurements.js'
 
-const { width: W, height: H } = config.reference.size
+const refName = process.argv[2] === 'fit-kaiju' ? 'original' : 'greybox'
+const { width: W, height: H } = config.reference.images[refName].size
 const preset = config.camera.presets.hero
 const camera = new THREE.PerspectiveCamera(preset.fov, W / H, 0.5, 4000)
 camera.position.set(...preset.position)
