@@ -21,7 +21,7 @@ import m from './measurements.js'
  *   -79 └─────────────┘  │ │ ║ ROBOT ║ ▓ │ ║   └─────────────┘
  *        …   avenida abierta hasta z ≈ -1100 (de ahí viene el robot)   …
  *
- *   T = tranvía · ║ = mediana · ▓ = isla con parada
+ *   T = tranvía · ║ = mediana · ▓ = isla con parada (la última plataforma incluye la bahía de autobús)
  */
 const cityPlan = {
     seed: 7,
@@ -38,8 +38,9 @@ const cityPlan = {
                 { type: 'median', name: 'Mediana', width: 1.5 },
                 { type: 'lanes', name: 'Plataforma 3', width: 2 * m.lane, lanes: 2 },
                 { type: 'median', name: 'Isla de la parada', width: 4, tramStop: { z0: -62, z1: -44 } },
-                { type: 'lanes', name: 'Plataforma 4', width: 2 * m.lane, lanes: 2 },
-                { type: 'shoulder', name: 'Bahía de autobús', width: 3.1 }
+                // Incluye la bahía de autobús: en la referencia es una sola calzada hasta el bordillo,
+                // con la línea discontinua en su centro (2 carriles de 5.05 m)
+                { type: 'lanes', name: 'Plataforma 4 (con bahía)', width: 2 * m.lane + 3.1, lanes: 2 }
             ],
             sidewalkLeft: 11.5, // acera ancha bajo el podio (medida: fachada a -31.8)
             sidewalkRight: 5,
@@ -166,7 +167,7 @@ const cityPlan = {
         jaeger: {
             label: 'Jaeger (proxy)',
             shape: 'humanoid',
-            height: m.jaeger,
+            height: m.jaeger, // 79 m (canon), aunque en la ilustración aparezca más pequeño
             position: [-11, 0, -49], // pies medidos en la imagen original: sobre la avenida
             rotationY: 5, // avanza por la avenida hacia la cámara / la criatura
             clearance: 12
@@ -175,7 +176,9 @@ const cityPlan = {
             label: 'Kaiju (proxy)',
             shape: 'beast',
             height: m.kaiju,
-            position: [-9.5, 0, 80], // primer plano izquierdo, sobre los carriles cercanos
+            // Primer plano izquierdo. Con 62 m se aleja de la cámara ×1.41 (62/44) respecto a la
+            // posición que encajaba a escala de la imagen: así conserva su tamaño en pantalla
+            position: [-20.4, 0, 78],
             rotationY: 179, // mirando al robot
             clearance: 16
         }

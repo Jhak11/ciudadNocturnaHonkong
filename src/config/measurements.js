@@ -32,10 +32,12 @@ const measurements = {
     car: { width: 1.8, height: 1.5, length: 4.5 },
     bus: { width: 2.5, height: 4.4, length: 12 }, // autobús de dos pisos
 
-    // Personajes (proxies). La escala sale de la imagen (cámara a 22 m), no del canon:
-    // con esa cámara el robot dibujado mide ~56 m. Ver docs/METODOLOGIA_GREYBOX.md, paso 3.
-    jaeger: 56,
-    kaiju: 44 // encorvado
+    // Personajes (proxies). Decisión de diseño: el robot conserva su altura canónica de 79 m.
+    // La ciudad usa la escala de la imagen (cámara a 22 m), donde el robot dibujado mediría ~56 m,
+    // así que en la escena el robot se ve 1.4 veces más grande que en la ilustración.
+    // La criatura mantiene su proporción con el robot (62 / 79). Ver docs/METODOLOGIA_GREYBOX.md, paso 3.
+    jaeger: 79,
+    kaiju: 62 // encorvado
 }
 
 export default measurements

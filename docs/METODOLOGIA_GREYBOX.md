@@ -85,8 +85,11 @@ prueban varias alturas y se comparan los módulos de tamaño conocido:
 
 **Decisión: 22 m.** Cumple la avenida de 8 carriles y la tipología del podio.
 La torre está estilizada en la ilustración: tiene más franjas que pisos reales posibles a esa altura.
-Consecuencia: el robot dibujado mide **~56 m** en esta escena. El modelo de Blender se escalará a esa altura
-para encajar en la imagen.
+
+**Los personajes no siguen la escala de la imagen.** A 22 m el robot dibujado mediría ~56 m. Se decidió
+conservar su altura canónica de **79 m**, así que en la escena se ve 1.4 veces más grande que en la ilustración
+y es más imponente frente a la ciudad. La criatura conserva la proporción (62 m) y se alejó de la cámara
+en el mismo factor (62 / 44) para que ocupe en pantalla lo mismo que en la referencia.
 
 **d) Sección transversal medida** (x relativa al centro de la calzada):
 
@@ -129,7 +132,7 @@ El modo **"Masas"** de la GUI pinta cada tipo de masa de un tono distinto.
 
 ## Paso 6 · Proxies y espacio reservado
 
-El robot (56 m) avanza por la avenida y la criatura (44 m) ocupa el primer plano izquierdo. Cada uno
+El robot (79 m) avanza por la avenida y la criatura (62 m) ocupa el primer plano izquierdo. Cada uno
 reserva un círculo (`clearance`) donde no se generan edificios. En la Fase 12 se reemplazan por los `.glb`.
 
 ## Paso 7 · Validar
@@ -146,6 +149,8 @@ Checklist:
 - [x] Las 3 torres del primer plano y el edificio bajo ocupan sus franjas de píxeles
 - [x] La parada del tranvía, el paso de cebra y las vías caen sobre los de la imagen
 - [x] Detrás del robot solo hay avenida
+- [x] La criatura ocupa en pantalla lo mismo que en la imagen original
+- [~] El robot está en su sitio, pero 1.4 veces más grande (decisión: altura canónica de 79 m)
 - [ ] Las alturas de la zona media están ajustadas edificio a edificio (pendiente: hoy son procedurales)
 
 ## Paso 8 · Iterar

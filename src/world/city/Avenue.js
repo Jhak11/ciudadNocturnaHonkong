@@ -72,8 +72,9 @@ export default class Avenue {
         }
 
         if (band.type === 'lanes') {
-            // Línea discontinua entre carriles: 3 m de trazo, 6 m de hueco
-            for (let i = 1; i < band.lanes; i++) {
+            // Línea discontinua entre carriles: 3 m de trazo, 6 m de hueco.
+            // En la plataforma del tranvía no hay: los carriles los marcan las vías.
+            for (let i = 1; i < band.lanes && !band.tram; i++) {
                 const x = band.x0 + (band.width * i) / band.lanes
                 for (let z = this.avenue.z0; z < this.avenue.z1 - 3; z += 9) this.#flat(this.parts.roadLine, x, 0.02, z + 1.5, 0.15, 3)
             }

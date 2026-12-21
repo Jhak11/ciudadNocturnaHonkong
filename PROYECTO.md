@@ -310,9 +310,9 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 > colocar volúmenes simples sin materiales para validar **escala, proporciones, espacio ocupado y encuadre** antes de detallar.
 > Incluye **proxies** de los objetos futuros (robot y criatura) y **referencias de escala**.
 - **Metodología**: ver [docs/METODOLOGIA_GREYBOX.md](docs/METODOLOGIA_GREYBOX.md): leer la referencia → medidas reales → *camera match* → 3 zonas de profundidad (hero a mano, media procedural, horizonte) → regla de las 3 masas → proxies → validación con overlay → iterar.
-- **Hacer**: `measurements.js` y `cityPlan.js`; `city/layout/` (planner, trama, zonas, masas); `Building`, `Street`, `Avenue` (8 carriles), `City` con culling por `THREE.Frustum`; `EntityProxy` (robot 56 m, criatura 44 m, escala de la imagen) con área reservada; `ScaleReferences`; `ReferenceOverlay`; `tools/camera-match.mjs` y `tools/project.mjs`.
+- **Hacer**: `measurements.js` y `cityPlan.js`; `city/layout/` (planner, trama, zonas, masas); `Building`, `Street`, `Avenue` (8 carriles), `City` con culling por `THREE.Frustum`; `EntityProxy` (robot 79 m, criatura 62 m) con área reservada; `ScaleReferences`; `ReferenceOverlay`; `tools/camera-match.mjs` y `tools/project.mjs`.
 - **Aprender**: grafo de escena, transformaciones, pivote de una caja, cámara estenopeica (FOV, focal en píxeles, horizonte, puntos de fuga), proyección mundo → pantalla (`Vector3.project`), frustum, generación procedimental reproducible.
-- **Entregable**: con el overlay activo, el horizonte, la fuga de la avenida, el robot, el podio con su torre y la criatura coinciden con la referencia.
+- **Entregable**: con el overlay activo, el horizonte, la fuga de la avenida, el podio con su torre, el primer plano y la criatura coinciden con la referencia; el robot está en su sitio con su altura canónica (79 m, 1.4 veces más grande que en la ilustración, por decisión de diseño).
 - **Preguntas**: ¿Por qué se escala la geometría con `mesh.scale` y no se crea una geometría nueva por edificio?
 
 ### Fase 3 · Rendimiento: instanciado
