@@ -22,7 +22,9 @@ export default class CameraManager {
 
         this.#setInstance()
         this.#setControls()
-        this.applyPreset(config.camera.defaultPreset)
+        // ?preset=aerea en la URL permite abrir directamente otro encuadre
+        this.initialPreset = new URLSearchParams(window.location.search).get('preset') ?? config.camera.defaultPreset
+        this.applyPreset(this.initialPreset)
         this.#setDebug()
     }
 
@@ -54,7 +56,7 @@ export default class CameraManager {
         const folder = this.debug.folder('Cámara')
         if (!folder) return
 
-        const params = { preset: config.camera.defaultPreset }
+        const params = { preset: this.initialPreset }
         this.presetController = folder
             .add(params, 'preset', Object.keys(config.camera.presets))
             .name('Preset')

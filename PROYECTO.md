@@ -192,10 +192,14 @@ Proyecto3DPacificRim/
     │   │   ├── NeonSign.js     # Letrero emisivo (plano/tubo + CanvasTexture)
     │   │   └── StreetProps.js  # Farolas, semáforos, coches lejanos (opcional)
     │   │
-    │   └── entities/           # Reservado para modelos importados de Blender
-    │       ├── Entity.js       # Clase base: modelo, AnimationMixer, update(delta), dispose()
-    │       ├── Jaeger.js       # (futuro) robot
-    │       └── Kaiju.js        # (futuro) criatura
+    │   ├── entities/           # Modelos importados de Blender (y sus volúmenes provisionales)
+    │   │   ├── EntityProxy.js  # Greybox: volumen con la altura real del robot/criatura y su área reservada
+    │   │   ├── Entity.js       # Clase base: modelo, AnimationMixer, update(delta), dispose()
+    │   │   ├── Jaeger.js       # (futuro) robot
+    │   │   └── Kaiju.js        # (futuro) criatura
+    │   │
+    │   └── helpers/
+    │       └── ScaleReferences.js # Cuadrícula de 10 m, regla vertical, persona (1.8 m), coche (4.5 m), ejes
     │
     ├── materials/              # Materiales propios (envuelven shaders + uniforms)
     │   ├── WindowMaterial.js   # Fachada con ventanas procedurales
@@ -281,8 +285,11 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 - **Entregable**: cubo girando a la misma velocidad en monitores de 60 Hz y 144 Hz; resize correcto; GUI con `#debug`.
 - **Preguntas**: ¿Qué pasa si `near` es 0.0001 y `far` es 100000? (z-fighting y precisión del depth buffer).
 
-### Fase 2 · Blockout de la ciudad (cajas grises)
-- **Hacer**: `Random` con semilla, `CityLayout` (cuadrícula de manzanas y calles), `Street` (plano gris), `Skyscraper` como `BoxGeometry` gris, `City` que los coloca. Edificios más altos cerca de la avenida principal.
+### Fase 2 · Greybox / blockout de la ciudad (volumetría)
+> *Greyboxing*, *blockout* o *whiteboxing* (videojuegos, tiempo real) y *volumetría* o *massing* (arquitectura):
+> colocar volúmenes simples sin materiales para validar **escala, proporciones, espacio ocupado y encuadre** antes de detallar.
+> Incluye **proxies** de los objetos futuros (robot y criatura) y **referencias de escala**.
+- **Hacer**: `Random` con semilla, `CityLayout` (cuadrícula de manzanas y calles), `Street` (plano gris), `Skyscraper` como `BoxGeometry` gris, `City` que los coloca. Edificios más altos cerca de la avenida principal. `EntityProxy` para el robot (~80 m) y la criatura (~70 m) con área reservada; `ScaleReferences`; presets de cámara (referencia, aérea, peatón).
 - **Aprender**: grafo de escena (`Group`, padre/hijo), transformaciones locales vs. mundo, pivote de una caja (subirla `altura/2`), generación procedimental reproducible.
 - **Entregable**: con la misma semilla siempre sale la misma ciudad; cambiar la semilla en la GUI la regenera.
 - **Preguntas**: ¿Por qué se escala la geometría con `mesh.scale` y no se crea una geometría nueva por edificio?
