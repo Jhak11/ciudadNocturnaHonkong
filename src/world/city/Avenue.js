@@ -17,7 +17,7 @@ import m from '../../config/measurements.js'
 export default class Avenue {
     /**
      * @param {object} layout     resultado de CityPlanner (avenue, rows)
-     * @param {object} materials  { median, railing, rail, tramLane, tramStop, roadLine }
+     * @param {object} materials  { median, railing, rail, trackBed, tramLane, tramStop, roadLine }
      */
     constructor(layout, materials) {
         this.avenue = layout.avenue
@@ -28,7 +28,7 @@ export default class Avenue {
         this.geometries = []
 
         // Listas de geometrías por material; al final se fusionan
-        this.parts = { median: [], railing: [], rail: [], tramLane: [], tramStop: [], roadLine: [] }
+        this.parts = { median: [], railing: [], rail: [], trackBed: [], tramLane: [], tramStop: [], roadLine: [] }
 
         for (const band of this.avenue.bands) this.#buildBand(band)
         if (this.avenue.railingLeft) this.#buildLeftRailing()
@@ -82,11 +82,15 @@ export default class Avenue {
         }
     }
 
-    /** Plataforma del tranvía: superficie de otro tono + 2 vías de 2 rieles. */
+    /**
+     * Plataforma del tranvía: superficie de otro tono + 2 vías. Cada vía es una franja de balasto
+     * más oscura (trocha + 0.8 m) con sus 2 rieles: así se lee como vía y no como 4 marcas de carril.
+     */
     #buildTram(band, xc, zc, length) {
         this.#flat(this.parts.tramLane, xc, 0.01, zc, band.width, length)
         const { gauge, trackSpacing, rail } = m.tram
         for (const track of [-trackSpacing / 2, trackSpacing / 2]) {
+            this.#flat(this.parts.trackBed, xc + track, 0.02, zc, gauge + 0.8, length)
             for (const side of [-gauge / 2, gauge / 2]) {
                 this.#box(this.parts.rail, xc + track + side, 0, zc, rail, 0.05, length)
             }

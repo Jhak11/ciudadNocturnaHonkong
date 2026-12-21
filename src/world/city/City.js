@@ -43,6 +43,7 @@ export default class City {
             sidewalk: standard(c.sidewalk),
             median: standard(c.median),
             tramLane: standard(c.tramLane),
+            trackBed: standard(c.trackBed),
             railing: standard(c.railing),
             rail: new THREE.MeshStandardMaterial({ color: c.rail, roughness: 0.4, metalness: 0.8 }),
             tramStop: standard(c.tramStop),

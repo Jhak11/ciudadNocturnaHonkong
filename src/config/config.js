@@ -49,6 +49,7 @@ const config = {
         sidewalk: '#7b7f85',
         median: '#8a8e94',
         tramLane: '#575b61',
+        trackBed: '#3c4045', // balasto bajo los rieles
         railing: '#2f3236',
         rail: '#9aa0a8',
         tramStop: '#c9c2b0',
