@@ -1,21 +1,20 @@
 import * as THREE from 'three'
 import Engine from '../../core/Engine.js'
-import Random from '../../utils/Random.js'
-import CityLayout from './CityLayout.js'
+import CityPlanner from './layout/CityPlanner.js'
 import Street from './Street.js'
-import Skyscraper from './Skyscraper.js'
+import Building from './Building.js'
 import config from '../../config/config.js'
+import cityPlan from '../../config/cityPlan.js'
 
 /**
- * City — orquesta la ciudad.
+ * City — convierte el plan de datos (CityPlanner) en objetos 3D.
  *
- *   1. CityLayout calcula los datos (dónde y de qué tamaño)
- *   2. Street crea el suelo y las aceras
- *   3. Un Skyscraper por cada edificio del layout
+ *   1. CityPlanner genera los datos de las 3 zonas (hero, media, horizonte)
+ *   2. Camera-first: THREE.Frustum descarta lo que la cámara hero no ve
+ *   3. Street (suelo y aceras) + un Building por edificio visible
  *
- * Todo cuelga de `this.group`: para regenerar basta con destruir el
- * grupo y volver a construir. Los parámetros se copian de config para
- * que la GUI pueda modificarlos sin alterar los valores originales.
+ * Los parámetros se copian de cityPlan para que la GUI los cambie sin
+ * tocar los originales; `rebuild()` regenera todo.
  */
 export default class City {
     constructor() {
@@ -23,63 +22,99 @@ export default class City {
         this.scene = this.engine.scene
         this.debug = this.engine.debug
 
-        this.params = structuredClone(config.city)
+        this.params = structuredClone(cityPlan)
+        this.colorMode = 'masas'
+        this.stats = { hero: 0, mid: 0, skyline: 0, masas: 0, descartados: 0 }
+
         this.#createMaterials()
         this.build()
         this.#setDebug()
     }
 
-    /** Materiales compartidos: pocos materiales = menos cambios de estado en la GPU. */
+    /** Pocos materiales compartidos: menos cambios de estado en la GPU. */
     #createMaterials() {
         const c = config.greybox
-        const standard = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0 })
+        const standard = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+        const mapOf = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, standard(v)]))
 
         this.materials = {
             ground: standard(c.ground),
             sidewalk: standard(c.sidewalk),
             roadLine: new THREE.MeshBasicMaterial({ color: c.roadLine }),
-            landmark: standard(c.landmark),
-            // Varios tonos de gris: así se distinguen edificios vecinos de la misma altura
-            buildings: c.buildings.map(standard)
+            roles: mapOf(c.roles),
+            zones: mapOf(c.zones)
         }
     }
 
+    #materialFor = (mass, spec) =>
+        this.colorMode === 'masas' ? this.materials.roles[mass.role] : this.materials.zones[spec.zone]
+
+    /** Cámara hero (la del camera match) como datos para el planner. */
+    #heroCamera() {
+        const preset = config.camera.presets.hero
+        return { position: preset.position, target: preset.target, fov: preset.fov, aspect: 16 / 9 }
+    }
+
+    /**
+     * Frustum de la cámara hero, ampliado por fovScale.
+     * THREE.Frustum = los 6 planos de la pirámide de visión; intersectsBox()
+     * dice si una caja queda (aunque sea en parte) dentro.
+     */
+    #heroFrustum() {
+        const hero = this.#heroCamera()
+        const s = this.params.cameraCulling.fovScale
+        const camera = new THREE.PerspectiveCamera(hero.fov * s, hero.aspect * s, 0.5, config.camera.far)
+        camera.position.set(...hero.position)
+        camera.lookAt(...hero.target)
+        camera.updateMatrixWorld()
+        const matrix = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+        return new THREE.Frustum().setFromProjectionMatrix(matrix)
+    }
+
     build() {
-        const random = new Random(this.params.seed)
+        this.layout = new CityPlanner(this.params, this.#heroCamera()).generate()
 
-        // Los proxies de los modelos futuros reservan su espacio en la ciudad.
-        const clearings = Object.values(config.entities).map((e) => ({
-            x: e.position[0],
-            z: e.position[2],
-            radius: e.clearance
-        }))
-
-        this.layout = new CityLayout(this.params, random, clearings).generate()
+        const culling = this.params.cameraCulling.enabled
+        const frustum = this.#heroFrustum()
+        const box = new THREE.Box3()
+        const isVisible = (spec) => !culling || frustum.intersectsBox(Building.boundsOf(spec, box))
+        const blockVisible = (block) =>
+            !culling || frustum.intersectsBox(box.set(new THREE.Vector3(block.rect[0], 0, block.rect[1]), new THREE.Vector3(block.rect[2], 1, block.rect[3])))
 
         this.group = new THREE.Group()
         this.group.name = 'Ciudad'
 
-        this.street = new Street(this.layout, this.params, this.materials)
+        this.street = new Street(this.layout, this.materials, blockVisible)
         this.group.add(this.street.group)
 
-        this.buildings = this.layout.buildings.map((data) => {
-            const material = data.landmark ? this.materials.landmark : random.pick(this.materials.buildings)
-            const building = new Skyscraper(data, material)
-            this.group.add(building.mesh)
+        const visible = this.layout.buildings.filter(isVisible)
+        this.buildings = visible.map((spec) => {
+            const building = new Building(spec, this.#materialFor)
+            this.group.add(building.group)
             return building
         })
 
         this.scene.add(this.group)
-        // Se actualiza el mismo objeto (no se reemplaza) para que la GUI con .listen() lo siga viendo.
-        this.stats ??= {}
-        this.stats.edificios = this.buildings.length
-        this.stats.manzanas = this.layout.blocks.length
+
+        // Se actualiza el mismo objeto (no se reemplaza) para que la GUI con .listen() lo siga viendo
+        for (const zone of ['hero', 'mid', 'skyline']) this.stats[zone] = visible.filter((b) => b.zone === zone).length
+        this.stats.masas = visible.reduce((n, b) => n + b.masses.length, 0)
+        this.stats.descartados = this.layout.buildings.length - visible.length
     }
 
-    /** Destruye la ciudad actual y genera otra con los parámetros actuales. */
     rebuild() {
         this.#clear()
         this.build()
+    }
+
+    /** Cambia el material de cada masa según el modo ('masas' o 'zonas'). */
+    setColorMode(mode) {
+        this.colorMode = mode
+        for (const building of this.buildings) {
+            building.group.children.forEach((mesh, i) => {
+                mesh.material = this.#materialFor(building.spec.masses[i], building.spec)
+            })
+        }
     }
 
     #clear() {
@@ -91,42 +126,41 @@ export default class City {
     #setDebug() {
         const folder = this.debug.folder('Ciudad')
         if (!folder) return
-
         const p = this.params
         const rebuild = () => this.rebuild()
 
-        const seedController = folder.add(p, 'seed', 0, 99999, 1).name('Semilla').onFinishChange(rebuild)
+        const seed = folder.add(p, 'seed', 0, 9999, 1).name('Semilla').onFinishChange(rebuild)
         const randomSeed = () => {
-            p.seed = Math.floor(Math.random() * 99999)
-            seedController.updateDisplay()
+            p.seed = Math.floor(Math.random() * 9999)
+            seed.updateDisplay()
             rebuild()
         }
         folder.add({ randomSeed }, 'randomSeed').name('Semilla aleatoria')
-        folder.add(p, 'blocksX', 1, 8, 1).name('Manzanas a cada lado').onFinishChange(rebuild)
-        folder.add(p, 'blocksZ', 1, 24, 1).name('Manzanas en avenida').onFinishChange(rebuild)
-        folder.add(p.avenue, 'width', 12, 60, 1).name('Ancho avenida (m)').onFinishChange(rebuild)
-        folder.add(p.street, 'width', 6, 30, 1).name('Ancho calles (m)').onFinishChange(rebuild)
+        folder
+            .add(this, 'colorMode', ['masas', 'zonas'])
+            .name('Colorear por')
+            .onChange((mode) => this.setColorMode(mode))
+        folder.add(p.cameraCulling, 'enabled').name('Solo lo que ve la cámara hero').onChange(rebuild)
+        folder.add(p.cameraCulling, 'fovScale', 1, 2, 0.05).name('Margen del encuadre').onFinishChange(rebuild)
 
-        const heights = folder.addFolder('Alturas').close()
-        heights.add(p.height, 'min', 5, 100, 1).name('Mínima (m)').onFinishChange(rebuild)
-        heights.add(p.height, 'max', 30, 400, 1).name('Máxima (m)').onFinishChange(rebuild)
-        heights.add(p.height, 'falloff', 0, 1, 0.01).name('Caída hacia afuera').onFinishChange(rebuild)
-        heights.add(p.height, 'variation', 0, 1, 0.01).name('Variación').onFinishChange(rebuild)
-        heights.add(p.height, 'towerChance', 0, 1, 0.01).name('Prob. torre').onFinishChange(rebuild)
+        const mid = folder.addFolder('Zona media').close()
+        p.midground.heightBands.forEach((band, i) => {
+            mid.add(band, '1', 10, 300, 1).name(`Altura máx. anillo ${i}`).onFinishChange(rebuild)
+        })
+        mid.add(p.midground, 'towerChance', 0, 1, 0.01).name('Prob. torre').onFinishChange(rebuild)
 
-        const lots = folder.addFolder('Lotes').close()
-        lots.add(p.lot, 'minSize', 8, 60, 1).name('Tamaño mínimo (m)').onFinishChange(rebuild)
-        lots.add(p.lot, 'gap', 0, 10, 0.5).name('Separación (m)').onFinishChange(rebuild)
-        lots.add(p.lot, 'fill', 0.3, 1, 0.01).name('Ocupación').onFinishChange(rebuild)
+        const sky = folder.addFolder('Horizonte').close()
+        sky.add(p.skyline, 'count', 0, 150, 1).name('Cantidad').onFinishChange(rebuild)
+        sky.add(p.skyline.height, '1', 100, 600, 1).name('Altura máx.').onFinishChange(rebuild)
 
-        folder.add(this.stats, 'edificios').name('Edificios').disable().listen()
+        const info = folder.addFolder('Conteo')
+        for (const key of Object.keys(this.stats)) info.add(this.stats, key).disable().listen()
     }
 
     dispose() {
         this.#clear()
-        Skyscraper.disposeShared()
-        Object.values(this.materials)
-            .flat()
-            .forEach((m) => m.dispose())
+        Building.disposeShared()
+        const { roles, zones, ...rest } = this.materials
+        ;[...Object.values(rest), ...Object.values(roles), ...Object.values(zones)].forEach((m) => m.dispose())
     }
 }

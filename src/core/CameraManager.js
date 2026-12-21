@@ -49,7 +49,10 @@ export default class CameraManager {
         if (!preset) return console.warn(`CameraManager: preset "${name}" no existe`)
         this.instance.position.set(...preset.position)
         this.controls.target.set(...preset.target)
+        this.instance.fov = preset.fov ?? config.camera.fov
+        this.instance.updateProjectionMatrix()
         this.controls.update()
+        this.fovController?.updateDisplay()
     }
 
     #setDebug() {
@@ -61,7 +64,7 @@ export default class CameraManager {
             .add(params, 'preset', Object.keys(config.camera.presets))
             .name('Preset')
             .onChange((name) => this.applyPreset(name))
-        folder
+        this.fovController = folder
             .add(this.instance, 'fov', 10, 100, 1)
             .name('FOV')
             .onChange(() => this.instance.updateProjectionMatrix())

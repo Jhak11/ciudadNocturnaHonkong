@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import m from '../../config/measurements.js'
 
 /**
  * ScaleReferences — objetos de tamaño conocido para "sentir" la escala.
@@ -7,7 +8,7 @@ import * as THREE from 'three'
  * 10 m y una de 100 m pueden verse iguales. Por eso se incluyen:
  *   - una cuadrícula de 10 m en el suelo
  *   - una regla vertical con franjas de 10 m (hasta 200 m)
- *   - una persona (1.8 m) y un coche (4.5 m)
+ *   - una persona, un coche y un autobús de dos pisos (config/measurements.js)
  *   - los ejes X (rojo), Y (verde), Z (azul) en el origen
  */
 export default class ScaleReferences {
@@ -17,10 +18,11 @@ export default class ScaleReferences {
         this.disposables = []
 
         this.#createGrid(bounds)
-        // Junto al proxy del robot: así se compara directamente su altura con la regla
-        this.#createRuler(new THREE.Vector3(8, 0, -66), 200)
-        this.#createHuman(new THREE.Vector3(14, 0.2, -60))
-        this.#createCar(new THREE.Vector3(4, 0, -56))
+        // A la misma profundidad que el robot, en la acera derecha de la avenida
+        this.#createRuler(new THREE.Vector3(12, 0, -10), 200)
+        this.#createHuman(new THREE.Vector3(-20, m.curb, 14))
+        this.#createBox('Coche', m.car, new THREE.Vector3(4, 0, 12), 0)
+        this.#createBox('Autobús', m.bus, new THREE.Vector3(-6, 0, -30), 0)
 
         const axes = new THREE.AxesHelper(20)
         axes.position.y = 0.05
@@ -65,20 +67,23 @@ export default class ScaleReferences {
 
     #createHuman(position) {
         const material = this.#track(new THREE.MeshStandardMaterial({ color: '#f2c14e' }))
-        const geometry = this.#track(new THREE.CapsuleGeometry(0.22, 1.36, 4, 8).translate(0, 0.9, 0)) // 1.36 + 2·0.22 = 1.8 m
+        const radius = 0.22
+        const geometry = this.#track(new THREE.CapsuleGeometry(radius, m.human - radius * 2, 4, 8).translate(0, m.human / 2, 0))
         const human = new THREE.Mesh(geometry, material)
-        human.name = 'Persona 1.8 m'
+        human.name = `Persona ${m.human} m`
         human.position.copy(position)
         this.group.add(human)
     }
 
-    #createCar(position) {
+    /** Caja con pivote en la base; { width, height, length } en metros. */
+    #createBox(name, size, position, rotationY) {
         const material = this.#track(new THREE.MeshStandardMaterial({ color: '#f2c14e' }))
-        const geometry = this.#track(new THREE.BoxGeometry(1.8, 1.5, 4.5).translate(0, 0.75, 0))
-        const car = new THREE.Mesh(geometry, material)
-        car.name = 'Coche 4.5 m'
-        car.position.copy(position)
-        this.group.add(car)
+        const geometry = this.#track(new THREE.BoxGeometry(size.width, size.height, size.length).translate(0, size.height / 2, 0))
+        const mesh = new THREE.Mesh(geometry, material)
+        mesh.name = `${name} ${size.length} m`
+        mesh.position.copy(position)
+        mesh.rotation.y = rotationY
+        this.group.add(mesh)
     }
 
     setDebug(folder) {

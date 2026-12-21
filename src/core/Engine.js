@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import Debug from '../utils/Debug.js'
+import ReferenceOverlay from '../utils/ReferenceOverlay.js'
 import Sizes from './Sizes.js'
 import Time from './Time.js'
 import Resources from './Resources.js'
@@ -41,9 +42,10 @@ export default class Engine {
         this.camera = new CameraManager()
         this.renderer = new Renderer()
         this.world = new World()
+        this.reference = new ReferenceOverlay()
 
-        this.sizes.on('resize', () => this.resize())
-        this.time.on('tick', () => this.update())
+        this.sizes.addEventListener('resize', () => this.resize())
+        this.time.addEventListener('tick', () => this.update())
         this.renderer.setAnimationLoop((timestamp) => this.time.tick(timestamp))
     }
 
@@ -64,6 +66,7 @@ export default class Engine {
     destroy() {
         this.renderer.dispose() // detiene el bucle primero
         this.world.dispose()
+        this.reference.dispose()
         this.camera.dispose()
         this.resources.dispose()
         this.time.dispose()

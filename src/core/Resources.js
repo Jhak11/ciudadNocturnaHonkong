@@ -1,25 +1,21 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js'
-import EventEmitter from '../utils/EventEmitter.js'
 
 /**
- * Resources — carga centralizada de assets.
+ * Resources — carga centralizada de assets con THREE.LoadingManager.
  *
- * Recorre `sources`, usa el loader adecuado a cada tipo y guarda
- * el resultado en `items[name]`. Cuando termina todo, emite 'ready'.
- * El World espera ese evento antes de construirse, así ningún objeto
- * intenta usar un modelo que todavía no llegó.
+ * Todos los loaders comparten un LoadingManager, que lleva la cuenta de
+ * lo pendiente y avisa (onProgress / onLoad). Cuando todo terminó, Resources
+ * emite 'ready' y el World se construye sabiendo que los modelos ya existen.
  *
- * Eventos: 'progress' (loaded, total, name), 'ready', 'error' (source, error)
+ * Eventos: 'progress' ({ loaded, total, url }), 'ready', 'error' ({ url })
  */
-export default class Resources extends EventEmitter {
+export default class Resources extends THREE.EventDispatcher {
     constructor(sources) {
         super()
         this.sources = sources
         this.items = {}
-        this.total = sources.length
-        this.loaded = 0
         this.isReady = false
 
         this.#setLoaders()
@@ -27,66 +23,50 @@ export default class Resources extends EventEmitter {
     }
 
     #setLoaders() {
-        const dracoLoader = new DRACOLoader()
-        // El decodificador solo se descarga si un .glb usa compresión Draco.
-        dracoLoader.setDecoderPath('/draco/')
+        this.manager = new THREE.LoadingManager(
+            () => this.#finish(),
+            (url, loaded, total) => this.dispatchEvent({ type: 'progress', url, loaded, total }),
+            (url) => {
+                console.error(`Resources: no se pudo cargar "${url}"`)
+                this.dispatchEvent({ type: 'error', url })
+            }
+        )
 
-        const gltfLoader = new GLTFLoader()
+        const dracoLoader = new DRACOLoader(this.manager)
+        dracoLoader.setDecoderPath('/draco/') // solo se descarga si un .glb usa Draco
+
+        const gltfLoader = new GLTFLoader(this.manager)
         gltfLoader.setDRACOLoader(dracoLoader)
 
         this.loaders = {
-            texture: new THREE.TextureLoader(),
+            texture: new THREE.TextureLoader(this.manager),
             gltf: gltfLoader
         }
     }
 
     #startLoading() {
-        if (this.total === 0) {
-            // Diferido: da tiempo a que los demás se suscriban a 'ready'.
+        if (this.sources.length === 0) {
+            // Diferido: da tiempo a que el World se suscriba a 'ready'.
             queueMicrotask(() => this.#finish())
             return
         }
 
         for (const source of this.sources) {
-            const loader = this.loaders[source.type]
-            if (!loader) {
-                console.error(`Resources: tipo desconocido "${source.type}" en "${source.name}"`)
-                this.#onLoaded(source, null)
-                continue
-            }
-
-            loader.load(
-                source.path,
-                (file) => this.#onLoaded(source, file),
-                undefined,
-                (error) => {
-                    console.error(`Resources: no se pudo cargar "${source.path}"`, error)
-                    this.trigger('error', source, error)
-                    this.#onLoaded(source, null)
-                }
-            )
+            this.loaders[source.type].load(source.path, (file) => {
+                // Texturas de color en sRGB; las de datos (normal, roughness) quedan lineales.
+                if (file.isTexture && source.colorSpace !== 'linear') file.colorSpace = THREE.SRGBColorSpace
+                this.items[source.name] = file
+            })
         }
-    }
-
-    #onLoaded(source, file) {
-        if (file?.isTexture && source.colorSpace !== 'linear') {
-            // Las texturas de color se pintan en sRGB; las de datos (normal, roughness) son lineales.
-            file.colorSpace = THREE.SRGBColorSpace
-        }
-        this.items[source.name] = file
-        this.loaded++
-        this.trigger('progress', this.loaded, this.total, source.name)
-        if (this.loaded === this.total) this.#finish()
     }
 
     #finish() {
         this.isReady = true
-        this.trigger('ready')
+        this.dispatchEvent({ type: 'ready' })
     }
 
     dispose() {
         for (const item of Object.values(this.items)) item?.dispose?.()
         this.loaders.gltf.dracoLoader?.dispose()
-        this.removeAllListeners()
     }
 }

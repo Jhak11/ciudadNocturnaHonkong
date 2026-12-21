@@ -1,0 +1,45 @@
+import Random from '../../../utils/Random.js'
+import m from '../../../config/measurements.js'
+import StreetGrid from './StreetGrid.js'
+import HeroZone from './HeroZone.js'
+import MidgroundZone from './MidgroundZone.js'
+import SkylineZone from './SkylineZone.js'
+
+/**
+ * CityPlanner — combina las 3 zonas de profundidad en un único plan de datos.
+ *
+ *   StreetGrid → manzanas
+ *   HeroZone → edificios a mano (y su espacio queda reservado)
+ *   MidgroundZone → relleno procedural de las manzanas libres
+ *   SkylineZone → siluetas lejanas dentro del cono de la cámara hero
+ *
+ * Resultado: { blocks, avenue, bounds, buildings[] } — solo números, sin Three.js.
+ */
+export default class CityPlanner {
+    /**
+     * @param {object} plan     cityPlan (puede venir modificado por la GUI)
+     * @param {object} camera   { position, target, fov, aspect } de la cámara hero
+     */
+    constructor(plan, camera) {
+        this.plan = plan
+        this.camera = camera
+    }
+
+    generate() {
+        const plan = this.plan
+        const baseY = m.curb // los edificios se apoyan sobre la acera
+
+        const grid = new StreetGrid(plan.grid).generate()
+
+        const hero = new HeroZone(plan.hero, baseY).generate()
+
+        const clearings = Object.values(plan.entities).map((e) => ({ x: e.position[0], z: e.position[2], radius: e.clearance }))
+        const reserved = [...plan.hero.reserved, ...hero.map((b) => b.footprint)]
+
+        // Cada zona usa su propio generador: cambiar la cantidad del skyline no altera la zona media.
+        const mid = new MidgroundZone(plan.midground, new Random(plan.seed), { baseY, reserved, clearings }).generate(grid.blocks)
+        const skyline = new SkylineZone(plan.skyline, new Random(plan.seed + 1), this.camera).generate()
+
+        return { ...grid, buildings: [...hero, ...mid, ...skyline] }
+    }
+}

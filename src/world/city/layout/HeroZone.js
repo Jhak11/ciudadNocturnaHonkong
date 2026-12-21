@@ -1,0 +1,24 @@
+import BuildingMassing from './BuildingMassing.js'
+
+/**
+ * HeroZone — zona de primer plano y centro: edificios definidos A MANO.
+ *
+ * No hay azar aquí: cada masa viene de cityPlan.hero, colocada mirando el
+ * overlay de la referencia. Es lo que más se ve, así que se controla al detalle.
+ */
+export default class HeroZone {
+    constructor(heroPlan, baseY) {
+        this.plan = heroPlan
+        this.baseY = baseY
+    }
+
+    generate() {
+        return this.plan.buildings.map((def) => ({
+            name: def.name,
+            zone: 'hero',
+            archetype: 'hero',
+            masses: BuildingMassing.stack(def.masses, this.baseY),
+            footprint: def.masses[0].rect
+        }))
+    }
+}

@@ -1,22 +1,24 @@
-import EventEmitter from '../utils/EventEmitter.js'
+import { EventDispatcher } from 'three'
 
 /**
  * Sizes — dimensiones del viewport.
  *
+ * Extiende THREE.EventDispatcher (el mismo sistema de eventos que usan
+ * los objetos de Three.js): addEventListener / removeEventListener / dispatchEvent.
+ *
  * pixelRatio: en pantallas "retina" un píxel CSS = 2 o 3 píxeles físicos.
- * Renderizar a 3x cuesta 9 veces más fragmentos que a 1x, por eso
- * se limita a 2: la diferencia visual es mínima y el ahorro, enorme.
+ * Renderizar a 3x cuesta 9 veces más fragmentos que a 1x, por eso se limita a 2.
  *
  * Eventos: 'resize'
  */
-export default class Sizes extends EventEmitter {
+export default class Sizes extends EventDispatcher {
     constructor() {
         super()
         this.#measure()
 
         this.onResize = () => {
             this.#measure()
-            this.trigger('resize')
+            this.dispatchEvent({ type: 'resize' })
         }
         window.addEventListener('resize', this.onResize)
     }
@@ -30,6 +32,5 @@ export default class Sizes extends EventEmitter {
 
     dispose() {
         window.removeEventListener('resize', this.onResize)
-        this.removeAllListeners()
     }
 }

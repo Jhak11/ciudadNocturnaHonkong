@@ -51,10 +51,12 @@ export default class EntityProxy {
         const g = new THREE.Group()
         g.add(this.#box(0.13, 0.46, 0.14, -0.1, 0, 0)) // pierna izq.
         g.add(this.#box(0.13, 0.46, 0.14, 0.1, 0, 0)) // pierna der.
-        g.add(this.#box(0.42, 0.36, 0.22, 0, 0.46, 0)) // torso
-        g.add(this.#box(0.11, 0.44, 0.12, -0.28, 0.38, 0)) // brazo izq.
-        g.add(this.#box(0.11, 0.44, 0.12, 0.28, 0.38, 0)) // brazo der.
-        g.add(this.#box(0.12, 0.12, 0.12, 0, 0.84, 0.02)) // cabeza
+        g.add(this.#box(0.4, 0.36, 0.22, 0, 0.46, 0)) // torso
+        g.add(this.#box(0.1, 0.44, 0.12, -0.25, 0.38, 0)) // brazo izq.
+        g.add(this.#box(0.1, 0.44, 0.12, 0.25, 0.38, 0)) // brazo der.
+        const head = this.#box(0.12, 0.12, 0.12, 0, 0.84, 0.02) // cabeza
+        head.name = 'head'
+        g.add(head)
         return g
     }
 
@@ -68,7 +70,8 @@ export default class EntityProxy {
         torso.rotation.x = THREE.MathUtils.degToRad(40) // inclinado hacia adelante
         g.add(torso)
 
-        const head = this.#box(0.22, 0.2, 0.3, 0, 0.62, 0.42)
+        const head = this.#box(0.32, 0.26, 0.34, 0, 0.58, 0.42) // cabeza ancha con cresta
+        head.name = 'head' // tools/project.mjs lo usa para encuadrar
         g.add(head)
 
         const tail = this.#box(0.14, 0.14, 0.7, 0, 0.25, -0.75)
@@ -92,15 +95,20 @@ export default class EntityProxy {
         this.footprintMaterial = new THREE.MeshBasicMaterial({ color: this.material.color, side: THREE.DoubleSide })
         const ring = new THREE.Mesh(geometry, this.footprintMaterial)
         ring.rotation.x = -Math.PI / 2
-        ring.position.y = 0.25 // por encima de las aceras (0.2 m)
+        ring.position.y = 0.2 // por encima de las aceras (0.15 m)
         this.group.add(ring)
     }
 
-    setDebug(folder) {
+    /**
+     * @param {GUI} folder
+     * @param {(position: number[]) => void} onMove  se llama al soltar un control de posición
+     */
+    setDebug(folder, onMove) {
         if (!folder) return
+        const moved = () => onMove?.(this.group.position.toArray())
         folder.add(this.group, 'visible').name('Visible')
-        folder.add(this.group.position, 'x', -300, 300, 1).name('Posición X')
-        folder.add(this.group.position, 'z', -1000, 100, 1).name('Posición Z')
+        folder.add(this.group.position, 'x', -300, 300, 1).name('Posición X').onFinishChange(moved)
+        folder.add(this.group.position, 'z', -1000, 300, 1).name('Posición Z').onFinishChange(moved)
         folder
             .add({ rot: this.params.rotationY ?? 0 }, 'rot', -180, 180, 1)
             .name('Rotación Y (°)')

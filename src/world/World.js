@@ -11,7 +11,7 @@ import config from '../config/config.js'
  * Espera a que Resources termine ('ready') antes de construir,
  * porque más adelante los objetos usarán modelos y texturas cargados.
  *
- * Fase 2 (greybox): entorno neutro + ciudad de cajas + proxies + referencias de escala.
+ * Fase 2 (greybox): entorno neutro + ciudad en 3 zonas + proxies + referencias de escala.
  */
 export default class World {
     constructor() {
@@ -21,23 +21,27 @@ export default class World {
         this.debug = this.engine.debug
         this.isBuilt = false
 
-        this.resources.on('ready', () => this.#build())
+        this.resources.addEventListener('ready', () => this.#build())
     }
 
     #build() {
         this.environment = new Environment()
         this.city = new City()
 
-        // Proxies de los modelos que llegarán desde Blender
-        this.proxies = Object.entries(config.entities).map(([key, params]) => {
+        // Proxies de los modelos de Blender. Al moverlos desde la GUI, la ciudad
+        // se regenera para despejar su nuevo espacio (clearance).
+        this.proxies = Object.entries(this.city.params.entities).map(([key, params]) => {
             const proxy = new EntityProxy(params, config.greybox[key])
-            proxy.setDebug(this.debug.folder(params.label)?.close())
+            proxy.setDebug(this.debug.folder(params.label)?.close(), (position) => {
+                params.position = position
+                this.city.rebuild()
+            })
             this.scene.add(proxy.group)
             return proxy
         })
 
         this.scaleReferences = new ScaleReferences(this.scene, this.city.layout.bounds)
-        this.scaleReferences.setDebug(this.debug.folder('Escala'))
+        this.scaleReferences.setDebug(this.debug.folder('Escala')?.close())
 
         this.isBuilt = true
     }

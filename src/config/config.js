@@ -1,96 +1,52 @@
 /**
- * Configuración global de la escena.
+ * Configuración del motor y de las herramientas.
  *
- * Convenciones:
- *   - 1 unidad = 1 metro
+ * Convenciones de la escena:
+ *   - 1 unidad = 1 metro (medidas en config/measurements.js)
  *   - Eje Y hacia arriba
- *   - Origen (0, 0, 0) en el centro de la avenida principal
- *   - La avenida avanza hacia -Z (hacia el fondo de la imagen)
+ *   - Eje de la avenida principal: x = 0, avanzando hacia -Z
+ *   - z = 0: calle transversal donde está el robot
  *
- * Ningún número "mágico" debería vivir dentro de las clases: si es un
- * valor que se quiere ajustar, va aquí (y se expone en la GUI).
+ * El plan de la ciudad (qué edificios y dónde) está en config/cityPlan.js.
  */
 const config = {
     renderer: {
-        // Fase 2 (greybox): fondo claro para leer bien los volúmenes. La noche llega en la Fase 4.
+        // Greybox: fondo claro para leer bien los volúmenes. La noche llega en la Fase 4.
         clearColor: '#a9b4bf',
         antialias: true
     },
 
     camera: {
-        fov: 45, // apertura vertical en grados
+        fov: 45, // FOV vertical; el de la cámara hero sale del camera match
         near: 0.5, // no usar 0.0001: se pierde precisión en el depth buffer
-        far: 3000,
-        // position: dónde está la cámara · target: hacia dónde mira
+        far: 4000,
         presets: {
-            referencia: { position: [-2, 58, 150], target: [-24, 40, -80] },
-            aerea: { position: [260, 420, 320], target: [0, 0, -300] },
-            peaton: { position: [8, 1.7, 40], target: [0, 20, -100] }
+            // Camera match de la referencia (docs/METODOLOGIA_GREYBOX.md, paso 3)
+            hero: { position: [3.6, 31, 162], target: [-75.6, 44.9, 35.4], fov: 45 },
+            aerea: { position: [420, 650, 520], target: [-40, 0, -250], fov: 45 },
+            planta: { position: [-60, 1400, -300], target: [-60, 0, -301], fov: 45 },
+            peaton: { position: [-6, 1.7, 30], target: [-32, 25, -20], fov: 60 }
         },
-        defaultPreset: 'referencia'
+        defaultPreset: 'hero'
     },
 
-    // ── Ciudad procedimental ───────────────────────────────────────────
-    city: {
-        seed: 1337,
-        startZ: 100, // borde de la primera manzana (detrás de la cámara)
-        blocksX: 4, // manzanas a cada lado de la avenida
-        blocksZ: 12, // manzanas a lo largo de la avenida
-
-        avenue: { width: 24 }, // calzada de la avenida principal (4 carriles + mediana)
-        street: { width: 12 }, // calzada de las calles secundarias
-        block: { width: 60, depth: 80 }, // manzana completa, incluida la acera
-        sidewalk: { width: 4, height: 0.2 },
-
-        lot: {
-            minSize: 16, // lado mínimo de un lote: limita cuántos caben en una manzana
-            gap: 1.5, // separación entre edificios vecinos (callejones)
-            fill: 0.85, // el edificio ocupa entre fill y 100 % del lote
-            emptyChance: 0.04 // probabilidad de un lote vacío (plaza, solar)
-        },
-
-        floorHeight: 3.5, // las alturas se redondean a pisos enteros (útil para las ventanas en la Fase 5)
-        height: {
-            min: 15,
-            max: 170,
-            falloff: 0.6, // cuánto bajan las alturas al alejarse de la avenida (0 = nada, 1 = mucho)
-            variation: 0.45, // altura aleatoria entre variation y 100 % del valor de la zona
-            towerChance: 0.1, // probabilidad de una torre destacada
-            towerMultiplier: 1.6
-        },
-
-        // Edificios definidos a mano sobre una manzana concreta (el edificio de esquina de la imagen)
-        landmarks: [{ name: 'Edificio de esquina', side: -1, ix: 0, iz: 1, height: 31.5 }]
+    // Imagen de referencia para el overlay (utils/ReferenceOverlay.js)
+    reference: {
+        image: '/reference/reference.jpg',
+        size: { width: 1599, height: 899 },
+        horizonY: 550, // medido en la imagen
+        vanishingPoint: [1465, 545] // punto de fuga de la avenida
     },
 
-    // ── Proxies de los modelos futuros (Blender) ───────────────────────
-    // Alturas aproximadas. clearance: radio (m) donde no se generan edificios.
-    entities: {
-        jaeger: {
-            label: 'Jaeger (proxy)',
-            shape: 'humanoid',
-            height: 80,
-            position: [-28, 0, -78],
-            rotationY: -10,
-            clearance: 20
-        },
-        kaiju: {
-            label: 'Kaiju (proxy)',
-            shape: 'beast',
-            height: 70,
-            position: [-50, 0, 78],
-            rotationY: 170,
-            clearance: 24
-        }
-    },
-
-    // ── Paleta del greybox ─────────────────────────────────────────────
+    // Colores del greybox: dos modos para validar la composición
     greybox: {
         ground: '#4a4e54',
-        roadLine: '#d8d8d8',
         sidewalk: '#7b7f85',
-        buildings: ['#8e9298', '#9fa3a9', '#81858b', '#b0b4ba'],
-        landmark: '#c8b88e',
+        roadLine: '#d8d8d8',
+        // Modo "masas": un tono por tipo de masa (regla de las 3 masas)
+        roles: { podium: '#c4b48a', body: '#9297a0', tower: '#9297a0', crown: '#62676f', spire: '#62676f' },
+        // Modo "zonas": un tono por zona de profundidad
+        zones: { hero: '#d9a441', mid: '#8d939b', skyline: '#5f6e80' },
         jaeger: '#3d7bd6',
         kaiju: '#d6603d'
     }

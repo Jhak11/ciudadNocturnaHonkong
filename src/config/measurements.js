@@ -1,0 +1,36 @@
+/**
+ * Medidas reales (1 unidad = 1 metro).
+ *
+ * Referencia: ciudad densa del sudeste asiático (Hong Kong, Kowloon).
+ * Ver docs/METODOLOGIA_GREYBOX.md, paso 2.
+ * Ninguna dimensión de la escena debería inventarse: se deriva de aquí.
+ */
+const measurements = {
+    floor: {
+        residential: 3.0, // altura piso a piso en torres residenciales
+        office: 3.8,
+        commercial: 4.5 // planta baja / podios con tiendas
+    },
+
+    // Calles: `road` es la calzada; las aceras forman parte de la manzana (losa elevada)
+    avenue: { road: 20, sidewalk: 5 }, // 30 m entre fachadas (tipo Nathan Road)
+    street: { road: 9, sidewalk: 2.5 }, // 14 m entre fachadas
+    curb: 0.15, // altura del bordillo / acera
+
+    // Rangos de la gramática de masas (paso 5)
+    podium: { floors: [3, 6], fill: [0.92, 1.0] }, // ocupa casi todo el lote
+    tower: { footprint: [0.6, 0.85] }, // fracción del podio, por eje
+    crown: { floors: [1, 2], floorHeight: 4, footprint: [0.3, 0.55] }, // cuarto de máquinas
+    lot: { size: [22, 40], gap: 1.2 }, // frente de lote (evita torres "lápiz" demasiado esbeltas) y separación
+
+    // Referencias de escala
+    human: 1.75,
+    car: { width: 1.8, height: 1.5, length: 4.5 },
+    bus: { width: 2.5, height: 4.4, length: 12 }, // autobús de dos pisos
+
+    // Personajes (proxies)
+    jaeger: 79,
+    kaiju: 62 // altura encorvado (su cabeza queda algo por encima de la cámara); erguido rondaría 90 m
+}
+
+export default measurements

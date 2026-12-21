@@ -137,7 +137,11 @@ sí o sí:
 | No hay **depuración** | Ajustar colores y valores a ojo sin GUI es lento | `utils/Debug.js` (lil-gui + Stats) |
 | No hay **aleatorio con semilla** | `Math.random()` genera una ciudad distinta en cada recarga | `utils/Random.js` |
 | No hay lugar para robot/criatura | Se añadirán después | `world/entities/` con una clase base `Entity` |
-| `Time.js` con `requestAnimationFrame` | Funciona, pero `renderer.setAnimationLoop` es lo recomendado (y necesario para WebXR) | `Time` usa `THREE.Timer`/`Clock` y emite `tick` |
+| `Time.js` con `requestAnimationFrame` | Funciona, pero `renderer.setAnimationLoop` es lo recomendado (y necesario para WebXR) | `Time` usa `THREE.Timer` y emite `tick` |
+| `EventEmitter.js` propio | Three.js ya trae `THREE.EventDispatcher` | Se usa el de Three.js: no reinventar lo que la librería ya da |
+
+> **Principio: aprovechar Three.js.** El `core` es una capa delgada de organización. Lo que Three.js ya resuelve
+> (eventos, reloj, carga con `LoadingManager`, `Frustum`, `Box3`, controles, post-procesado) se usa tal cual.
 
 ### 5.2 Estructura propuesta
 
@@ -148,18 +152,25 @@ Proyecto3DPacificRim/
 ├── vite.config.js              # Configuración de Vite y del plugin GLSL
 ├── README.md                   # Cómo instalar y ejecutar
 ├── PROYECTO.md                 # Este documento
+├── docs/
+│   └── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
+├── tools/
+│   └── project.mjs             # Proyecta objetos 3D a píxeles de la referencia (validación numérica en Node)
 │
 ├── public/                     # Archivos estáticos (se sirven tal cual, sin procesar)
 │   ├── models/                 # .glb exportados desde Blender (robot, criatura, props)
 │   ├── textures/               # Texturas (asfalto, normal maps, letreros, HDRI)
-│   └── draco/                  # Decodificador Draco (copiado de three/examples/jsm/libs/draco)
+│   ├── draco/                  # Decodificador Draco (copiado de three/examples/jsm/libs/draco)
+│   └── reference/reference.jpg # Imagen de referencia para el overlay
 │
 └── src/
     ├── main.js                 # Crea el Engine con el canvas. Nada más.
     ├── style.css               # Canvas a pantalla completa, sin márgenes
     │
     ├── config/
-    │   ├── config.js           # Constantes globales: semilla, tamaño de ciudad, colores, calidad
+    │   ├── config.js           # Motor y herramientas: renderer, presets de cámara (camera match), overlay, colores
+    │   ├── measurements.js     # Medidas reales en metros (pisos, calles, podios, personajes)
+    │   ├── cityPlan.js         # Plan de la ciudad: trama, zona hero a mano, reglas de la zona media y del horizonte, proxies
     │   └── sources.js          # Lista de assets a cargar: { name, type, path }
     │
     ├── core/                   # El "motor": nada aquí sabe que existe una ciudad
@@ -184,11 +195,16 @@ Proyecto3DPacificRim/
     │   │   └── Searchlights.js # Haces de luz volumétricos falsos (opcional)
     │   │
     │   ├── city/
-    │   │   ├── City.js         # Orquesta la ciudad: pide el layout y coloca calles y edificios
-    │   │   ├── CityLayout.js   # Datos puros: cuadrícula, manzanas, lotes (sin Three.js → fácil de probar)
-    │   │   ├── Street.js       # Avenida, aceras, marcas viales
-    │   │   ├── BuildingFactory.js # Decide el tipo de edificio para cada lote y los instancia
-    │   │   ├── Skyscraper.js   # Un edificio: al inicio una caja gris, luego con pisos y azotea
+    │   │   ├── City.js         # Plan de datos → objetos 3D; culling por la cámara hero (THREE.Frustum); GUI
+    │   │   ├── Building.js     # Un edificio = sus masas (cajas) con la geometría unitaria compartida
+    │   │   ├── Street.js       # Asfalto, losas de acera, marcas de la avenida
+    │   │   ├── layout/         # DATOS PUROS (sin Three.js → se prueban en Node)
+    │   │   │   ├── CityPlanner.js     # Combina las 3 zonas en un único plan
+    │   │   │   ├── StreetGrid.js      # Trama: manzanas a partir de columnas y filas
+    │   │   │   ├── HeroZone.js        # Zona hero: edificios colocados a mano
+    │   │   │   ├── MidgroundZone.js   # Zona media: lotes y alturas procedurales
+    │   │   │   ├── SkylineZone.js     # Horizonte: siluetas dentro del cono de la cámara
+    │   │   │   └── BuildingMassing.js # Regla de las 3 masas: podio → torre → coronación
     │   │   ├── NeonSign.js     # Letrero emisivo (plano/tubo + CanvasTexture)
     │   │   └── StreetProps.js  # Farolas, semáforos, coches lejanos (opcional)
     │   │
@@ -199,7 +215,7 @@ Proyecto3DPacificRim/
     │   │   └── Kaiju.js        # (futuro) criatura
     │   │
     │   └── helpers/
-    │       └── ScaleReferences.js # Cuadrícula de 10 m, regla vertical, persona (1.8 m), coche (4.5 m), ejes
+    │       └── ScaleReferences.js # Cuadrícula de 10 m, regla vertical, persona, coche, autobús, ejes
     │
     ├── materials/              # Materiales propios (envuelven shaders + uniforms)
     │   ├── WindowMaterial.js   # Fachada con ventanas procedurales
@@ -218,9 +234,10 @@ Proyecto3DPacificRim/
     │   └── beam/      { vertex.glsl, fragment.glsl }
     │
     └── utils/
-        ├── EventEmitter.js     # on / off / trigger: comunica Time, Sizes y Resources con el Engine
         ├── Debug.js            # lil-gui + Stats; solo activo si la URL contiene #debug
-        └── Random.js           # Generador pseudoaleatorio con semilla (mulberry32): range, pick, chance
+        ├── ReferenceOverlay.js # Imagen de referencia sobre el render + guías (tercios, horizonte, fuga)
+        ├── Random.js           # Generador pseudoaleatorio con semilla (mulberry32): range, pick, chance
+        └── rect.js             # Utilidades puras para rectángulos en planta [x0, z0, x1, z1]
 ```
 
 ### 5.3 Reglas de arquitectura
@@ -233,24 +250,25 @@ Proyecto3DPacificRim/
    - `update(delta, elapsed)` → se llama cada frame (si anima),
    - `resize()` → si depende del tamaño de pantalla,
    - `dispose()` → libera geometrías, materiales y texturas de la GPU.
-5. **Datos separados de la presentación**: `CityLayout` calcula *dónde* van las cosas (números); `City`/`BuildingFactory` deciden *cómo* se ven (Three.js).
-6. **Nada mágico en el código**: tamaños, colores y semillas viven en `config/config.js` y se exponen en la GUI.
-7. **Convenciones de escena**: `1 unidad = 1 metro`, eje **Y hacia arriba**, origen en el centro de la avenida. Los modelos de Blender se exportan con la misma escala (*Apply Transforms* antes de exportar).
+5. **Datos separados de la presentación**: `city/layout/` calcula *dónde* van las cosas (números); `City`/`Building` deciden *cómo* se ven (Three.js).
+6. **Nada mágico en el código**: medidas en `measurements.js`, plan en `cityPlan.js`, motor en `config.js`; lo ajustable se expone en la GUI.
+7. **Convenciones de escena**: `1 unidad = 1 metro`, eje **Y hacia arriba**, avenida en x = 0 avanzando hacia −Z, z = 0 en la calle del robot. Los modelos de Blender se exportan con la misma escala (*Apply Transforms* antes de exportar).
 
 ### 5.4 Clases principales y responsabilidad
 
 | Clase | Responsabilidad | Eventos / métodos clave |
 |-------|-----------------|-------------------------|
-| `EventEmitter` | Patrón observador | `on(name, cb)`, `off(name)`, `trigger(name, args)` |
-| `Sizes` (extiende `EventEmitter`) | Mantener tamaño del viewport | emite `resize` |
-| `Time` (extiende `EventEmitter`) | Delta y tiempo total | emite `tick` |
-| `Resources` (extiende `EventEmitter`) | Cargar assets de `sources.js` | emite `progress`, `ready`; `items[name]` |
+| `Sizes` (extiende `THREE.EventDispatcher`) | Mantener tamaño del viewport | emite `resize` |
+| `Time` (extiende `THREE.EventDispatcher`, usa `THREE.Timer`) | Delta y tiempo total | emite `tick` |
+| `Resources` (extiende `THREE.EventDispatcher`, usa `THREE.LoadingManager`) | Cargar assets de `sources.js` | emite `progress`, `ready`; `items[name]` |
+| `ReferenceOverlay` | Superponer la referencia para el camera match | opacidad, mezcla, guías |
 | `Engine` | Crear y conectar todo; bucle principal | `update()`, `resize()`, `destroy()` |
 | `CameraManager` | Cámara y controles | `update()`, `resize()` |
 | `Renderer` | Configurar WebGL y dibujar | `update()`, `resize()` |
 | `PostProcessing` | Cadena de passes | `update()`, `resize()` |
 | `World` | Componer el mundo cuando hay recursos | `update()` |
-| `City`, `CityLayout`, `BuildingFactory`, `Skyscraper` | Ciudad procedimental | `build()`, `dispose()` |
+| `City`, `Building`, `Street` | Ciudad en 3D | `build()`, `rebuild()`, `setColorMode()`, `dispose()` |
+| `CityPlanner` → `StreetGrid`, `HeroZone`, `MidgroundZone`, `SkylineZone`, `BuildingMassing` | Plan de la ciudad (solo datos) | `generate()` |
 | `Environment`, `Lighting`, `Sky`, `Rain` | Atmósfera | `update()` |
 | `Entity` → `Jaeger`, `Kaiju` | Modelos importados y animación | `update(delta)`, `play(clip)` |
 | `Random` | Aleatoriedad reproducible | `next()`, `range(a,b)`, `int(a,b)`, `pick(arr)`, `chance(p)` |
@@ -280,7 +298,7 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 - **Preguntas**: ¿Por qué no basta con abrir `index.html` con doble clic?
 
 ### Fase 1 · Motor base (core)
-- **Hacer**: `EventEmitter`, `Sizes`, `Time`, `Engine` (singleton), `CameraManager`, `Renderer`, `Debug`. Un cubo de prueba con `MeshNormalMaterial` que gira.
+- **Hacer**: `Sizes`, `Time` (con `THREE.EventDispatcher` y `THREE.Timer`), `Engine` (singleton), `CameraManager`, `Renderer`, `Debug`. Un cubo de prueba con `MeshNormalMaterial` que gira.
 - **Aprender**: escena–cámara–renderer, parámetros de `PerspectiveCamera` (fov, aspect, near, far), `devicePixelRatio`, bucle de animación, por qué usar `delta` y no "un poco por frame".
 - **Entregable**: cubo girando a la misma velocidad en monitores de 60 Hz y 144 Hz; resize correcto; GUI con `#debug`.
 - **Preguntas**: ¿Qué pasa si `near` es 0.0001 y `far` es 100000? (z-fighting y precisión del depth buffer).
@@ -289,9 +307,10 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 > *Greyboxing*, *blockout* o *whiteboxing* (videojuegos, tiempo real) y *volumetría* o *massing* (arquitectura):
 > colocar volúmenes simples sin materiales para validar **escala, proporciones, espacio ocupado y encuadre** antes de detallar.
 > Incluye **proxies** de los objetos futuros (robot y criatura) y **referencias de escala**.
-- **Hacer**: `Random` con semilla, `CityLayout` (cuadrícula de manzanas y calles), `Street` (plano gris), `Skyscraper` como `BoxGeometry` gris, `City` que los coloca. Edificios más altos cerca de la avenida principal. `EntityProxy` para el robot (~80 m) y la criatura (~70 m) con área reservada; `ScaleReferences`; presets de cámara (referencia, aérea, peatón).
-- **Aprender**: grafo de escena (`Group`, padre/hijo), transformaciones locales vs. mundo, pivote de una caja (subirla `altura/2`), generación procedimental reproducible.
-- **Entregable**: con la misma semilla siempre sale la misma ciudad; cambiar la semilla en la GUI la regenera.
+- **Metodología**: ver [docs/METODOLOGIA_GREYBOX.md](docs/METODOLOGIA_GREYBOX.md): leer la referencia → medidas reales → *camera match* → 3 zonas de profundidad (hero a mano, media procedural, horizonte) → regla de las 3 masas → proxies → validación con overlay → iterar.
+- **Hacer**: `measurements.js` y `cityPlan.js`; `city/layout/` (planner, trama, zonas, masas); `Building`, `Street`, `City` con culling por `THREE.Frustum`; `EntityProxy` (robot 79 m, criatura 62 m) con área reservada; `ScaleReferences`; `ReferenceOverlay`; `tools/project.mjs`.
+- **Aprender**: grafo de escena, transformaciones, pivote de una caja, cámara estenopeica (FOV, focal en píxeles, horizonte, puntos de fuga), proyección mundo → pantalla (`Vector3.project`), frustum, generación procedimental reproducible.
+- **Entregable**: con el overlay activo, el horizonte, la fuga de la avenida, el robot, el podio con su torre y la criatura coinciden con la referencia.
 - **Preguntas**: ¿Por qué se escala la geometría con `mesh.scale` y no se crea una geometría nueva por edificio?
 
 ### Fase 3 · Rendimiento: instanciado
