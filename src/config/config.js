@@ -87,6 +87,7 @@ const config = {
             reflections: null,
             bloom: null,
             rain: null,
+            searchlights: null,
             signs: false,
             surfaces: {}, // los colores de config.greybox
             scaleReferences: true
@@ -120,17 +121,39 @@ const config = {
             signs: true, // Fase 7
             // Fase 8: umbral en luz LINEAL antes de la exposición (neón 2–4, farolas 4, ventanas ~1)
             bloom: { strength: 0.45, radius: 0.45, threshold: 2 },
-            // Fase 9: lluvia en un volumen de 90 × 50 × 90 m que sigue a la cámara.
-            // Una gota cae a ~9 m/s; con una exposición de ~1/15 s deja una estría de ~0.6 m
+            // Fase 9: lluvia en un volumen de 70 × 40 × 70 m que sigue a la cámara (más allá, la niebla
+            // y el ancho subpíxel las harían invisibles: mejor concentrar las gotas cerca).
+            // Una gota media cae a ~9 m/s; con una exposición de ~1/20 s deja una estría de ~0.45 m.
+            // Brillo: ambiente (cielo y ciudad) + luz dispersada de las lámparas cercanas
+            // Fase 10: techo de nubes iluminado desde abajo por la ciudad (contaminación lumínica)
+            clouds: {
+                cover: 0.62,
+                scale: 0.9,
+                wind: [0.004, 0.0015],
+                lit: '#6b5a55',
+                shadow: '#1a1b22',
+                opacity: 0.85
+            },
+            // Fase 10: reflectores en la avenida, por detrás del robot, barriendo el cielo.
+            // yaw: rumbo alrededor de Y (grados); tilt: inclinación desde la vertical (negativa = hacia -Z)
+            searchlights: [
+                { position: [12, 2, -260], yaw: 20, tilt: -38, sweep: [18, 8], period: 40, phase: 0,
+                  spread: 1.6, length: 700, color: '#cfe8ff', intensity: 0.12 },
+                { position: [-14, 2, -420], yaw: -35, tilt: -30, sweep: [22, 6], period: 55, phase: 2.1,
+                  spread: 1.4, length: 800, color: '#d8ecff', intensity: 0.1 },
+                { position: [30, 2, -620], yaw: 60, tilt: -25, sweep: [15, 7], period: 47, phase: 4.0,
+                  spread: 1.5, length: 800, color: '#d2e6ff', intensity: 0.1 }
+            ],
             rain: {
                 count: 24000,
-                volume: [90, 50, 90],
+                volume: [70, 40, 70],
                 speed: 9,
                 wind: [1.2, -0.6],
-                length: 0.6,
-                width: 0.012,
-                color: '#c9c4bd',
-                opacity: 0.9
+                length: 0.45,
+                width: 0.008,
+                ambient: '#5a5e6a',
+                scatter: 0.2,
+                opacity: 1
             },
             // Albedos de las superficies (el color propio, sin luz)
             surfaces: {

@@ -199,7 +199,7 @@ Proyecto3DPacificRim/
     │   │   ├── Sky.js          # Cúpula con gradiente (colores por vértice; en la Fase 10, shader con nubes)
     │   │   ├── Reflections.js  # Environment map de la ciudad: CubeCamera + PMREMGenerator (Fase 6)
     │   │   ├── Rain.js         # Partículas de lluvia animadas en GPU
-    │   │   └── Searchlights.js # Haces de luz volumétricos falsos (opcional)
+    │   │   └── Searchlights.js # Haces de reflector barriendo el cielo (Fase 10)
     │   │
     │   ├── city/
     │   │   ├── City.js         # Plan de datos → objetos 3D; culling por la cámara hero (THREE.Frustum); GUI
@@ -231,7 +231,7 @@ Proyecto3DPacificRim/
     │   ├── WindowMaterial.js   # MeshStandardMaterial + ventanas procedurales (onBeforeCompile)
     │   ├── WetAsphaltMaterial.js # Asfalto mojado con charcos
     │   ├── NeonMaterial.js     # Emisivo con parpadeo
-    │   └── BeamMaterial.js     # Haz de luz aditivo con fresnel (opcional)
+    │   └── BeamMaterial.js     # Haz de luz aditivo con fresnel invertido (Fase 10)
     │
     ├── shaders/                # Código GLSL (importado como texto gracias a vite-plugin-glsl)
     │   ├── includes/
@@ -377,7 +377,8 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 ### Fase 10 · Atmósfera: cielo y reflectores
 - **Hacer**: `Sky` con gradiente y nubes por fBm; `Searchlights` con conos `ConeGeometry` abiertos, `BeamMaterial` aditivo con fresnel y desvanecimiento por distancia; movimiento lento.
 - **Aprender**: ruido fBm, efecto fresnel (normal · vista), volumetría falsa vs. real (*ray marching*), orden de transparencias.
-- **Entregable**: haces de luz atravesando la lluvia y un cielo de tormenta.
+- **Hecho**: `Sky` con gradiente calibrado + nubes fBm con *domain warping* en un plano de nubes iluminado por la ciudad; `Searchlights` (3 conos que barren el cielo) con `BeamMaterial` (fresnel invertido, dispersión hacia delante, aditivo de doble cara). Ver [docs/METODOLOGIA_ATMOSFERA.md](docs/METODOLOGIA_ATMOSFERA.md).
+- **Entregable**: haces de luz atravesando la lluvia y un cielo de tormenta. ✅
 - **Preguntas**: ¿Por qué un cono transparente se ve mal desde dentro y cómo se soluciona?
 
 ### Fase 11 · Detalle de edificios

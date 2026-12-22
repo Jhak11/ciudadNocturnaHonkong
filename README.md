@@ -23,6 +23,7 @@ Parámetros de URL:
 - `?culling=1` — genera solo lo que ve la cámara hero (por defecto se genera la ciudad completa, para poder recorrerla)
 - `?look=noche|greybox` — aspecto nocturno (por defecto) o el greybox de la Fase 2
 - `?windowDebug=1|2|3|4` — vistas de depuración del shader de ventanas: celdas, máscara, encendidas, filtrado lejano
+- `?rain=0`, `?searchlights=0`, `?clouds=0`, `?bloom=0` — apagan un efecto (para comparar aspecto o coste)
 - `?nav=vuelo` — empieza en vuelo libre (también con la tecla **F** o **Cámara → Navegación**)
 - `?bench` — mide 200 frames al cargar (también con el botón **Render → Medir 200 frames** de la GUI)
 

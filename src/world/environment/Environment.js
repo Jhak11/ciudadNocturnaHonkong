@@ -3,6 +3,7 @@ import Engine from '../../core/Engine.js'
 import Lighting from './Lighting.js'
 import Sky from './Sky.js'
 import Rain from './Rain.js'
+import Searchlights from './Searchlights.js'
 
 /**
  * Environment — todo lo atmosférico: cielo, niebla y luces.
@@ -26,6 +27,8 @@ export default class Environment {
         this.fog = new THREE.FogExp2('#000000', 0)
         this.rain = new Rain()
         this.scene.add(this.rain.group)
+        this.searchlights = new Searchlights()
+        this.scene.add(this.searchlights.group)
     }
 
     setLook(look) {
@@ -34,6 +37,7 @@ export default class Environment {
 
         if (look.sky) {
             this.sky.setColors(look.sky)
+            this.sky.setClouds(look.clouds ?? null)
             this.scene.add(this.sky.mesh)
         } else {
             this.sky.mesh.removeFromParent()
@@ -48,6 +52,7 @@ export default class Environment {
         }
 
         this.rain.setLook(look.rain)
+        this.searchlights.setLook(look.searchlights)
         this.lighting.setLook(look)
         this.lighting.syncDebug()
         this.debugFolder?.controllersRecursive().forEach((c) => c.updateDisplay())
@@ -60,18 +65,23 @@ export default class Environment {
         folder.addColor(this.fog, 'color').name('Niebla · color')
         this.lighting.setDebug(folder)
         this.rain.setDebug(folder.addFolder('Lluvia (Fase 9)').close())
+        const atmosphere = folder.addFolder('Cielo y reflectores (Fase 10)').close()
+        this.sky.setDebug(atmosphere)
+        this.searchlights.setDebug(atmosphere)
     }
 
     update(delta, elapsed) {
-        this.sky.update(this.camera.instance)
+        this.sky.update(this.camera.instance, elapsed)
         this.lighting.update(this.camera.instance)
         this.rain.update(this.camera.instance, elapsed, this.engine.sizes.height)
+        this.searchlights.update(elapsed)
     }
 
     dispose() {
         this.lighting.dispose()
         this.sky.dispose()
         this.rain.dispose()
+        this.searchlights.dispose()
         this.scene.fog = null
     }
 }

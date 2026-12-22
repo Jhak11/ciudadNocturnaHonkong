@@ -36,6 +36,7 @@ export default class World {
         this.environment.lighting.setLamps(this.city.props.lamps)
         this.city.addEventListener('build', ({ lamps }) => {
             this.environment.lighting.setLamps(lamps)
+            this.#setRainLights()
             this.#captureReflections()
         })
 
@@ -60,13 +61,23 @@ export default class World {
 
         // Copia de los looks: la GUI los modifica sin tocar config
         this.looks = structuredClone(config.looks)
-        const requested = new URLSearchParams(window.location.search).get('look')
+        const url = new URLSearchParams(window.location.search)
+        const requested = url.get('look')
         this.lookName = this.looks[requested] ? requested : this.looks.default
+        // Apagar efectos sueltos (comparar coste o aspecto): ?rain=0, ?searchlights=0, ?clouds=0, ?bloom=0
+        for (const effect of ['rain', 'searchlights', 'clouds', 'bloom'])
+            if (url.get(effect) === '0') Object.values(this.looks).forEach((look) => typeof look === 'object' && (look[effect] = null))
         this.reflections = new Reflections(this.engine.renderer.instance, this.scene)
         this.#setDebug()
+        this.#setRainLights()
         this.applyLook(this.lookName)
 
         this.isBuilt = true
+    }
+
+    /** La lluvia se ilumina con las luces reales: farolas (siguen a la cámara) y letreros grandes. */
+    #setRainLights() {
+        this.environment.rain.lightSources = [...this.environment.lighting.streetLights.children, ...(this.city.signage?.lights ?? [])]
     }
 
     /** Aplica un look a todas las piezas que dependen de él. */
@@ -77,6 +88,7 @@ export default class World {
         this.environment.setLook(look)
         this.city.setLook(look)
         this.scaleReferences.group.visible = look.scaleReferences
+        this.#setRainLights() // el look puede recrear las luces de las farolas
         // Niebla y sombras entran en el código del shader: marcar los materiales para recompilar
         this.scene.traverse((object) => {
             if (object.material) [].concat(object.material).forEach((m) => (m.needsUpdate = true))

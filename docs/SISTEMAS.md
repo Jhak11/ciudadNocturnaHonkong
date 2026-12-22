@@ -34,7 +34,9 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Letreros desde datos + CanvasTexture | 7 | `city/NeonSign.js`, `city/Signage.js` | cualquier texto o imagen generada en el navegador |
 | Post-procesado (bloom) | 8 | `postprocessing/PostProcessing.js` | cualquier efecto de pantalla (viñeta, grano, aberración) |
 | Partículas en GPU | 9 | `environment/Rain.js`, `shaders/rain/` | nieve, chispas, ceniza, polvo |
-| Validación | 2–9 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
+| Cielo con nubes procedurales | 10 | `environment/Sky.js`, `shaders/sky/` | otros climas (despejado, amanecer) solo con datos |
+| Volumen de luz falso | 10 | `materials/BeamMaterial.js`, `environment/Searchlights.js` | luces del Jaeger, faros en la lluvia, rayos de linterna |
+| Validación | 2–10 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
 
 ---
 
@@ -308,6 +310,19 @@ opacidad compensada, mezcla aditiva, niebla que apaga.
 ceniza, chispas del combate (velocidad radial desde un punto y gravedad) o polvo. Las ondas de los
 charcos (`rippleSlope` en `shaders/asphalt/fragment_pars.glsl`) son un patrón reutilizable de
 "eventos aleatorios por celda": por ejemplo, para el parpadeo de luces de la ciudad.
+
+## Fase 10 · Atmósfera
+
+- **Cielo** (`Sky`): un `ShaderMaterial` que conserva el gradiente calibrado (colores por vértice) y
+  suma nubes en un **plano de nubes** (`dir.xz / dir.y`). Las nubes usan fBm con *domain warping* y
+  se iluminan desde abajo con el color de la ciudad. Todo se controla con datos: `look.clouds`
+  (cobertura, escala, viento, colores).
+- **Haces** (`BeamMaterial`): un cono abierto con brillo `pow(|N·V|, k)` (fresnel invertido),
+  desvanecimiento a lo largo, dispersión hacia delante, mezcla aditiva y doble cara.
+
+**Reutilizar.** Un look "amanecer" o "despejado" es otro objeto `clouds` en el config. El
+`BeamMaterial` sirve para los faros del Jaeger, los haces de los helicópteros o la luz de un vehículo
+atravesando la lluvia. Basta con otro cono, otro color y otra intensidad.
 
 ## Validación (todas las fases)
 
