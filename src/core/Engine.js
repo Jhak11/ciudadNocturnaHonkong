@@ -51,12 +51,38 @@ export default class Engine {
         // ?bench → mide el render al cargar y deja el resultado en <html data-bench="…">
         // (para leerlo desde herramientas automáticas, p. ej. Chrome headless con --dump-dom)
         if (new URLSearchParams(window.location.search).has('bench')) {
+            const frames = Number(new URLSearchParams(window.location.search).get('bench')) || 200 // ?bench=30
             this.resources.addEventListener('ready', () => {
                 setTimeout(() => {
-                    document.documentElement.dataset.bench = JSON.stringify(this.renderer.benchmark())
+                    document.documentElement.dataset.bench = JSON.stringify({ ...this.renderer.benchmark(frames), ...this.#profileScene(frames) })
                 }, 500)
             })
         }
+    }
+
+    /**
+     * Lo que el benchmark de render no ve: el coste de CPU de la simulación (world.update: drones,
+     * lluvia, mar…) y el inventario de la escena que determina el coste de cada píxel.
+     *   lights     cada luz con sombra añade un shadow map (una pasada más) y TODAS las luces se
+     *              evalúan en cada fragmento de cada material iluminado
+     *   memory     geometrías y texturas vivas en la GPU; programs = shaders compilados
+     */
+    #profileScene(frames = 120) {
+        const start = performance.now()
+        for (let i = 0; i < frames; i++) this.world.update(1 / 60, this.time.elapsed + i / 60)
+        const update = (performance.now() - start) / frames
+
+        const lights = { total: 0, shadowed: 0, byType: {} }
+        let meshes = 0
+        this.scene.traverseVisible((o) => {
+            if (o.isMesh) meshes++
+            if (!o.isLight) return
+            lights.total++
+            lights.byType[o.type] = (lights.byType[o.type] ?? 0) + 1
+            if (o.castShadow && this.renderer.instance.shadowMap.enabled) lights.shadowed++
+        })
+        const info = this.renderer.instance.info
+        return { update, meshes, lights, memory: { ...info.memory }, programs: info.programs?.length ?? 0 }
     }
 
     resize() {
