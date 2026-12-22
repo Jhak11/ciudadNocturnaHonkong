@@ -4,6 +4,7 @@ import StreetGrid from './StreetGrid.js'
 import HeroZone from './HeroZone.js'
 import MidgroundZone from './MidgroundZone.js'
 import SkylineZone from './SkylineZone.js'
+import BuildingIds from './BuildingIds.js'
 
 /**
  * CityPlanner — combina las 3 zonas de profundidad en un único plan de datos.
@@ -12,6 +13,8 @@ import SkylineZone from './SkylineZone.js'
  *   HeroZone → edificios a mano (y su espacio queda reservado)
  *   MidgroundZone → relleno procedural de las manzanas libres
  *   SkylineZone → siluetas lejanas dentro del cono de la cámara hero
+ *
+ *   BuildingIds → IDs (H01…, AI-xx, AD-xx) y cityPlan.buildingOverrides (Fase 11)
  *
  * Resultado: { blocks, avenue, bounds, buildings[] } — solo números, sin Three.js.
  */
@@ -40,6 +43,9 @@ export default class CityPlanner {
         const mid = new MidgroundZone(plan.midground, new Random(plan.seed), { baseY, reserved, clearings }).generate(grid.blocks)
         const skyline = new SkylineZone(plan.skyline, new Random(plan.seed + 1), this.camera).generate()
 
-        return { ...grid, buildings: [...hero, ...mid, ...skyline] }
+        const buildings = [...hero, ...mid, ...skyline]
+        BuildingIds.assign(buildings, grid.avenue, plan.ids)
+        BuildingIds.applyOverrides(buildings, plan.buildingOverrides)
+        return { ...grid, buildings }
     }
 }

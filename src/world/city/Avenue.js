@@ -17,7 +17,7 @@ import m from '../../config/measurements.js'
 export default class Avenue {
     /**
      * @param {object} layout     resultado de CityPlanner (avenue, rows)
-     * @param {object} materials  { median, railing, rail, trackBed, tramLane, tramStop, roadLine, crosswalk }
+     * @param {object} materials  { median, rail, trackBed, tramLane, tramStop, roadLine, crosswalk }
      */
     constructor(layout, materials) {
         this.avenue = layout.avenue
@@ -28,10 +28,10 @@ export default class Avenue {
         this.geometries = []
 
         // Listas de geometrías por material; al final se fusionan
-        this.parts = { median: [], railing: [], rail: [], trackBed: [], tramLane: [], tramStop: [], roadLine: [], crosswalk: [] }
+        this.parts = { median: [], rail: [], trackBed: [], tramLane: [], tramStop: [], roadLine: [], crosswalk: [] }
 
         for (const band of this.avenue.bands) this.#buildBand(band)
-        if (this.avenue.railingLeft) this.#buildLeftRailing()
+        // Las barandillas (bordillo izquierdo y mediana con valla) son módulos de Streetscape (Fase 11)
         for (const crosswalk of this.avenue.crosswalks ?? []) this.#buildCrosswalk(crosswalk)
 
         this.#flush()
@@ -64,9 +64,6 @@ export default class Avenue {
         if (band.type === 'median') {
             this.#forEachSegment((z0, z1) => {
                 this.#box(this.parts.median, xc, 0, (z0 + z1) / 2, band.width, m.median.height, z1 - z0)
-                if (band.railing) {
-                    this.#box(this.parts.railing, xc, m.median.height, (z0 + z1) / 2, m.railing.width, m.railing.height, z1 - z0)
-                }
             })
             if (band.tramStop) this.#buildTramStop(band, xc)
         }
@@ -74,9 +71,12 @@ export default class Avenue {
         if (band.type === 'lanes') {
             // Línea discontinua entre carriles: 3 m de trazo, 6 m de hueco.
             // En la plataforma del tranvía no hay: los carriles los marcan las vías.
+            // Solo frente a las manzanas, dejando libres los cruces y sus pasos de cebra (Fase 11)
             for (let i = 1; i < band.lanes && !band.tram; i++) {
                 const x = band.x0 + (band.width * i) / band.lanes
-                for (let z = this.avenue.z0; z < this.avenue.z1 - 3; z += 9) this.#flat(this.parts.roadLine, x, 0.02, z + 1.5, 0.15, 3)
+                this.#forEachSegment((z0, z1) => {
+                    for (let z = z0 + 9; z < z1 - 9; z += 9) this.#flat(this.parts.roadLine, x, 0.02, z + 1.5, 0.15, 3)
+                })
             }
             if (band.tram) this.#buildTram(band, xc, zc, length)
         }
@@ -102,12 +102,6 @@ export default class Avenue {
         const { z0, z1 } = band.tramStop
         const width = Math.min(m.tramStop.width, band.width - 0.6)
         this.#box(this.parts.tramStop, xc, m.median.height, (z0 + z1) / 2, width, m.tramStop.height, z1 - z0)
-    }
-
-    /** Valla peatonal sobre el bordillo izquierdo de la avenida. */
-    #buildLeftRailing() {
-        const x = this.avenue.x0 - 0.4
-        this.#forEachSegment((z0, z1) => this.#box(this.parts.railing, x, m.curb, (z0 + z1) / 2, m.railing.width, m.railing.height, z1 - z0))
     }
 
     /** Paso de cebra: franjas de 0.5 m cada 1 m, de bordillo a bordillo. */

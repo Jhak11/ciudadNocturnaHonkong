@@ -3,7 +3,8 @@ import Engine from '../../core/Engine.js'
 import CityPlanner from './layout/CityPlanner.js'
 import Street from './Street.js'
 import Avenue from './Avenue.js'
-import StreetProps from './StreetProps.js'
+import Streetscape from '../streetscape/Streetscape.js'
+import PropLibrary from '../streetscape/PropLibrary.js'
 import Signage from './Signage.js'
 import Building from './Building.js'
 import BuildingInstances from './BuildingInstances.js'
@@ -17,7 +18,11 @@ import cityPlan from '../../config/cityPlan.js'
  *
  *   1. CityPlanner genera los datos de las 3 zonas (hero, media, horizonte)
  *   2. Camera-first: THREE.Frustum descarta lo que la cámara hero no ve
- *   3. Street (suelo y aceras) + Avenue (sección transversal) + StreetProps (farolas) + edificios
+ *   3. Street (suelo y aceras) + Avenue (sección transversal) + edificios
+ *   4. Streetscape (Fase 11): farolas, barandillas, mobiliario, semáforos y marcas viales
+ *
+ * Registro de edificios (Fase 11): `registry` = Map id → spec (H01…, AI-xx, AD-xx), para
+ * personalizarlos con cityPlan.buildingOverrides.
  *
  * Edificios (Fase 3): por defecto, todas las masas en UN InstancedMesh (BuildingInstances).
  * Con `?instancing=0` o desde la GUI se vuelve a un mesh por masa (Building), para comparar.
@@ -48,6 +53,8 @@ export default class City extends THREE.EventDispatcher {
         this.stats = { hero: 0, mid: 0, skyline: 0, masas: 0, descartados: 0 }
 
         this.#createMaterials()
+        this.propLibrary = new PropLibrary(this.materials)
+        this.overlays = { sections: url.get('sections') === '1', ids: url.get('ids') === '1' }
         this.build()
         this.#setDebug()
     }
@@ -147,7 +154,7 @@ export default class City extends THREE.EventDispatcher {
     setLook(look) {
         this.look = look
         for (const [key, hex] of Object.entries(this.surfaceDefaults)) this.materials[key].color.set(look.surfaces?.[key] ?? hex)
-        this.props.group.visible = Boolean(look.streetLights)
+        this.streetscape.setLook(look)
         if (this.signage) this.signage.group.visible = Boolean(look.signs)
         this.windowMaterial.windowsEnabled = look.windows
         WetAsphaltMaterial.shared.uWetness.value = look.wetness ?? 0
@@ -159,7 +166,7 @@ export default class City extends THREE.EventDispatcher {
     /** Materiales que reflejan el environment map (Fase 6). */
     get reflectiveMaterials() {
         const m = this.materials
-        return [m.ground, m.sidewalk, m.median, m.tramLane, m.trackBed, m.roadLine, m.crosswalk, m.rail]
+        return [m.ground, m.sidewalk, m.median, m.tramLane, m.trackBed, m.roadLine, m.crosswalk, m.rail, m.railing, m.lampPost, ...this.propLibrary.reflectiveMaterials]
     }
 
     /**
@@ -219,9 +226,8 @@ export default class City extends THREE.EventDispatcher {
 
         this.street = new Street(this.layout, this.materials, blockVisible, this.instanced)
         this.avenue = new Avenue(this.layout, this.materials)
-        this.props = new StreetProps(this.layout, this.materials)
-        this.props.group.visible = Boolean(this.look?.streetLights ?? true)
-        this.group.add(this.street.group, this.avenue.group, this.props.group)
+        this.group.add(this.street.group, this.avenue.group)
+        this.registry = new Map(this.layout.buildings.filter((b) => b.id).map((b) => [b.id, b]))
 
         const visible = this.layout.buildings.filter(isVisible)
         if (this.instanced) {
@@ -244,6 +250,12 @@ export default class City extends THREE.EventDispatcher {
         })
         // (los letreros se añaden después: ni proyectan ni reciben sombra)
 
+        // Mobiliario (Fase 11): después del traverse, porque cada parte decide si proyecta sombra
+        this.streetscape = new Streetscape(this.layout, this.params, this.propLibrary, this.materials)
+        if (this.look) this.streetscape.setLook(this.look)
+        this.group.add(this.streetscape.group)
+        this.#buildOverlays()
+
         // Letreros (Fase 7): después de los edificios; no proyectan sombra (emiten luz)
         this.signage = new Signage(this.params.signs)
         this.signage.group.visible = Boolean(this.look?.signs ?? true)
@@ -256,7 +268,27 @@ export default class City extends THREE.EventDispatcher {
         this.stats.masas = visible.reduce((n, b) => n + b.masses.length, 0)
         this.stats.descartados = this.layout.buildings.length - visible.length
 
-        this.dispatchEvent({ type: 'build', lamps: this.props.lamps })
+        this.dispatchEvent({ type: 'build', lamps: this.streetscape.lamps })
+    }
+
+    /** Overlays de depuración (?sections=1, ?ids=1, o desde la GUI). */
+    #buildOverlays() {
+        if (this.overlays.sections) {
+            this.sectionsOverlay = this.streetscape.buildSectionsOverlay()
+            this.group.add(this.sectionsOverlay)
+        }
+        if (this.overlays.ids) {
+            this.idsOverlay = Streetscape.buildIdsOverlay(this.layout.buildings)
+            this.group.add(this.idsOverlay)
+        }
+    }
+
+    setOverlay(name, enabled) {
+        this.overlays[name] = enabled
+        Streetscape.disposeOverlay(this.sectionsOverlay)
+        Streetscape.disposeOverlay(this.idsOverlay)
+        this.sectionsOverlay = this.idsOverlay = null
+        this.#buildOverlays()
     }
 
     rebuild() {
@@ -278,7 +310,10 @@ export default class City extends THREE.EventDispatcher {
     #clear() {
         this.street?.dispose()
         this.avenue?.dispose()
-        this.props?.dispose()
+        this.streetscape?.dispose()
+        Streetscape.disposeOverlay(this.sectionsOverlay)
+        Streetscape.disposeOverlay(this.idsOverlay)
+        this.sectionsOverlay = this.idsOverlay = null
         this.signage?.dispose()
         this.instances?.dispose()
         this.group?.removeFromParent()
@@ -293,6 +328,8 @@ export default class City extends THREE.EventDispatcher {
         const rebuild = () => this.rebuild()
 
         const seed = folder.add(p, 'seed', 0, 9999, 1).name('Semilla').onFinishChange(rebuild)
+        folder.add(this.overlays, 'sections').name('Ver secciones').onChange((v) => this.setOverlay('sections', v))
+        folder.add(this.overlays, 'ids').name('Ver IDs de edificios').onChange((v) => this.setOverlay('ids', v))
         const randomSeed = () => {
             p.seed = Math.floor(Math.random() * 9999)
             seed.updateDisplay()
@@ -334,10 +371,12 @@ export default class City extends THREE.EventDispatcher {
         this.windowMaterial.update(elapsed)
         Signage.update(elapsed)
         WetAsphaltMaterial.shared.uTime.value = elapsed
+        this.propLibrary.update(elapsed) // ciclo de los semáforos
     }
 
     dispose() {
         this.#clear()
+        this.propLibrary.dispose()
         this.windowMaterial.dispose()
         Building.disposeShared()
         const { roles, zones, ...rest } = this.materials

@@ -33,7 +33,7 @@ export default class World {
         this.environment = new Environment()
         this.city = new City()
         // Las farolas las crea la ciudad y las luces reales las gestiona el entorno
-        this.environment.lighting.setLamps(this.city.props.lamps)
+        this.environment.lighting.setLamps(this.city.streetscape.lamps)
         this.city.addEventListener('build', ({ lamps }) => {
             this.environment.lighting.setLamps(lamps)
             this.#setRainLights()

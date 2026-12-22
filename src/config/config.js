@@ -89,6 +89,7 @@ const config = {
             rain: null,
             searchlights: null,
             signs: false,
+            streetscape: false, // Fase 11: mobiliario y semáforos (las barandillas se ven siempre)
             surfaces: {}, // los colores de config.greybox
             scaleReferences: true
         },
@@ -119,6 +120,7 @@ const config = {
             wetness: 1,
             reflections: { position: [0, 2.5, -45], intensity: 1, followDistance: 150 },
             signs: true, // Fase 7
+            streetscape: true, // Fase 11
             // Fase 8: umbral en luz LINEAL antes de la exposición (neón 2–4, farolas 4, ventanas ~1)
             bloom: { strength: 0.45, radius: 0.45, threshold: 2 },
             // Fase 9: lluvia en un volumen de 70 × 40 × 70 m que sigue a la cámara (más allá, la niebla

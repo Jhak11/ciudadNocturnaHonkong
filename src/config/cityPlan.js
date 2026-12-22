@@ -67,6 +67,7 @@ const cityPlan = {
     hero: {
         buildings: [
             {
+                id: 'H01',
                 name: 'Edificio de esquina',
                 facade: '#968c7b', // crema en sombra con franjas oscuras (referencia a color)
                 windows: 'office', // ventanas en franja, plantas encendidas
@@ -81,6 +82,7 @@ const cityPlan = {
             // pantalla es la esquina (x0, z1), la arista visible es (x1, z1) y el borde derecho
             // es (x1, z0): de ahí se despejan los lados a partir de los píxeles medidos.
             {
+                id: 'H02',
                 name: 'Torre de balcones (primer plano)',
                 facade: '#bab8b5', // gris claro
                 windows: 'balcony',
@@ -91,6 +93,7 @@ const cityPlan = {
                 ]
             },
             {
+                id: 'H03',
                 name: 'Torre residencial blanca (primer plano)',
                 facade: '#b3a89f', // blanco rosado
                 windows: 'residential',
@@ -101,6 +104,7 @@ const cityPlan = {
                 ]
             },
             {
+                id: 'H04',
                 name: 'Edificio bajo comercial (primer plano)',
                 facade: '#d0c2a6', // crema
                 masses: [
@@ -110,6 +114,7 @@ const cityPlan = {
                 ]
             },
             {
+                id: 'H05',
                 name: 'Torre cercana (borde izquierdo)',
                 facade: '#a8998f', // rosado
                 windows: 'residential',
@@ -120,6 +125,7 @@ const cityPlan = {
                 ]
             },
             {
+                id: 'H06',
                 name: 'Torre tras la de balcones',
                 facade: '#3c4048', // vidrio oscuro
                 windows: 'curtain',
@@ -131,6 +137,7 @@ const cityPlan = {
                 ]
             },
             {
+                id: 'H07',
                 name: 'Torre con aguja (fondo)',
                 facade: '#4d5a6c', // vidrio azulado
                 windows: 'curtain',
@@ -148,6 +155,14 @@ const cityPlan = {
             [-105.3, -58, -20.3, -9] // manzana del edificio de esquina (deja ver el podio)
         ]
     },
+
+    // ── Personalización por ID (Fase 11 · docs/PLAN_DETALLES.md §4) ────
+    // IDs: H01–H07 (hero, arriba), AI-xx / AD-xx (frente a la avenida, izquierda / derecha;
+    // los asigna layout/BuildingIds.js). Campos admitidos hoy: facade, windows.
+    // Ejemplo: 'AD-03': { facade: '#7c8a96', windows: 'office' }
+    buildingOverrides: {},
+    // Escena principal para numerar AI/AD: de la sección S5 (z 140) a la S4 (z −237)
+    ids: { range: [-237, 140], frontage: 4 },
 
     // ── Zona MEDIA: procedural ───────────────────────────────────────
     midground: {

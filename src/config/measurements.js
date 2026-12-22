@@ -27,6 +27,20 @@ const measurements = {
     crown: { floors: [1, 2], floorHeight: 4, footprint: [0.3, 0.55] }, // cuarto de máquinas
     lot: { size: [22, 40], gap: 1.2 }, // frente de lote (evita torres "lápiz" demasiado esbeltas) y separación
 
+    // Mobiliario urbano (Fase 11 · docs/PLAN_DETALLES.md §5). Medidas habituales en Hong Kong.
+    props: {
+        lamp: { height: 9, arm: 2.2, spacing: 32 },
+        railing: { module: 2 }, // la altura y el grosor están en `railing`
+        bollard: { radius: 0.08, height: 0.9 },
+        bin: { radius: 0.25, height: 1.0 },
+        bench: { length: 1.8, depth: 0.45, seat: 0.45 },
+        planter: { length: 1.2, width: 0.6, height: 0.6 },
+        signalPole: { height: 3.6, radius: 0.07 },
+        vehicleHead: { width: 0.32, height: 0.95, depth: 0.25, at: 2.9 }, // `at`: altura del centro
+        pedHead: { width: 0.3, height: 0.6, depth: 0.2, at: 2.2 },
+        keepLeft: { height: 1.25, width: 0.4 } // baliza iluminada "keep left" en la punta de las medianas
+    },
+
     // Referencias de escala
     human: 1.75,
     car: { width: 1.8, height: 1.5, length: 4.5 },

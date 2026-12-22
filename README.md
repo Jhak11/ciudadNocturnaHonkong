@@ -24,11 +24,14 @@ Parámetros de URL:
 - `?look=noche|greybox` — aspecto nocturno (por defecto) o el greybox de la Fase 2
 - `?windowDebug=1|2|3|4` — vistas de depuración del shader de ventanas: celdas, máscara, encendidas, filtrado lejano
 - `?rain=0`, `?searchlights=0`, `?clouds=0`, `?bloom=0` — apagan un efecto (para comparar aspecto o coste)
+- `?sections=1` — contorno y etiquetas de las secciones (S0–S6), franjas (AI…AD) y cruces (X…) de la escena principal
+- `?ids=1` — ID de cada edificio sobre su azotea (H01…, AI-xx, AD-xx); ambos también en **Ciudad** en la GUI
 - `?nav=vuelo` — empieza en vuelo libre (también con la tecla **F** o **Cámara → Navegación**)
 - `?bench` — mide 200 frames al cargar (también con el botón **Render → Medir 200 frames** de la GUI)
 
 Herramientas (Node):
 - `node tools/camera-match.mjs` — proyección inversa: píxeles de la referencia → metros
+- `node tools/streetscape-report.mjs` — IDs de edificio, secciones, cruces y mobiliario por tipo y sección (y lo que la rejilla descartó)
 - `node tools/project.mjs` — proyección directa: proxies y edificios hero → píxeles
 - `python tools/compare-regions.py captura.png [--stat mean]` — luminancia por regiones frente a la referencia a color (requiere Pillow; `mean` incluye las ventanas)
 

@@ -14,6 +14,7 @@ export default class HeroZone {
 
     generate() {
         return this.plan.buildings.map((def) => ({
+            id: def.id, // identificador estable (H01…) para personalizarlo (docs/PLAN_DETALLES.md §4)
             name: def.name,
             zone: 'hero',
             archetype: 'hero',

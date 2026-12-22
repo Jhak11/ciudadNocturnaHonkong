@@ -337,6 +337,11 @@ capturas (hero + `peaton` o `suelo`).
 | **D5** Partitura | Avenida no monótona | temas de S3 (obras), S4 (evacuación, luces intermitentes), S5 (destrucción), S6 (cotidiano); reglas base fuera de la escena | recorrido en vuelo libre variado |
 | **D6** Integración | Cerrar | recaptura de reflejos; luces de emergencia en la lluvia; repaso desde varias vistas; docs (`SISTEMAS.md`, metodología) | escena principal detallada y documentada |
 
+**Progreso.** D0, D1 y D2 hechos. Diferencias con lo previsto: las reglas viven como métodos del
+planner (no en un `rules.js` aparte); la rejilla es de 25 cm (con 50 cm la barandilla chocaba con
+todo); `BuildingRegistry` es `City.registry` (un `Map`). Las barandillas sólidas de Avenue se
+sustituyeron por módulos de barrotes, y las líneas de carril ya no cruzan las intersecciones.
+
 Orden justificado: D0 primero porque sin nombres ni visualización todo lo demás sería "a ciegas".
 D1 antes que D2–D5 porque todos usan la rejilla y el catálogo.
 

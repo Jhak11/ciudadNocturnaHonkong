@@ -383,6 +383,7 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 
 ### Fase 11 · Escala humana y detalle de la escena principal
 - **Plan**: [docs/PLAN_DETALLES.md](docs/PLAN_DETALLES.md): secciones `S0`–`S6` y franjas de la avenida, IDs de edificios (`H01`–`H07`, `AI-xx`, `AD-xx`), catálogo de mobiliario y vehículos, reglas de distribución, partitura anti-monotonía y sprints D0–D6. Desde aquí el desarrollo es ágil: costes estimados, sin benchmarks.
+- **Hecho (D0–D2)**: secciones y franjas (`?sections=1`), IDs de edificio (`?ids=1`, `buildingOverrides`), rejilla de ocupación y planner de mobiliario, farolas migradas, barandillas de barrotes, bolardos, bancos, papeleras, maceteros; pasos de cebra en todos los cruces, líneas de detención, caja amarilla, balizas *keep left* y semáforos con ciclo en el shader. Sistemas: [docs/SISTEMAS.md](docs/SISTEMAS.md#fase-11--escala-humana-sprints-d0d2).
 - **Hacer**: `BuildingFactory` con varios tipos (torre simple, torre con retranqueos, edificio bajo comercial); azoteas, antenas con luz roja, aparatos de aire acondicionado; `mergeGeometries`; LOD para lejanos.
 - **Aprender**: composición de geometría, fusión de buffers, nivel de detalle, variación procedimental controlada.
 - **Entregable**: un *skyline* variado y denso como el de la imagen.

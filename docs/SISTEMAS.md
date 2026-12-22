@@ -24,7 +24,7 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Camera match (píxel ↔ metro) | 2 | `tools/camera-match.mjs`, `tools/project.mjs` | colocar cosas vistas en una imagen |
 | Plan de datos + generador procedural | 2 | `config/cityPlan.js`, `world/city/layout/` | nuevas zonas o ciudades sin tocar el código 3D |
 | Proxies de entidades | 2 | `world/entities/EntityProxy.js` | reservar espacio a cualquier modelo futuro |
-| Instanciado | 3 | `city/BuildingInstances.js`, `city/StreetProps.js` | cualquier objeto repetido (coches, gotas, antenas) |
+| Instanciado | 3 | `city/BuildingInstances.js`, `streetscape/Streetscape.js` | cualquier objeto repetido (coches, gotas, antenas) |
 | Looks (perfiles de aspecto) | 4 | `config.looks`, `World.applyLook` | modos día/noche/tormenta, comparar con el greybox |
 | Iluminación que sigue a la cámara | 4 | `environment/Lighting.js` | cualquier conjunto grande de luces "falsas" |
 | Ampliar MeshStandardMaterial (`onBeforeCompile`) | 5, 6, 7 | `materials/*.js`, `shaders/` | cualquier efecto de superficie que deba conservar PBR, sombras y niebla |
@@ -36,7 +36,10 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Partículas en GPU | 9 | `environment/Rain.js`, `shaders/rain/` | nieve, chispas, ceniza, polvo |
 | Cielo con nubes procedurales | 10 | `environment/Sky.js`, `shaders/sky/` | otros climas (despejado, amanecer) solo con datos |
 | Volumen de luz falso | 10 | `materials/BeamMaterial.js`, `environment/Searchlights.js` | luces del Jaeger, faros en la lluvia, rayos de linterna |
-| Validación | 2–10 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
+| Colocación por reglas + rejilla de ocupación | 11 | `world/streetscape/placement/`, `config/streetscape.js` | coches, escombros, gente: todo lo que se reparte por la calle |
+| IDs de edificio + overrides | 11 | `layout/BuildingIds.js`, `cityPlan.buildingOverrides` | personalizar un edificio concreto sin tocar la semilla |
+| Estado animado en el shader (semáforos) | 11 | `materials/SignalMaterial.js`, `shaders/signals/` | luces intermitentes, letreros que parpadean, alarmas |
+| Validación | 2–11 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
 
 ---
 
@@ -323,6 +326,39 @@ charcos (`rippleSlope` en `shaders/asphalt/fragment_pars.glsl`) son un patrón r
 **Reutilizar.** Un look "amanecer" o "despejado" es otro objeto `clouds` en el config. El
 `BeamMaterial` sirve para los faros del Jaeger, los haces de los helicópteros o la luz de un vehículo
 atravesando la lluvia. Basta con otro cono, otro color y otra intensidad.
+
+## Fase 11 · Escala humana (sprints D0–D2)
+
+Plan: `docs/PLAN_DETALLES.md`. Mismo patrón que la ciudad: **datos → planner puro → Three.js**.
+
+- **Secciones y franjas** (`placement/Sections.js`): la escena principal se divide a lo largo en
+  secciones S0–S6 (entre calles transversales) y a lo ancho en franjas derivadas de las bandas de la
+  avenida más las aceras (AI, TR, MV, P2, MC, P3, IP, P4, AD). Los cruces (X…) se detectan como los
+  huecos entre filas de manzanas. Toda colocación lleva su etiqueta (`S2`, `X-9`…).
+- **Rejilla de ocupación** (`placement/Occupancy.js`): celdas de 25 cm con una máscara de bits
+  (pies de las entidades, pasos de cebra, mobiliario, barandillas, piezas reservadas). Cada tipo dice
+  qué capas le bloquean: la barandilla se corta sola en los pasos y pasa junto a una farola; un banco
+  no se pone encima de nada. **El orden de las reglas es la prioridad** (semáforos → pasos →
+  farolas → barandillas → bolardos → composición por sección → papeleras).
+- **Planner** (`placement/StreetscapePlanner.js`): las reglas (a lo largo de una línea, en las
+  esquinas, junto a los pasos, por sección) son métodos privados; devuelve `placements`, `markings`
+  (rectángulos planos de las marcas viales), `lamps` y los descartes. Se ejecuta también en Node.
+- **Biblioteca** (`PropLibrary.js`): cada tipo = lista de partes `{ geometry, material, castShadow }`;
+  `Streetscape` crea un `InstancedMesh` por parte con las mismas matrices. Cambiar un tipo por un
+  `.glb` = cambiar la geometría de una parte. La barandilla usa un plano con textura de barrotes,
+  `alphaTest` y `alphaToCoverage` (suave con el MSAA del composer) en vez de 16 cilindros por módulo.
+- **Semáforos** (`SignalMaterial`): todas las lentes son un `InstancedMesh`. `aLens` (por vértice)
+  dice qué lente es; `aGroup` y `aPhase` (por instancia) a qué grupo pertenece y su desfase. El vertex
+  shader decide con `uTime` si está encendida (ciclo de 60 s): cero JS por frame. Encendida brilla
+  con intensidad HDR y el bloom la recoge.
+- **IDs de edificio** (`layout/BuildingIds.js`): H01–H07 vienen del plan; AI-xx / AD-xx se asignan
+  a los edificios con fachada a la avenida, de +Z a −Z. `cityPlan.buildingOverrides` cambia `facade`
+  y `windows` por ID; `City.registry` es el mapa id → spec. `tools/streetscape-report.mjs` avisa si
+  un ID deja de coincidir con la tabla del plan.
+
+**Reutilizar.** Los vehículos (D3) son otro tipo en `PropLibrary` y otra regla en el planner; la
+rejilla ya evita que caigan sobre los pasos o los pies del Kaiju. `SignalMaterial` sirve para
+cualquier luz con estados en el tiempo (balizas de obra, luces de evacuación).
 
 ## Validación (todas las fases)
 
