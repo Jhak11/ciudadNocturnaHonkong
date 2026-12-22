@@ -326,26 +326,76 @@ const cityPlan = {
           position: [-42, 40, -94.4], size: [7, 1.6], facing: 'z', intensity: 4, flicker: 'buzz' }
     ],
 
-    // ── Proxies de los modelos de Blender (paso 6) ───────────────────
+    // ── Personajes: volumen (paso 6) y modelo de Blender (Fase 12) ───
+    // `model` describe el .glb; si no está en public/models se ve el volumen.
+    // `step`: metros por paso. `footprint`: rectángulo [x0, z0, x1, z1] que cubren los pies (o una lista), sin
+    // mobiliario. `clips.idle` va en bucle; `clips.walk` avanza con los pasos.
+    // `envelope`: lo que ocupa caminando, por décimas de su altura de abajo arriba y en fracciones de
+    // ella: [x mín, x máx, atrás, delante]. La usa tools/stage-report.mjs para ver si roza edificios.
     // rotationY en grados; el frente del proxy mira hacia +Z local.
     entities: {
         jaeger: {
-            label: 'Jaeger (proxy)',
+            label: 'Jaeger',
             shape: 'humanoid',
             height: m.jaeger, // 79 m (canon), aunque en la ilustración aparezca más pequeño
             position: [-11, 0, -49], // pies medidos en la imagen original: sobre la avenida
             rotationY: 5, // avanza por la avenida hacia la cámara / la criatura
-            clearance: 12
+            clearance: 12,
+            step: 19.3, // medido en Blender: 0.5 m con el modelo a 2.05 m
+            footprint: [-17, -10, 17, 14],
+            // Llegada por la avenida. `foot`: dónde apoya respecto al cuerpo, [x0, z0, x1, z1] del pie izquierdo
+            // (el derecho, en espejo). `pace`: segundos por paso, los del clip.
+            // `lane` y `merge`: ver entrancePath.js
+            entrance: { steps: 16, pace: 2, lane: 5.2, merge: 2.2, foot: [3.6, 5.8, 16.1, 26.8] },
+            envelope: [
+                [-0.204, 0.206, -0.247, 0.334], [-0.171, 0.168, -0.188, 0.306], [-0.168, 0.349, -0.142, 0.217],
+                [-0.161, 0.345, -0.091, 0.396], [-0.332, 0.332, -0.072, 0.369], [-0.335, 0.335, -0.086, 0.257],
+                [-0.321, 0.321, -0.121, 0.204], [-0.326, 0.326, -0.142, 0.15], [-0.279, 0.279, -0.103, 0.132],
+                [-0.244, 0.244, -0.057, 0.121]
+            ],
+            model: {
+                source: 'jaegerModel', // config/sources.js
+                clips: { walk: 'Caminar' },
+                hide: ['PlasmaCannon'], // superpuesto al antebrazo derecho: son piezas intercambiables
+                feet: ['Puppet_L_Foot', 'Puppet_R_Foot'],
+                footRadius: 7,
+                surface: { metalness: 0.45, roughness: 0.42 }, // metal pintado y mojado
+                // Reactor del pecho. Centro y eje medidos en Blender (m, con el modelo a 79 m y sin girar)
+                motor: {
+                    mesh: 'GipsyDanger_Chest_Leaf',
+                    bone: 'Puppet_Chest_Leaf',
+                    center: [0, 59.88, 8.86],
+                    axis: [0, -0.298, 0.954],
+                    speed: 2.4, // rad/s
+                    color: '#d56700', // tono medio de su textura
+                    glow: 1.5,
+                    light: { intensity: 800, distance: 90, ahead: 8 }
+                }
+            }
         },
         kaiju: {
-            label: 'Kaiju (proxy)',
-            shape: 'beast',
+            label: 'Kaiju',
+            shape: 'quadruped',
             height: m.kaiju,
-            // Primer plano izquierdo. Con 62 m se aleja de la cámara ×1.41 (62/44) respecto a la
-            // posición que encajaba a escala de la imagen: así conserva su tamaño en pantalla
-            position: [-20.4, 0, 78],
-            rotationY: 179, // mirando al robot
-            clearance: 16
+            // El origen está entre las patas traseras: la cabeza queda 52 m por delante y la cola, 77 m por detrás.
+            // Al moverlo, comprobar con tools/stage-report.mjs: el hueco es estrecho
+            position: [-12, 0, 116],
+            rotationY: 180, // mirando al robot
+            clearance: 24,
+            // Centro del hueco sin edificios (por defecto, `position`). Va aparte porque quitar otra parcela
+            // rebaraja toda la ciudad
+            clearingAt: [-13, 90],
+            step: 3.2,
+            aim: [0, 0, -28], // los drones le apuntan a los hombros, no a la cadera
+            footprint: [[-34, -65, 34, -32], [-16, -13, 16, 13]], // manos y patas traseras
+            model: {
+                source: 'kaijuModel',
+                clips: { idle: 'Reposo' }, // sin clip de caminar: en el combate no se mueve del sitio
+                feet: ['L_Foot', 'R_Foot', 'L_Hand', 'R_Hand'],
+                footRadius: 6,
+                tilt: 0, // inclinar un cuerpo tan largo hundiría las manos en el suelo
+                surface: { roughness: 0.55 } // piel mojada
+            }
         }
     },
 

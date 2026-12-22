@@ -91,9 +91,9 @@ const measurements = {
     // Personajes (proxies). Decisión de diseño: el robot conserva su altura canónica de 79 m.
     // La ciudad usa la escala de la imagen (cámara a 22 m), donde el robot dibujado mediría ~56 m,
     // así que en la escena el robot se ve 1.4 veces más grande que en la ilustración.
-    // La criatura mantiene su proporción con el robot (62 / 79). Ver docs/METODOLOGIA_GREYBOX.md, paso 3.
+    // Ver docs/METODOLOGIA_GREYBOX.md, paso 3.
     jaeger: 79,
-    kaiju: 62 // encorvado
+    kaiju: 50 // Otachi agazapado (a 62 m, sus brazos y su cola no caben en la avenida)
 }
 
 export default measurements

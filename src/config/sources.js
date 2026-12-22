@@ -8,6 +8,11 @@
  * Tipos soportados: 'texture', 'gltf'
  * Las rutas son relativas a /public.
  *
- * Por ahora está vacía: la ciudad se genera 100% por código.
+ * `optional: true`: si el archivo no está, la escena arranca igual (los personajes, con su volumen).
+ *
+ * La ciudad se genera por código; lo único externo son los personajes.
  */
-export default []
+export default [
+    { name: 'jaegerModel', type: 'gltf', path: '/models/jaeger.glb', optional: true },
+    { name: 'kaijuModel', type: 'gltf', path: '/models/kaiju.glb', optional: true }
+]

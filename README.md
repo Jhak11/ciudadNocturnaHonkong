@@ -18,7 +18,7 @@ Parámetros de URL:
 - `?preset=hero|aerea|planta|peaton|avenida|suelo|esquina|mar|malecon|contraplano|puerto|refugio|paseo|mercado` — encuadre inicial de la cámara (`suelo`: calzada de cerca, charcos y ondas de lluvia; `esquina`: fachada de H01 hacia la avenida; `mar`, `malecon`, `contraplano`, `puerto`, `refugio` y `paseo`: litoral)
 - `?ref=0.5` — superpone la imagen de referencia con esa opacidad (camera match)
 - `?refimg=greybox|color|original` — qué referencia superponer (por defecto `greybox`)
-- `?proxies=0` — oculta los proxies del robot y la criatura
+- `?proxies=0` — oculta al robot y la criatura
 - `?instancing=0` — un mesh por masa, en vez de un `InstancedMesh` (comparación de la Fase 3)
 - `?culling=1` — genera solo lo que ve la cámara hero (por defecto se genera la ciudad completa, para poder recorrerla)
 - `?look=noche|greybox` — aspecto nocturno (por defecto) o el greybox de la Fase 2
@@ -46,6 +46,8 @@ La barra inferior y el panel **Ambiente** lo hacen todo con el ratón; `?` abre 
 | F | Vuelo libre: ratón, WASD, E/Espacio subir, Q/C bajar, Shift ×4, rueda velocidad |
 | N | Seguir al siguiente dron |
 | G | Comparar greybox y noche con una cortina deslizante |
+| J | Ver caminar al Jaeger desde el fondo de la avenida hasta su sitio, con música |
+| I | Animar o congelar al Kaiju (reposo); se activa solo con J y con K |
 | R · B · K · M | Relámpago · apagón · combate · sonido |
 | H · ? · Esc | Ocultar interfaz · ayuda · soltar el ratón o salir |
 

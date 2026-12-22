@@ -1,12 +1,13 @@
 import Engine from '../core/Engine.js'
 import Environment from './environment/Environment.js'
 import City from './city/City.js'
-import EntityProxy from './entities/EntityProxy.js'
+import Entity from './entities/Entity.js'
 import ScaleReferences from './helpers/ScaleReferences.js'
 import Reflections from './environment/Reflections.js'
 import Atmosphere from './Atmosphere.js'
 import WalkMap from './WalkMap.js'
 import Combat from './entities/Combat.js'
+import Entrance from './entities/Entrance.js'
 import GreyboxCurtain from '../postprocessing/GreyboxCurtain.js'
 import config from '../config/config.js'
 
@@ -53,23 +54,24 @@ export default class World {
             this.#captureReflections()
         })
 
-        // Proxies de los modelos de Blender. Al moverlos desde la GUI, la ciudad
-        // se regenera para despejar su nuevo espacio (clearance).
+        // Personajes: el .glb si está en public/models; si no, su volumen. Al moverlos desde la GUI, la
+        // ciudad se regenera para despejar su nuevo espacio (clearance).
         // ?proxies=0 los oculta (útil para comparar con las referencias sin personajes).
-        const showProxies = new URLSearchParams(window.location.search).get('proxies') !== '0'
-        this.proxies = Object.entries(this.city.params.entities).map(([key, params]) => {
-            const proxy = new EntityProxy(params, config.greybox[key])
-            proxy.group.visible = showProxies
-            proxy.group.traverse((object) => (object.castShadow = object.isMesh))
-            proxy.setDebug(this.debug.folder(params.label)?.close(), (position) => {
+        const showEntities = new URLSearchParams(window.location.search).get('proxies') !== '0'
+        this.entities = Object.entries(this.city.params.entities).map(([name, params]) => {
+            const entity = new Entity(name, params, config.greybox[name], this.resources.items[params.model?.source])
+            entity.group.visible = showEntities
+            entity.group.traverse((object) => (object.castShadow = object.isMesh))
+            entity.setDebug(this.debug.folder(params.label)?.close(), (position) => {
                 params.position = position
                 this.city.rebuild()
             })
-            this.scene.add(proxy.group)
-            return proxy
+            this.scene.add(entity.group)
+            if (entity.light) this.scene.add(entity.light)
+            return entity
         })
-        // Los cuerpos cortan los haces de los drones (y proyectan sombra con sus focos)
-        this.environment.searchlights.setOccluders(this.proxies.map((p) => p.group))
+        // Los cuerpos cortan los haces de los drones: basta con su volumen
+        this.environment.searchlights.setOccluders(this.entities.map((e) => e.proxy.body))
 
         this.scaleReferences = new ScaleReferences(this.scene, this.city.layout.bounds)
         this.scaleReferences.setDebug(this.debug.folder('Escala')?.close())
@@ -87,6 +89,7 @@ export default class World {
         // Al asentarse el clima o el apagón, el suelo mojado debe reflejar la escena nueva
         this.atmosphere.addEventListener('settled', () => this.#captureReflections(this.reflections.position.toArray()))
         this.combat = new Combat(this)
+        this.entrance = new Entrance(this, this.entities.find((e) => e.params.entrance))
         this.effects = { reflections: true, bloom: true }
         const { renderer, camera, sizes } = this.engine
         this.curtain = renderer.curtain = new GreyboxCurtain(renderer.instance, this, camera.instance, sizes)
@@ -109,8 +112,13 @@ export default class World {
         if (name === 'reflections') {
             this.environment.sea.ocean.setReflecting(on)
             const intensity = on ? (this.looks[this.lookName].reflections?.intensity ?? 1) : 0
-            for (const material of this.city.reflectiveMaterials) material.envMapIntensity = intensity
+            for (const material of [...this.city.reflectiveMaterials, ...this.entities.flatMap((e) => e.materials)]) material.envMapIntensity = intensity
         }
+    }
+
+    /** Pone en marcha o congela los clips de reposo. */
+    setIdle(on) {
+        for (const entity of this.entities) entity.idling = on
     }
 
     /** Por dónde se puede caminar: sale de los mismos datos que la ciudad. */
@@ -139,6 +147,7 @@ export default class World {
         this.environment.setLook(look)
         this.city.setLook(look)
         this.scaleReferences.group.visible = look.scaleReferences
+        this.entities.forEach((entity) => entity.setGreybox(name === 'greybox'))
         this.#setRainLights() // el look puede recrear las luces de las farolas
         this.atmosphere.apply() // el clima elegido se mantiene al cambiar de look
         // Niebla y sombras entran en el código del shader: marcar los materiales para recompilar
@@ -150,20 +159,25 @@ export default class World {
 
     /**
      * Captura el reflejo de la ciudad. Antes se colocan las luces reales donde estarán
-     * (normalmente lo hace update() en cada frame) y se ocultan el suelo y los proxies:
-     * el suelo no se refleja a sí mismo, y los proxies se verían reflejados desde otro punto.
+     * (normalmente lo hace update() en cada frame) y se ocultan el suelo y los personajes:
+     * el suelo no se refleja a sí mismo, y los personajes se verían reflejados desde otro punto.
      */
     #captureReflections(position) {
         const params = this.looks?.[this.lookName]?.reflections
         if (!this.reflections) return
-        if (!params) return this.city.setEnvironment(null)
+        if (!params) return this.#setEnvironmentMap(null)
         this.reflections.position.set(...(position ?? params.position))
         this.lastCapture = this.engine.time.elapsed
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
         // Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo
-        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.group, this.environment.rain.group, this.environment.searchlights.group, ...this.proxies.map((p) => p.group)])
-        this.city.setEnvironment(envMap, this.effects.reflections ? params.intensity : 0)
+        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.group, this.environment.rain.group, this.environment.searchlights.group, ...this.entities.map((e) => e.group)])
+        this.#setEnvironmentMap(envMap, this.effects.reflections ? params.intensity : 0)
+    }
+
+    #setEnvironmentMap(envMap, intensity) {
+        this.city.setEnvironment(envMap, intensity)
+        this.entities.forEach((entity) => entity.setEnvironment(envMap, intensity))
     }
 
     #setDebug() {
@@ -180,6 +194,8 @@ export default class World {
         if (!this.isBuilt) return
         this.atmosphere.update(delta)
         this.combat.update(delta)
+        this.entrance.update(delta)
+        for (const entity of this.entities) entity.update(delta, elapsed)
         this.environment.update(delta, elapsed)
         this.city.update(elapsed)
         this.#followReflections(elapsed)
@@ -204,7 +220,7 @@ export default class World {
         this.atmosphere.dispose()
         this.curtain.dispose()
         this.scaleReferences.dispose()
-        this.proxies.forEach((p) => p.dispose())
+        this.entities.forEach((e) => e.dispose())
         this.city.dispose()
         this.environment.dispose()
     }

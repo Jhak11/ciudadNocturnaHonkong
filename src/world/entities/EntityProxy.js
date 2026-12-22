@@ -11,7 +11,8 @@ import Layers from '../Layers.js'
  *
  * Se arma con primitivas y luego se ESCALA para que su altura total sea
  * exactamente `params.height`, sin importar las proporciones elegidas.
- * En la Fase 12 se reemplaza por una Entity con el .glb real.
+ * Con el .glb cargado (ver Entity) deja de verse, pero sigue ahí: es el volumen barato para los haces
+ * de los drones y los clics, y lo que enseña el lado greybox del comparador.
  */
 export default class EntityProxy {
     /**
@@ -27,14 +28,66 @@ export default class EntityProxy {
         this.group.name = params.label
 
         // Se construye con altura "unitaria" (≈1) y después se escala.
-        const body = params.shape === 'beast' ? this.#buildBeast() : this.#buildHumanoid()
+        const build = { beast: () => this.#buildBeast(), quadruped: () => this.#buildQuadruped() }[params.shape]
+        const body = build?.() ?? this.#buildHumanoid()
         this.group.add(body)
         this.#fitHeight(body, params.height)
+        this.body = body
+        this.baseY = body.position.y
+        this.rest = body.children.map((part) => part.position.clone())
 
         this.group.position.set(...params.position)
         this.group.rotation.y = THREE.MathUtils.degToRad(params.rotationY ?? 0)
 
         this.#addFootprint(params.clearance)
+    }
+
+    /** Mostrarlo o dejarlo solo como volumen: el raycaster lo sigue encontrando aunque no se dibuje. */
+    setVisible(on) {
+        this.material.visible = this.footprintMaterial.visible = on
+    }
+
+    /**
+     * @param {object} pose  phase: pasos dados (entero = pie en el suelo); attack y hurt: 0…1
+     */
+    setPose({ phase, attack, hurt }, tilt = this.params.model?.tilt ?? 1) {
+        const { body, rest } = this
+        const s = body.scale.y
+        const swing = Math.abs(Math.sin(phase * Math.PI))
+        const foot = Math.floor(phase) % 2 ? 1 : -1
+        body.position.y = this.baseY + swing * 1.6
+        EntityProxy.lean(body, attack, hurt, tilt)
+        body.rotation.z += swing * foot * 0.035
+
+        // Piernas (piezas 0 y 1): se adelanta y se levanta la que da el paso
+        for (const i of [0, 1]) {
+            const mine = (i === 0 ? -1 : 1) === foot
+            body.children[i].position.copy(rest[i])
+            if (!mine) continue
+            body.children[i].position.y += (swing * 4) / s
+            body.children[i].position.z += (swing * 7) / s
+        }
+        const beast = this.params.shape !== 'humanoid'
+        const arm = beast ? 3 : 4 // cabeza de la criatura, brazo derecho del robot
+        body.children[arm].position.copy(rest[arm])
+        body.children[arm].position.z += (attack * 14) / s
+        if (!beast) body.children[arm].position.y += (attack * 12) / s
+    }
+
+    /** Todo el cuerpo se vence hacia delante al golpear y hacia atrás al recibir. */
+    static lean(object, attack, hurt, tilt = 1) {
+        object.position.z = attack * 7 - hurt * 4
+        object.rotation.z = hurt * 0.05 * tilt
+        object.rotation.x = (attack * 0.1 - hurt * 0.09) * tilt
+    }
+
+    /** Pies como círculos { x, z, r } (WalkMap.moving). r = 0: está en el aire. */
+    feet() {
+        const p = new THREE.Vector3()
+        return [0, 1].map((i) => {
+            this.body.children[i].getWorldPosition(p)
+            return { x: p.x, z: p.z, r: p.y > 3 ? 0 : 6 }
+        })
     }
 
     /** Pieza de caja con su pivote en la base. */
@@ -80,6 +133,23 @@ export default class EntityProxy {
 
         const tail = this.#box(0.14, 0.14, 0.7, 0, 0.25, -0.75)
         g.add(tail)
+        return g
+    }
+
+    /** Cuadrúpedo agazapado (Otachi): brazos muy abiertos por delante y cola larga. Origen entre las patas. */
+    #buildQuadruped() {
+        const g = new THREE.Group()
+        g.add(this.#box(0.14, 0.5, 0.3, -0.14, 0, 0)) // pata izq.
+        g.add(this.#box(0.14, 0.5, 0.3, 0.14, 0, 0)) // pata der.
+        g.add(this.#box(0.4, 0.45, 0.85, 0, 0.55, 0.35)) // tronco
+        const head = this.#box(0.2, 0.28, 0.32, 0, 0.62, 0.92)
+        head.name = 'head'
+        g.add(head)
+        g.add(this.#box(0.16, 0.2, 1.4, 0, 0.3, -0.75)) // cola
+        for (const x of [-1, 1]) {
+            g.add(this.#box(0.35, 0.16, 0.2, 0.37 * x, 0.6, 0.5)) // hombro
+            g.add(this.#box(0.13, 0.65, 0.2, 0.48 * x, 0, 0.72)) // brazo
+        }
         return g
     }
 

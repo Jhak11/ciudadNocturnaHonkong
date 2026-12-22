@@ -46,7 +46,7 @@ export default class Searchlights {
         this.center.set(0, 0, 0)
         const list = Object.entries(entities)
         for (const [name, e] of list) {
-            const position = new THREE.Vector3(...e.position)
+            const position = new THREE.Vector3(...e.position).add(new THREE.Vector3(...(e.aim ?? [0, 0, 0])))
             this.targets[name] = { position, height: e.height }
             this.center.addScaledVector(position, 1 / list.length)
         }

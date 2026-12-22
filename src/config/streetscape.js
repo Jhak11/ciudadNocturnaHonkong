@@ -41,7 +41,7 @@ const streetscape = {
         tram: [2.5, 13.2]
     },
 
-    // Zonas sin mobiliario alrededor de los pies de las entidades (radio en m)
+    // Zonas sin mobiliario alrededor de los pies de las entidades (radio en m; `footprint` en cityPlan.entities manda si existe)
     entityFeet: { jaeger: 7, kaiju: 9 },
 
     // ── Cruces (sprint D2) ───────────────────────────────────────────

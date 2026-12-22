@@ -292,7 +292,7 @@ está completa; I5 e I6 son mejoras.
 | E1 Climas | Panel *Ambiente* | `world/Atmosphere.js` |
 | E2 Relámpago | R, o solos con la tormenta | `world/environment/Lightning.js` |
 | E3 Apagón | B. Avanza como una onda desde la pelea | `Atmosphere`, `shaders/windows/` |
-| E4 Sonido | M. Generado por código, sin archivos | `audio/Soundscape.js` |
+| E4 Sonido | M. Generado por código; solo la música de la llegada es un archivo | `audio/Soundscape.js` |
 | E5 Combate | K | `world/entities/Combat.js` |
 | P2 Cortina greybox ↔ noche | G o *Comparar*; se arrastra la línea o se mueve con las flechas | `postprocessing/GreyboxCurtain.js`, `shaders/greybox/` |
 | P3 «Ver sin…» | Panel *Ambiente*: reflejos, bloom, lluvia y niebla, con un aviso que explica cada técnica | `World.setEffect` |
@@ -301,7 +301,7 @@ Cambios respecto al plan:
 
 - **Los datos están en `config/interaction.js`** y las conexiones en `interaction/Experience.js`, en lugar de
   `SceneBindings`. Se crea desde `main.js`: el motor funciona sin ella.
-- **El combate anima los proxies**, sin esperar a los modelos. Con los `.glb` solo cambia `Combat.#pose`.
+- **El combate no espera a los modelos**: mueve `Entity`, que anima el `.glb` si está o su volumen si no.
 - **Agacharse es C, no Ctrl:** Ctrl+W cerraría la pestaña.
 
 ### Cómo se dibujan dos fases a la vez

@@ -64,19 +64,25 @@ export default class UI {
         this.weatherButtons = Object.entries(data.weather).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('weather', name) }, label))
         this.blackoutButton = h('button', { onclick: () => this.state.toggle('blackout') }, 'Apagón', key('B'))
         this.combatButton = h('button', { onclick: () => this.state.toggle('combat') }, 'Combate', key('K'))
+        this.entranceButton = h('button', { onclick: () => this.state.toggle('entrance') }, 'Ver caminar', key('J'))
+        this.idleButton = h('button', { onclick: () => this.state.toggle('idle') }, 'Animar Kaiju', key('I'))
         this.effectButtons = Object.entries(data.effects).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.toggle(`fx-${name}`) }, label))
         this.volume = h('input', { type: 'range', min: 0, max: 1, step: 0.05, id: 'ui-volume', oninput: (e) => this.#setVolume(Number(e.target.value)) })
+        // No enciende el sonido: ajusta la música aunque aún no suene
+        this.musicVolume = h('input', { type: 'range', min: 0, max: 1, step: 0.05, id: 'ui-music', oninput: (e) => this.state.set('musicVolume', Number(e.target.value)) })
         return h(
             'section',
             { class: 'ui-panel', id: 'ui-panel', 'aria-label': 'Ambiente' },
             h('h2', {}, 'Clima'),
             h('div', { class: 'ui-grid' }, ...this.weatherButtons),
             h('h2', {}, 'Sucesos'),
-            h('div', { class: 'ui-grid' }, h('button', { onclick: () => this.actions.bolt() }, 'Relámpago', key('R')), this.blackoutButton, this.combatButton),
+            h('div', { class: 'ui-grid' }, h('button', { onclick: () => this.actions.bolt() }, 'Relámpago', key('R')), this.blackoutButton, this.combatButton, this.entranceButton, this.idleButton),
             h('h2', { id: 'ui-without' }, 'Ver sin…'),
             h('div', { class: 'ui-grid', role: 'group', 'aria-labelledby': 'ui-without' }, ...this.effectButtons),
-            h('h2', {}, h('label', { for: 'ui-volume' }, 'Volumen')),
-            this.volume
+            h('h2', {}, h('label', { for: 'ui-volume' }, 'Volumen de ambiente y efectos')),
+            this.volume,
+            h('h2', {}, h('label', { for: 'ui-music' }, 'Volumen de la música')),
+            this.musicVolume
         )
     }
 
@@ -135,7 +141,7 @@ export default class UI {
             'section',
             { class: 'ui-help', role: 'dialog', 'aria-label': 'Ayuda', hidden: true },
             h('h2', {}, 'Cómo explorar la ciudad'),
-            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['G', 'Comparar greybox y noche'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
+            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
             this.closeHelp
         ))
     }
@@ -162,11 +168,14 @@ export default class UI {
         this.modeButtons.forEach((b) => press(b, b.dataset.name === s.mode))
         press(this.blackoutButton, s.blackout)
         press(this.combatButton, s.combat)
+        press(this.entranceButton, s.entrance)
+        press(this.idleButton, s.idle)
         this.volume.value = s.volume
+        this.musicVolume.value = s.musicVolume
 
         const { windX, windZ } = data.weather[s.weather].values
         this.weatherText.textContent = data.weather[s.weather].label
-        this.detailText.textContent = [`viento ${Math.round(Math.hypot(windX, windZ) * 3.6)} km/h`, s.blackout && 'sin luz', s.combat && 'combate en la avenida', ...Object.entries(data.effects).map(([name, { label }]) => !s[`fx-${name}`] && `sin ${label.toLowerCase()}`)].filter(Boolean).join(' · ')
+        this.detailText.textContent = [`viento ${Math.round(Math.hypot(windX, windZ) * 3.6)} km/h`, s.blackout && 'sin luz', s.combat && 'combate en la avenida', s.entrance && 'el Jaeger se acerca', ...Object.entries(data.effects).map(([name, { label }]) => !s[`fx-${name}`] && `sin ${label.toLowerCase()}`)].filter(Boolean).join(' · ')
 
         const needsLock = !this.locked && (s.mode === 'vuelo' || s.mode === 'caminar')
         const speed = s.mode === 'vuelo' && this.speed ? `${Math.round(this.speed)} m/s · ` : ''

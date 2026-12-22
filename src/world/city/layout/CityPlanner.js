@@ -40,7 +40,7 @@ export default class CityPlanner {
 
         const hero = new HeroZone(plan.hero, baseY).generate()
 
-        const clearings = Object.values(plan.entities).map((e) => ({ x: e.position[0], z: e.position[2], radius: e.clearance }))
+        const clearings = Object.values(plan.entities).map(({ position, clearingAt: [x, z] = [position[0], position[2]], clearance }) => ({ x, z, radius: clearance }))
         const reserved = [...plan.hero.reserved, ...hero.map((b) => b.footprint)]
 
         // Cada zona usa su propio generador: cambiar la cantidad del skyline no altera la zona media.

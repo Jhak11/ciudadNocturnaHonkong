@@ -33,7 +33,7 @@ export default {
     views: [
         { preset: 'hero', label: 'Principal' },
         { preset: 'avenida', label: 'Avenida' },
-        { preset: 'contraplano', label: 'Pelea' },
+        { preset: 'pelea', label: 'Pelea' },
         { preset: 'mar', label: 'Mar' },
         { preset: 'puerto', label: 'Puerto' },
         { preset: 'paseo', label: 'Noria' },
@@ -49,12 +49,16 @@ export default {
         dron: { label: 'Dron', key: 'N', help: 'La cámara sigue al dron · N: siguiente dron · Esc: volver a la órbita' }
     },
 
+    // Música de la llegada del Jaeger (en public/). `level`: volumen inicial de su control
+    music: { path: '/audio/entrada.mp3', level: 0.55 },
+
     // Combate: dónde se encuentran (sobre la avenida) y ritmo
     combat: {
-        approach: 13, // s hasta encontrarse
-        retreat: 9,
+        approach: 12, // s hasta encontrarse
+        retreat: 12,
         round: 5.2, // s por intercambio de golpes
-        clash: { jaeger: [-2, 0, -16], kaiju: [-4, 0, 40] },
-        stride: { jaeger: 1.5, kaiju: 1.05 } // s por paso
+        // El Jaeger da cuatro pasos justos (4 × 19.3 m) en la dirección a la que mira: así no patina
+        clash: { jaeger: [-4.2, 0, 27.8], kaiju: [-12, 0, 116] }, // el Kaiju espera en su sitio
+        start: { jaeger: 0, kaiju: 0 } // fracción del avance en la que sale cada uno
     }
 }

@@ -51,13 +51,30 @@ export default class Resources extends THREE.EventDispatcher {
             return
         }
 
-        for (const source of this.sources) {
-            this.loaders[source.type].load(source.path, (file) => {
-                // Texturas de color en sRGB; las de datos (normal, roughness) quedan lineales.
-                if (file.isTexture && source.colorSpace !== 'linear') file.colorSpace = THREE.SRGBColorSpace
-                this.items[source.name] = file
-            })
-        }
+        for (const source of this.sources) this.#load(source)
+    }
+
+    /**
+     * Un recurso `optional` puede no estar: se pregunta antes de pedirlo. Vite contesta a lo que no
+     * existe con el index.html (200), por eso se mira también el tipo.
+     */
+    async #load(source) {
+        if (source.optional) {
+            this.manager.itemStart(source.name) // que el gestor no dé la carga por terminada
+            const reply = await fetch(source.path, { method: 'HEAD' }).catch(() => null)
+            const found = reply?.ok && !reply.headers.get('content-type')?.includes('text/html')
+            if (found) this.#request(source)
+            else console.info(`Resources: falta ${source.path}; se usa su alternativa`)
+            this.manager.itemEnd(source.name)
+        } else this.#request(source)
+    }
+
+    #request(source) {
+        this.loaders[source.type].load(source.path, (file) => {
+            // Texturas de color en sRGB; las de datos (normal, roughness) quedan lineales.
+            if (file.isTexture && source.colorSpace !== 'linear') file.colorSpace = THREE.SRGBColorSpace
+            this.items[source.name] = file
+        })
     }
 
     #finish() {

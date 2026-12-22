@@ -16,7 +16,7 @@ export default class Experience {
     constructor(engine) {
         this.engine = engine
         this.camera = engine.camera
-        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', blackout: false, combat: false, sound: false, volume: 0.7, panel: false, help: false, hidden: false, curtain: false, split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
+        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
         this.ui = new UI(this.state, {
             travel: (preset) => this.camera.travelTo(preset),
             mode: (mode) => this.#setMode(mode),
@@ -29,7 +29,7 @@ export default class Experience {
     /** La ciudad se construye tras cargar los recursos: el resto se conecta entonces. */
     #start() {
         const { engine, state, camera, ui } = this
-        const { atmosphere, combat } = engine.world
+        const { atmosphere, combat, entrance } = engine.world
         this.started = true
         this.sound = new Soundscape(engine.world, camera.instance)
         this.picker = new Picker(engine)
@@ -45,15 +45,30 @@ export default class Experience {
                 ui.toast(on ? 'Apagón en la ciudad' : 'Vuelve la luz')
             },
             combat: (on) => {
+                if (on) state.set('entrance', false) // antes, que llegue a su sitio
                 combat.toggle(on)
+                if (on) state.set('idle', true)
                 this.sound.setSiren(on)
-                ui.toast(on ? 'El Kaiju avanza: evacúen la avenida' : 'Se retiran a sus posiciones', on ? { label: 'Ver', run: () => camera.travelTo('combate') } : null)
+                ui.toast(on ? 'Gipsy Danger ataca: evacúen la avenida' : 'Gipsy Danger se retira', on ? { label: 'Ver', run: () => camera.travelTo('combate') } : null)
+            },
+            idle: (on) => engine.world.setIdle(on),
+            entrance: (on) => {
+                if (!on) return entrance.stop()
+                if (state.get('combat')) state.set('combat', false)
+                combat.reset()
+                entrance.start()
+                state.set('idle', true) // el Kaiju despierta al verlo llegar
+                state.set('sound', true)
+                this.sound.playMusic()
+                if (camera.mode !== 'caminar') camera.travelTo('llegada') // a pie se le ve llegar desde donde se esté
+                ui.toast('Gipsy Danger llega por la avenida')
             },
             sound: async (on) => {
                 await this.sound.setEnabled(on)
                 if (on) this.sound.setSiren(state.get('combat'))
             },
             volume: (v) => this.sound.setVolume(v),
+            musicVolume: (v) => this.sound.setMusicVolume(v),
             curtain: (on) => {
                 const { world } = engine
                 if (on && world.lookName !== 'noche') world.applyLook('noche') // ?look=greybox: las dos mitades serían iguales
@@ -79,9 +94,16 @@ export default class Experience {
         camera.walk.addEventListener('land', () => this.sound.footstep(true))
         camera.walk.addEventListener('flashlight', ({ on }) => ui.toast(on ? 'Linterna encendida' : 'Linterna apagada'))
         atmosphere.addEventListener('lightning', ({ distance }) => this.sound.thunder(distance))
-        combat.addEventListener('stomp', ({ position, force }) => {
+        const stomp = ({ position, force }) => {
             camera.addTrauma(this.#felt(position, 0.42 * force))
             this.sound.stomp(position, force)
+        }
+        combat.addEventListener('stomp', stomp)
+        entrance.addEventListener('stomp', stomp)
+        entrance.addEventListener('end', ({ arrived }) => {
+            state.set('entrance', false)
+            if (arrived) ui.toast('Gipsy Danger, en posición', { label: 'Parar música', run: () => this.sound.stopMusic() })
+            else this.sound.stopMusic()
         })
         combat.addEventListener('hit', ({ position }) => {
             camera.addTrauma(this.#felt(position, 0.85))
@@ -100,6 +122,8 @@ export default class Experience {
             KeyR: () => atmosphere.strike(),
             KeyB: () => state.toggle('blackout'),
             KeyK: () => state.toggle('combat'),
+            KeyJ: () => state.toggle('entrance'),
+            KeyI: () => state.toggle('idle'),
             KeyG: () => state.toggle('curtain'),
             KeyM: () => state.toggle('sound'),
             KeyH: () => state.toggle('hidden'),

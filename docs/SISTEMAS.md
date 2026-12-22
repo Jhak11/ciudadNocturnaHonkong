@@ -85,11 +85,9 @@ emite `'progress'` y `'ready'`. `World` se construye al recibir `'ready'`.
 
 ```js
 // config/sources.js
-export default [
-    { name: 'jaegerModel', type: 'gltf', path: '/models/jaeger.glb' },
-    { name: 'kaijuModel',  type: 'gltf', path: '/models/kaiju.glb' }
-]
-// en la entidad: const gltf = this.engine.resources.items.jaegerModel
+{ name: 'jaegerModel', type: 'gltf', path: '/models/jaeger.glb', optional: true }
+// config/cityPlan.js → entities.jaeger
+model: { source: 'jaegerModel', clips: { walk: 'Caminar' }, hide: [...], feet: [...], surface: {...} }
 ```
 
 El decodificador Draco solo se descarga si un `.glb` está comprimido con Draco.
@@ -121,7 +119,7 @@ escena. Para recorridos automáticos (Fase 12) se pueden interpolar presets.
 ## Fase 2 · Escala real, greybox y camera match
 
 - **1 unidad = 1 metro.** Todas las medidas salen de `measurements.js` (plantas, carriles, ancho de
-  vía del tranvía, Jaeger 79 m, Kaiju 62 m). Un objeto nuevo se dimensiona con esos valores, no "a ojo".
+  vía del tranvía, Jaeger 79 m, Kaiju 50 m). Un objeto nuevo se dimensiona con esos valores, no "a ojo".
 - **ScaleReferences**: cuadrícula de 10 m, regla vertical, persona, coche y autobús. Visible en el
   look greybox; sirve para comprobar que lo importado de Blender tiene la escala correcta.
 - **Camera match**: `tools/camera-match.mjs` lanza el rayo de la cámara por un píxel de la
@@ -173,8 +171,9 @@ niebla y letreros. `lightPool` sirve para fingir luz en el suelo lejos de la cá
 `EntityProxy` dibuja un volumen con la altura y el área reales de cada criatura (`cityPlan.entities`),
 proyecta sombra y se mueve desde la GUI. `?proxies=0` los oculta.
 
-**Reutilizar.** Al importar un `.glb`, la entidad real ocupa el lugar del proxy: misma posición,
-rotación y altura. El proxy sirve para comprobar que el modelo encaja (escala, pies en el suelo).
+**Reutilizar.** `Entity` pone el `.glb` en el lugar del volumen: misma posición, rotación y altura. El volumen
+sigue debajo sin dibujarse: corta los haces de los drones, recibe los clics (lanzar rayos contra una malla con
+huesos es caro) y reaparece en el lado greybox del comparador. `node tools/stage-report.mjs` avisa si roza edificios.
 
 ## Fase 3 · Instanciado
 

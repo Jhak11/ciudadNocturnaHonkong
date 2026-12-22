@@ -14,7 +14,7 @@ import config from '../config/config.js'
  *   3. se dibuja directo al canvas, sin sombras, reflejos ni post-procesado
  *   4. se deja todo como estaba
  *
- * Es la misma geometría y la misma cámara: lo que cambia a cada lado es solo el tratamiento.
+ * Los personajes vuelven a ser su volumen. En la ciudad es la misma geometría y la misma cámara: lo que cambia a cada lado es solo el tratamiento.
  * Coste: otra pasada de la escena, barata (sin luces, sombras ni efectos), y solo con la cortina puesta.
  */
 export default class GreyboxCurtain {
@@ -91,6 +91,8 @@ export default class GreyboxCurtain {
         if (!hadFlat) group.add(flat)
         this.#flat(flat.material).uniforms.uColor.value.set(config.greybox.sea)
 
+        world.entities.forEach((entity) => entity.setGreybox(true)) // su volumen de la fase 2
+
         // 2 · Materiales
         const swapped = []
         scene.traverseVisible((object) => {
@@ -122,6 +124,7 @@ export default class GreyboxCurtain {
         if (!hadFlat) flat.removeFromParent()
         scaleReferences.group.visible = references
         objects.forEach((object, i) => (object.visible = before[i]))
+        world.entities.forEach((entity) => entity.setGreybox(false))
     }
 
     dispose() {

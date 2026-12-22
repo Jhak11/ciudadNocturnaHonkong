@@ -76,7 +76,7 @@ Objetivo doble: **(a)** tener una escena terminada y **(b)** entender cada técn
 | Niebla / bruma | Fondo lavado, luces difusas | `FogExp2` + bloom + gradiente de cielo |
 | Reflectores | Haces de luz blanca/azulada que salen del robot y del cielo | Conos con material aditivo (opcional) |
 | Escombros / humo | Junto a la base del robot | Opcional (partículas) |
-| Robot y criatura | Primer plano y centro | **Fuera de alcance por ahora** → reservado en `world/entities/` |
+| Robot y criatura | Primer plano y centro | Fase 12: escenario preparado; `world/entities/` |
 
 ### 3.2 Escena esencial (lo que *debe* transmitir)
 
@@ -236,11 +236,10 @@ Proyecto3DPacificRim/
     │   ├── Atmosphere.js       # Climas, relámpagos y apagón
     │   ├── WalkMap.js          # Por dónde se puede caminar (colisiones, datos puros)
     │   ├── entities/           # Modelos importados de Blender (y sus volúmenes provisionales)
-    │   │   ├── Combat.js       # Modo combate de los proxies
+    │   │   ├── Combat.js       # Modo combate: recorrido, pasos y golpes
     │   │   ├── EntityProxy.js  # Greybox: volumen con la altura real del robot/criatura y su área reservada
-    │   │   ├── Entity.js       # Clase base: modelo, AnimationMixer, update(delta), dispose()
-    │   │   ├── Jaeger.js       # (futuro) robot
-    │   │   └── Kaiju.js        # (futuro) criatura
+    │   │   ├── Entrance.js     # Llegada andando desde el fondo; entrancePath.js: su recorrido (datos puros)
+    │   │   └── Entity.js       # Un personaje: el .glb si está, su volumen si no
     │   │
     │   └── helpers/
     │       └── ScaleReferences.js # Cuadrícula de 10 m, regla vertical, persona, coche, autobús, ejes
@@ -301,7 +300,7 @@ Proyecto3DPacificRim/
 | `City`, `Building`, `Street`, `Avenue` | Ciudad en 3D | `build()`, `rebuild()`, `setColorMode()`, `dispose()` |
 | `CityPlanner` → `StreetGrid`, `HeroZone`, `MidgroundZone`, `SkylineZone`, `BuildingMassing` | Plan de la ciudad (solo datos) | `generate()` |
 | `Environment`, `Lighting`, `Sky`, `Rain` | Atmósfera | `update()` |
-| `Entity` → `Jaeger`, `Kaiju` | Modelos importados y animación | `update(delta)`, `play(clip)` |
+| `Entity` (una clase; los datos en `cityPlan.entities`) | Modelo o volumen, pose, pies, reflejos | `setPose()`, `feet()`, `setGreybox()`, `setEnvironment()` |
 | `Random` | Aleatoriedad reproducible | `next()`, `range(a,b)`, `int(a,b)`, `pick(arr)`, `chance(p)` |
 | `Debug` | Herramientas de ajuste | `active`, `ui` (lil-gui) |
 
@@ -410,11 +409,42 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 - **Entregable**: un *skyline* variado y denso como el de la imagen.
 - **Preguntas**: ¿Cuándo conviene fusionar geometrías y cuándo instanciar?
 
-### Fase 12 · Preparación para modelos de Blender
-- **Hacer**: completar `Resources` (GLTFLoader + DRACOLoader + barra de carga); `Entity` base con `AnimationMixer`; un `.glb` de prueba (p. ej. un cubo animado exportado desde Blender) ubicado en la avenida.
+### Fase 12 · Personajes de Blender
+
+Adaptada al ver el modelo real (Gipsy Danger, 5 mallas, 47 huesos, clip `Caminar`). El plan original pedía un
+cubo animado de prueba; ya no hace falta, porque se prueba con el propio Jaeger.
+
+**12a · Preparar el escenario (hecho)**
+- `Entity`: el modelo si está en `public/models`, su volumen si no. Nada más en el proyecto distingue uno de otro.
+- `Resources`: recursos `optional`; sin el `.glb`, la escena arranca igual.
+- El modelo se escala a 79 m con los pies en y = 0, se vuelve opaco y recibe reflejos, sombras y focos.
+- Los pasos salen de la distancia recorrida, no del reloj: el pie de apoyo no patina.
+- `tools/stage-report.mjs`: con los brazos ocupa ~53 m de ancho y cabe en la avenida con ~4 m de margen.
+  Centro válido entre x = −14 y −2: fuera de ahí roza edificios.
+- Sin mobiliario bajo los pies reales (`footprint`), combate y cámara `combate` recolocados.
+
+**12b · Colocar el Jaeger (hecho)**
+- En Blender mide 79 m reales (1 unidad = 1 m): se escala la armature, sin *Apply Scale*, que rompería la animación.
+- Exportado a `public/models/jaeger.glb` (glTF Binary, +Y arriba, animaciones por acciones; ~2 MB).
+- Para actualizarlo, exportar otra vez con el mismo nombre. Queda por afinar `surface` (metal).
+
+**12c · Después**
+- Clips `Reposo` y `Golpe`: hoy, parado, usa la pose de reposo, y al golpear se inclina el cuerpo entero.
+- Hecho: reactor del pecho (`motor` en `cityPlan`: gira, emite y lleva una luz naranja) y llegada por la avenida
+  (`Entrance`, tecla J). Quedan las luces del visor y las pisadas en el asfalto.
+
+**12d · Colocar el Kaiju (hecho)**
+- Otachi, en `public/models/kaiju.glb` (~6 MB), con el clip `Reposo` (8 s, en bucle). En Blender mide 62 m; en la
+  escena, 50 m: más grande, los brazos y la cola no caben en la avenida.
+- El reposo se activa con la llegada (J), con el combate (K) o con «Animar Kaiju» (I).
+- Sin clip de caminar: en el combate espera en su sitio y es el Jaeger quien da cuatro pasos hacia él.
+- `clearingAt`: el hueco sin edificios no se mueve con el personaje, para no rebarajar la ciudad.
+- `tools/stage-report.mjs` lo comprueba con cajas (`tools/data/kaiju-volume.json`), no por alturas: es más largo que alto.
+- Quedan sus clips `Caminar` y `Golpe`.
+
 - **Aprender**: formato glTF/GLB, compresión Draco, jerarquías importadas, *skinning* y clips de animación, flujo Blender → web (escala, ejes, *apply transforms*, materiales PBR).
-- **Entregable**: un modelo externo cargado, animado y con sombras, listo para sustituir por el robot o la criatura.
-- **Preguntas**: ¿Por qué un modelo exportado puede aparecer 100 veces más grande o tumbado?
+- **Entregable**: el Jaeger animado y con sombras en el sitio de su volumen.
+- **Preguntas**: ¿Por qué un modelo exportado puede aparecer 100 veces más grande o tumbado? ¿Por qué el clip de caminar avanza con los metros y no con los segundos?
 
 ### Fase 13 · Cámara cinemática y pulido final
 - **Hacer**: posición de cámara similar a la referencia (elevada, mirando por la avenida); recorrido opcional con `CatmullRomCurve3`; ajuste final de colores; perfilado (`renderer.info`, Spector.js); opciones de calidad (alta/baja).

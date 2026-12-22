@@ -75,12 +75,12 @@ export default class Picker extends THREE.EventDispatcher {
     #focusAt(x, y) {
         const { world, sizes, camera } = this.engine
         this.raycaster.setFromCamera({ x: (x / sizes.width) * 2 - 1, y: 1 - (y / sizes.height) * 2 }, camera.instance)
-        const { city, proxies } = world
-        const bodies = proxies.map((p) => p.group).filter((g) => g.visible)
+        const { city, entities } = world
+        const bodies = entities.filter((e) => e.group.visible).map((e) => e.proxy.body)
         const solids = [city.instances?.mesh, city.street.group, city.avenue.group, city.waterfront.group, city.streetscape.layers.volumes].filter(Boolean)
         const [hit] = this.raycaster.intersectObjects([...bodies, ...solids], true)
         if (!hit) return
-        const body = proxies.find((p) => p.group.getObjectById(hit.object.id))
+        const body = entities.find((e) => e.proxy.body.getObjectById(hit.object.id))
         // A un personaje se le encuadra entero; a lo demás, el punto tocado
         if (body) this.dispatchEvent({ type: 'focus', point: body.group.position.clone().setY(body.params.height * 0.55), size: body.params.height })
         else this.dispatchEvent({ type: 'focus', point: hit.point, size: 0 })

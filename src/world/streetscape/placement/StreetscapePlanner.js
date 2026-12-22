@@ -1,3 +1,4 @@
+import entrancePath from '../../entities/entrancePath.js'
 import Sections from './Sections.js'
 import Occupancy, { LAYER } from './Occupancy.js'
 import DressingPlanner from './DressingPlanner.js'
@@ -98,7 +99,17 @@ export default class StreetscapePlanner {
     #reserve() {
         for (const [name, radius] of Object.entries(this.data.entityFeet)) {
             const e = this.plan.entities[name]
-            if (e) this.grid.markCircle(e.position[0], e.position[2], radius, LAYER.FEET)
+            if (!e) continue
+            const [x, , z] = e.position
+            if (e.footprint) for (const [x0, z0, x1, z1] of Array.isArray(e.footprint[0]) ? e.footprint : [e.footprint]) this.grid.mark([x + x0, z + z0, x + x1, z + z1], LAYER.FEET)
+            else this.grid.markCircle(x, z, radius, LAYER.FEET)
+            // Pisadas de su llegada por la avenida: pares, pie izquierdo (+x); impares, derecho
+            if (!e.entrance) continue
+            const [x0, z0, x1, z1] = e.entrance.foot
+            for (let i = 0; i < e.entrance.steps; i++) {
+                const [bx, bz] = entrancePath(e, i)
+                this.grid.mark(i % 2 ? [bx - x1, bz + z0, bx - x0, bz + z1] : [bx + x0, bz + z0, bx + x1, bz + z1], LAYER.FEET)
+            }
         }
         const stop = this.avenue.bands.find((b) => b.tramStop)
         if (stop) this.grid.mark([stop.x0, stop.tramStop.z0, stop.x1, stop.tramStop.z1], LAYER.RESERVED)

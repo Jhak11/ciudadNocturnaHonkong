@@ -1,16 +1,18 @@
 import * as THREE from 'three'
 import m from '../config/measurements.js'
+import data from '../config/interaction.js'
 
 const SPEED_OF_SOUND = 343
 
 /**
- * Soundscape — sonido ambiental generado por código (Web Audio), sin archivos.
+ * Soundscape — sonido ambiental generado por código (Web Audio). Lo único grabado es la música.
  *
  * Casi todo sale de RUIDO filtrado: la lluvia es ruido agudo, el mar y el trueno ruido grave, el
  * viento una banda estrecha que sube y baja. La ciudad añade un zumbido eléctrico.
  *
  *   ambiente     bucles continuos; su volumen depende del clima y de dónde está la cámara
  *   posicionales PannerNode (HRTF): drones, pisadas y golpes se oyen desde su sitio
+ *   música       la llegada del Jaeger; se reproduce mientras se descarga, sin decodificarla entera
  *   puntuales    trueno (llega distancia / 343 s después del destello), pasos y sirena
  *
  * El navegador no deja sonar nada sin un gesto: el AudioContext se crea al activar el sonido.
@@ -21,6 +23,7 @@ export default class Soundscape {
         this.camera = camera
         this.enabled = false
         this.volume = 0.7
+        this.musicVolume = data.music.level
     }
 
     async setEnabled(on) {
@@ -29,7 +32,10 @@ export default class Soundscape {
         if (!this.context) return
         if (on) await this.context.resume()
         this.master.gain.setTargetAtTime(on ? this.volume : 0, this.context.currentTime, 0.25)
-        if (!on) this.setSiren(false)
+        if (!on) {
+            this.setSiren(false)
+            this.stopMusic()
+        }
     }
 
     setVolume(value) {
@@ -45,6 +51,7 @@ export default class Soundscape {
         this.master.gain.value = 0
         const limiter = ctx.createDynamicsCompressor() // truenos y golpes no saturan
         this.master.connect(limiter).connect(ctx.destination)
+        this.output = limiter
 
         this.white = this.#noise(4, 0)
         this.brown = this.#noise(6, 0.985)
@@ -249,6 +256,40 @@ export default class Soundscape {
         this.siren = { gain, nodes: [osc, lfo] }
     }
 
+    // ── Música ────────────────────────────────────────────────────────
+
+    /** Desde el principio. No pasa por el volumen general, tiene el suyo; la tecla M también la calla. */
+    async playMusic() {
+        if (!this.context) return
+        if (!this.music) {
+            const element = new Audio(data.music.path)
+            const gain = this.#gain(0, this.output)
+            this.context.createMediaElementSource(element).connect(gain)
+            this.music = { element, gain }
+        }
+        const { element, gain } = this.music
+        clearTimeout(this.music.pausing)
+        this.music.pausing = null
+        element.currentTime = 0
+        gain.gain.cancelScheduledValues(this.context.currentTime)
+        gain.gain.setValueAtTime(this.musicVolume, this.context.currentTime)
+        await element.play().catch((error) => console.warn('Soundscape: no se pudo reproducir la música', error))
+    }
+
+    setMusicVolume(value) {
+        this.musicVolume = value
+        if (this.music && !this.music.pausing) this.music.gain.gain.setTargetAtTime(value, this.context.currentTime, 0.05)
+    }
+
+    /** Se desvanece en ~1.5 s. */
+    stopMusic() {
+        if (!this.music || this.music.element.paused) return
+        const { element, gain } = this.music
+        gain.gain.setTargetAtTime(0, this.context.currentTime, 0.4)
+        clearTimeout(this.music.pausing)
+        this.music.pausing = setTimeout(() => element.pause(), 1500)
+    }
+
     // ── Cada frame ────────────────────────────────────────────────────
 
     #forward = new THREE.Vector3()
@@ -286,6 +327,8 @@ export default class Soundscape {
     }
 
     dispose() {
+        clearTimeout(this.music?.pausing)
+        this.music?.element.pause()
         this.context?.close()
     }
 }
