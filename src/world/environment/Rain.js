@@ -16,12 +16,22 @@ import Random from '../../utils/Random.js'
  *
  * Funciona en cualquier vista: el volumen viaja con la cámara (peatón, avenida, vuelo libre).
  *
+ * Aspecto natural: una gota no emite luz, dispersa la que le llega. El shader recibe las luces
+ * reales más cercanas (farolas y letreros, hasta RAIN_LIGHTS) y calcula en cada vértice cuánta luz
+ * dispersa cada gota hacia la cámara, con un lóbulo hacia delante (a contraluz brilla mucho más).
+ * En la oscuridad casi no se ve; junto a una farola, sí. Coste: 12 luces × 4 vértices por gota,
+ * sin draw calls ni triángulos extra.
+ *
  * Material: ShaderMaterial propio (la lluvia no necesita PBR: es luz dispersada por el agua),
  * mezcla aditiva, depthWrite false (las gotas no se tapan entre sí ni ocultan lo de detrás),
  * depthTest true (los edificios sí las tapan).
  */
 export default class Rain {
+    static MAX_LIGHTS = 12 // = RAIN_LIGHTS en shaders/rain/vertex.glsl
+
     constructor(params) {
+        /** Luces que iluminan la lluvia (las asigna World: farolas reales + letreros grandes). */
+        this.lightSources = []
         this.group = new THREE.Group()
         this.group.name = 'Lluvia'
         this.uniforms = THREE.UniformsUtils.merge([
@@ -35,7 +45,10 @@ export default class Rain {
                 uLength: { value: 0.6 },
                 uWidth: { value: 0.012 },
                 uPixelAngle: { value: 0.001 },
-                uColor: { value: new THREE.Color() },
+                uAmbient: { value: new THREE.Color() },
+                uScatter: { value: 1 },
+                uLightPosition: { value: Array.from({ length: Rain.MAX_LIGHTS }, () => new THREE.Vector4()) },
+                uLightColor: { value: Array.from({ length: Rain.MAX_LIGHTS }, () => new THREE.Color()) },
                 uOpacity: { value: 1 }
             }
         ])
@@ -64,7 +77,8 @@ export default class Rain {
         u.uWind.value.set(...params.wind)
         u.uLength.value = params.length
         u.uWidth.value = params.width
-        u.uColor.value.set(params.color)
+        u.uAmbient.value.set(params.ambient)
+        u.uScatter.value = params.scatter
         u.uOpacity.value = params.opacity
     }
 
@@ -104,7 +118,26 @@ export default class Rain {
         this.uniforms.uTime.value = elapsed
         this.uniforms.uCenter.value.copy(camera.position)
         this.uniforms.uPixelAngle.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / viewportHeight
+        this.#updateLights()
     }
+
+    /** Copia a los uniforms las luces visibles (posición de mundo, alcance y color × intensidad). */
+    #updateLights() {
+        const positions = this.uniforms.uLightPosition.value
+        const colors = this.uniforms.uLightColor.value
+        let n = 0
+        for (const light of this.lightSources) {
+            if (n === Rain.MAX_LIGHTS) break
+            if (!light.visible || !light.parent?.visible) continue
+            light.getWorldPosition(this.#position)
+            positions[n].set(this.#position.x, this.#position.y, this.#position.z, light.distance || 60)
+            colors[n].copy(light.color).multiplyScalar(light.intensity)
+            n++
+        }
+        for (let i = n; i < Rain.MAX_LIGHTS; i++) positions[i].w = 0
+    }
+
+    #position = new THREE.Vector3()
 
     setDebug(folder) {
         if (!folder) return
@@ -115,7 +148,8 @@ export default class Rain {
         folder.add(u.uLength, 'value', 0.05, 3, 0.01).name('Largo (m)')
         folder.add(u.uWidth, 'value', 0.002, 0.05, 0.001).name('Ancho (m)')
         folder.add(u.uOpacity, 'value', 0, 3, 0.01).name('Opacidad')
-        folder.addColor({ color: '#' + u.uColor.value.getHexString() }, 'color').name('Color').onChange((c) => u.uColor.value.set(c))
+        folder.add(u.uScatter, 'value', 0, 0.2, 0.001).name('Dispersión de las luces')
+        folder.addColor(u.uAmbient, 'value').name('Luz ambiente')
     }
 
     dispose() {

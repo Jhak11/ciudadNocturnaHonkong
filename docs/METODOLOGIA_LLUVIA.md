@@ -53,3 +53,23 @@ velocidad, la forma del quad y el fragment shader.
   SwiftShader no cambió (~39.5 ms frente a ~39.4 ms sin lluvia).
 - Look greybox idéntico píxel a píxel (`rain: null`).
 - Revisado en las vistas hero, peatón y suelo.
+
+## 8. Revisión: aspecto natural
+La primera versión se veía artificial: todas las gotas tenían el mismo brillo blanco, el mismo
+largo y forma de rectángulo, y brillaban igual en la oscuridad que junto a una farola. Cambios:
+
+| Antes | Ahora | Por qué |
+|---|---|---|
+| Brillo fijo (`uColor`) | luz **dispersada**: ambiente + luces reales cercanas | una gota no emite luz: solo se ve si la ilumina algo |
+| Igual desde cualquier ángulo | lóbulo **hacia delante** (`pow(forward, 6)`) | el agua dispersa hacia delante: a contraluz de una farola, la gota destella |
+| Todas iguales | un solo `size` aleatorio controla velocidad (∝ √tamaño), largo y ancho | las gotas grandes caen más rápido; la mayoría son pequeñas |
+| Rectángulo | perfil gaussiano, cabeza redondeada, cola que se afina y se apaga | estela de desenfoque de movimiento |
+| 90 × 50 × 90 m | 70 × 40 × 70 m con las mismas 24 000 gotas | más densidad donde se ve; lejos, la niebla y el ancho subpíxel las borraban |
+
+Las luces (las 8 farolas que siguen a la cámara y los 4 letreros grandes) llegan al shader como
+uniforms (`uLightPosition[12]`, `uLightColor[12]`); cada gota descarta pronto las que están fuera de
+su alcance. Mismas draw calls y triángulos que antes.
+
+Coste medido después de la revisión: con la lluvia nueva y sin atmósfera, 38.3 ms (la versión
+anterior: 39.5 ms). Quitar la lluvia (`?rain=0`) ahorra ~5 ms en SwiftShader, cuyo coste está casi
+todo en rellenar los píxeles de las estrías, no en el bucle de luces.
