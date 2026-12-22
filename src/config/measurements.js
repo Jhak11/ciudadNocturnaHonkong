@@ -47,6 +47,9 @@ const measurements = {
         dish: { radius: 0.7 }
     },
 
+    // Dron de carga con reflector (Fase 10, revisión): envergadura entre motores en diagonal
+    drone: { span: 3, bodyRadius: 0.55, rotor: 0.75 },
+
     // Referencias de escala
     human: 1.75,
     car: { width: 1.8, height: 1.5, length: 4.5 },

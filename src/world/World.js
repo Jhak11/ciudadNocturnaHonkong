@@ -34,8 +34,11 @@ export default class World {
         this.city = new City()
         // Las farolas las crea la ciudad y las luces reales las gestiona el entorno
         this.environment.lighting.setLamps(this.city.streetscape.lamps)
+        // Los drones de los reflectores siguen a las entidades (también si se mueven desde la GUI)
+        this.environment.searchlights.setTargets(this.city.params.entities)
         this.city.addEventListener('build', ({ lamps }) => {
             this.environment.lighting.setLamps(lamps)
+            this.environment.searchlights.setTargets(this.city.params.entities)
             this.#setRainLights()
             this.#captureReflections()
         })
@@ -109,7 +112,8 @@ export default class World {
         this.lastCapture = this.engine.time.elapsed
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
-        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.rain.group, ...this.proxies.map((p) => p.group)])
+        // Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo
+        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.rain.group, this.environment.searchlights.group, ...this.proxies.map((p) => p.group)])
         this.city.setEnvironment(envMap, params.intensity)
     }
 

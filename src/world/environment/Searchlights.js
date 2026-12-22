@@ -1,80 +1,89 @@
 import * as THREE from 'three'
-import BeamMaterial from '../../materials/BeamMaterial.js'
+import Drone from './drones/Drone.js'
+import DroneModel from './drones/DroneModel.js'
 
 /**
- * Searchlights — reflectores antiaéreos barriendo el cielo (Fase 10).
+ * Searchlights — reflectores sobre la pelea, llevados por drones (Fase 10, revisión).
  *
- * Cada haz es un cono abierto (ConeGeometry openEnded) con el vértice en la fuente. Su geometría se
- * construye ya orientada a lo largo de +Y y con el vértice en el origen: después basta con girar el
- * mesh (yaw, pitch) para apuntarlo. El barrido es una oscilación lenta del yaw y el pitch.
+ * Antes eran 3 haces fijos en el suelo, al fondo, barriendo el cielo. Narrativamente la luz debe
+ * venir de arriba y buscar al Jaeger y al Kaiju (en la película, helicópteros): ahora son drones
+ * que orbitan la zona de las entidades y apuntan a ellas (ver Drone: órbita, actitud y amortiguado).
  *
- * Datos en `look.searchlights`: posición, dirección media (grados), amplitud y periodo del barrido,
- * color, largo, apertura e intensidad. Como son conos 3D, se ven bien desde cualquier vista.
+ * Datos en `look.searchlights`: órbita (rangos de radio, altitud y periodo repartidos entre los
+ * drones), deriva del punto de mira, suavizado, haz (BeamMaterial) y foco (SpotLight). Cada dron
+ * dice a quién mira: 'jaeger', 'kaiju' o 'swap' (alterna). Las entidades llegan con setTargets,
+ * también cuando se mueven desde la GUI.
  */
 export default class Searchlights {
     constructor() {
         this.group = new THREE.Group()
-        this.group.name = 'Reflectores'
-        this.beams = []
+        this.group.name = 'Reflectores (drones)'
+        this.drones = []
+        this.targets = {}
+        this.center = new THREE.Vector3()
     }
 
-    setLook(list) {
+    setLook(params) {
         this.#clear()
-        this.group.visible = Boolean(list?.length)
-        for (const def of list ?? []) this.#add(def)
-    }
-
-    #add(def) {
-        const radius = Math.tan(THREE.MathUtils.degToRad(def.spread)) * def.length
-        const geometry = new THREE.ConeGeometry(radius, def.length, 32, 1, true)
-        geometry.rotateX(Math.PI) // ConeGeometry tiene el vértice arriba: se invierte
-        geometry.translate(0, def.length / 2, 0) // vértice (la fuente) en el origen, el haz hacia +Y
-
-        const material = new BeamMaterial({ color: def.color, intensity: def.intensity, length: def.length })
-        const mesh = new THREE.Mesh(geometry, material)
-        mesh.name = 'Haz de reflector'
-        mesh.position.set(...def.position)
-        mesh.rotation.order = 'YXZ' // primero el rumbo (yaw), luego la inclinación desde la vertical
-        mesh.frustumCulled = false // un cono de 600 m casi siempre cruza la vista
-        mesh.renderOrder = 5
-        this.group.add(mesh)
-        this.beams.push({ mesh, def })
-    }
-
-    update(elapsed) {
+        this.params = params
+        this.group.visible = Boolean(params?.drones?.length)
         if (!this.group.visible) return
-        for (const { mesh, def } of this.beams) {
-            const phase = (elapsed / def.period) * Math.PI * 2 + def.phase
-            const yaw = def.yaw + def.sweep[0] * Math.sin(phase)
-            const tilt = def.tilt + def.sweep[1] * Math.sin(phase * 0.7 + 1.3) // desde la vertical
-            mesh.rotation.set(THREE.MathUtils.degToRad(tilt), THREE.MathUtils.degToRad(yaw), 0)
-            mesh.updateMatrixWorld()
-            const u = mesh.material.uniforms
-            u.uSource.value.copy(mesh.position)
-            u.uDirection.value.set(0, 1, 0).applyQuaternion(mesh.quaternion)
+        params.drones.forEach((def, i) => {
+            const drone = new Drone(def, params, i, params.drones.length)
+            this.group.add(drone.group)
+            this.drones.push(drone)
+        })
+    }
+
+    /** @param {object} entities  cityPlan.entities: { nombre: { position: [x, y, z], height } } */
+    setTargets(entities) {
+        this.targets = {}
+        this.center.set(0, 0, 0)
+        const list = Object.entries(entities)
+        for (const [name, e] of list) {
+            const position = new THREE.Vector3(...e.position)
+            this.targets[name] = { position, height: e.height }
+            this.center.addScaledVector(position, 1 / list.length)
         }
+        this.center.y = 0
+    }
+
+    /** Las luces reales (para que la lluvia o el reflejo las tengan en cuenta si hace falta). */
+    get lights() {
+        return this.drones.map((d) => d.spot)
+    }
+
+    update(delta, elapsed) {
+        if (!this.group.visible || !Object.keys(this.targets).length) return
+        const dt = Math.min(delta, 0.1) // tras una pausa (pestaña oculta) no da un salto
+        for (const drone of this.drones) drone.update(dt, elapsed, this.center, this.targets)
     }
 
     #clear() {
-        for (const { mesh } of this.beams) {
-            mesh.geometry.dispose()
-            mesh.material.dispose()
-            mesh.removeFromParent()
-        }
-        this.beams = []
+        this.drones.forEach((d) => d.dispose())
+        this.drones = []
     }
 
     setDebug(folder) {
         if (!folder) return
-        const params = { intensity: this.beams[0]?.def.intensity ?? 0.15 }
-        folder
-            .add(params, 'intensity', 0, 2, 0.01)
-            .name('Reflectores · intensidad')
-            .onChange((v) => this.beams.forEach(({ mesh }) => (mesh.material.uniforms.uIntensity.value = v)))
+        // La GUI se crea antes de aplicar el look: los controles leen y escriben el look vigente
+        const self = this
+        const values = {
+            get beam() { return self.params?.beam.intensity ?? 0 },
+            set beam(v) { if (self.params) self.params.beam.intensity = v; self.drones.forEach((d) => d.setIntensity(v, self.params.spot.intensity)) },
+            get spot() { return self.params?.spot.intensity ?? 0 },
+            set spot(v) { if (self.params) self.params.spot.intensity = v; self.drones.forEach((d) => d.setIntensity(self.params.beam.intensity, v)) },
+            get smoothing() { return self.params?.smoothing ?? 1 },
+            set smoothing(v) { if (self.params) self.params.smoothing = v }
+        }
+        folder.add(values, 'beam', 0, 2, 0.01).name('Drones · haz')
+        folder.add(values, 'spot', 0, 200000, 1000).name('Drones · foco (cd)')
+        folder.add(values, 'smoothing', 0.1, 5, 0.05).name('Drones · suavizado (s)')
     }
 
     dispose() {
         this.#clear()
+        DroneModel.dispose()
         this.group.removeFromParent()
     }
 }

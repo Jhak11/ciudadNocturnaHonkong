@@ -138,16 +138,21 @@ const config = {
                 shadow: '#1a1b22',
                 opacity: 0.85
             },
-            // Fase 10: reflectores en la avenida, por detrás del robot, barriendo el cielo.
-            // yaw: rumbo alrededor de Y (grados); tilt: inclinación desde la vertical (negativa = hacia -Z)
-            searchlights: [
-                { position: [12, 2, -260], yaw: 20, tilt: -38, sweep: [18, 8], period: 40, phase: 0,
-                  spread: 1.6, length: 700, color: '#cfe8ff', intensity: 0.12 },
-                { position: [-14, 2, -420], yaw: -35, tilt: -30, sweep: [22, 6], period: 55, phase: 2.1,
-                  spread: 1.4, length: 800, color: '#d8ecff', intensity: 0.1 },
-                { position: [30, 2, -620], yaw: 60, tilt: -25, sweep: [15, 7], period: 47, phase: 4.0,
-                  spread: 1.5, length: 800, color: '#d2e6ff', intensity: 0.1 }
-            ],
+            // Fase 10 (revisión): reflectores llevados por drones que orbitan la pelea y apuntan
+            // al Jaeger y al Kaiju. Cada dron toma su radio, altitud y periodo dentro de los rangos
+            searchlights: {
+                orbit: { radius: [90, 140], altitude: [105, 140], period: [150, 210] }, // m, m, s por vuelta
+                wander: { amplitude: 5, period: 23 }, // deriva lenta del punto de mira (m, s)
+                smoothing: 1.2, // s: constante de tiempo del amortiguado (más = más estable)
+                swapPeriod: 40, // s: el dron 'swap' alterna de entidad
+                beam: { spread: 2.6, length: 420, color: '#d8ecff', intensity: 0.35 },
+                spot: { intensity: 40000, angle: 4.5, penumbra: 0.6, distance: 320, color: '#e6f0ff' }, // cd, grados, m
+                drones: [
+                    { target: 'jaeger', phase: 0 },
+                    { target: 'kaiju', phase: 2.1 },
+                    { target: 'swap', phase: 4.2 }
+                ]
+            },
             rain: {
                 count: 24000,
                 volume: [70, 40, 70],

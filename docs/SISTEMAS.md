@@ -36,6 +36,7 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Partículas en GPU | 9 | `environment/Rain.js`, `shaders/rain/` | nieve, chispas, ceniza, polvo |
 | Cielo con nubes procedurales | 10 | `environment/Sky.js`, `shaders/sky/` | otros climas (despejado, amanecer) solo con datos |
 | Volumen de luz falso | 10 | `materials/BeamMaterial.js`, `environment/Searchlights.js` | luces del Jaeger, faros en la lluvia, rayos de linterna |
+| Drones con reflector (órbita + amortiguado) | 10 | `environment/drones/`, `environment/Searchlights.js` | helicópteros, cámaras que siguen a un objetivo, cualquier cosa que deba moverse suave |
 | Colocación por reglas + rejilla de ocupación | 11 | `world/streetscape/placement/`, `config/streetscape.js` | coches, escombros, gente: todo lo que se reparte por la calle |
 | IDs de edificio + overrides | 11 | `layout/BuildingIds.js`, `cityPlan.buildingOverrides` | personalizar un edificio concreto sin tocar la semilla |
 | Estado animado en el shader (semáforos) | 11 | `materials/SignalMaterial.js`, `shaders/signals/` | luces intermitentes, letreros que parpadean, alarmas |
@@ -322,6 +323,15 @@ charcos (`rippleSlope` en `shaders/asphalt/fragment_pars.glsl`) son un patrón r
   (cobertura, escala, viento, colores).
 - **Haces** (`BeamMaterial`): un cono abierto con brillo `pow(|N·V|, k)` (fresnel invertido),
   desvanecimiento a lo largo, dispersión hacia delante, mezcla aditiva y doble cara.
+
+- **Drones** (revisión): los haces ya no salen del suelo. Tres drones (`drones/DroneModel.js`,
+  procedural, de ~3 m) orbitan el centro de las entidades y apuntan al Jaeger, al Kaiju o alternan
+  (`swap`). Estabilidad: la dirección del haz y la actitud del dron se acercan a su objetivo con un
+  **amortiguado exponencial** `lerp(actual, objetivo, 1 − e^(−Δt/τ))`, independiente de los FPS; el
+  punto de mira deriva con dos senos lentos. Cada haz lleva un `SpotLight` sin sombras con el mismo
+  eje: la mancha de luz se mueve sobre lo que ilumina. Intensidades ajustables en la GUI
+  (Entorno → Cielo y reflectores). Nota: en Chrome headless con SwiftShader los haces y los focos
+  no se ven; hay que comprobarlos en un navegador con GPU.
 
 **Reutilizar.** Un look "amanecer" o "despejado" es otro objeto `clouds` en el config. El
 `BeamMaterial` sirve para los faros del Jaeger, los haces de los helicópteros o la luz de un vehículo

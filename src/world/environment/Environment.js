@@ -74,7 +74,7 @@ export default class Environment {
         this.sky.update(this.camera.instance, elapsed)
         this.lighting.update(this.camera.instance)
         this.rain.update(this.camera.instance, elapsed, this.engine.sizes.height)
-        this.searchlights.update(elapsed)
+        this.searchlights.update(delta, elapsed)
     }
 
     dispose() {
