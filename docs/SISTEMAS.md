@@ -330,7 +330,11 @@ charcos (`rippleSlope` en `shaders/asphalt/fragment_pars.glsl`) son un patrón r
   **amortiguado exponencial** `lerp(actual, objetivo, 1 − e^(−Δt/τ))`, independiente de los FPS; el
   punto de mira deriva con dos senos lentos. Cada haz lleva un `SpotLight` sin sombras con el mismo
   eje: la mancha de luz se mueve sobre lo que ilumina. Intensidades ajustables en la GUI
-  (Entorno → Cielo y reflectores). Nota: en Chrome headless con SwiftShader los haces y los focos
+  (Entorno → Cielo y reflectores). **Oclusión**: un raycast desde la lente (contra las entidades y
+  el plano del suelo) da el primer impacto y el cono, de largo 1, se escala *uniformemente* hasta ahí
+  (conserva la apertura; el shader mide el degradado en metros desde la fuente). Los focos proyectan
+  sombra, pero su cámara de sombra solo ve la capa `Layers.entityShadow` (`src/world/Layers.js`):
+  cada shadow map dibuja solo al Jaeger y al Kaiju. Nota: en Chrome headless con SwiftShader los haces y los focos
   no se ven; hay que comprobarlos en un navegador con GPU.
 
 **Reutilizar.** Un look "amanecer" o "despejado" es otro objeto `clouds` en el config. El

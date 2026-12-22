@@ -30,6 +30,7 @@ export default class Searchlights {
         if (!this.group.visible) return
         params.drones.forEach((def, i) => {
             const drone = new Drone(def, params, i, params.drones.length)
+            drone.occluders = this.occluders ?? []
             this.group.add(drone.group)
             this.drones.push(drone)
         })
@@ -46,6 +47,12 @@ export default class Searchlights {
             this.center.addScaledVector(position, 1 / list.length)
         }
         this.center.y = 0
+    }
+
+    /** Objetos que cortan los haces (los proxies, luego los .glb). Se leen vivos: si se mueven, sigue valiendo. */
+    setOccluders(objects) {
+        this.occluders = objects
+        for (const drone of this.drones) drone.occluders = objects
     }
 
     /** Las luces reales (para que la lluvia o el reflejo las tengan en cuenta si hace falta). */

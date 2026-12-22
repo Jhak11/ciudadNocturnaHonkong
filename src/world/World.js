@@ -58,6 +58,8 @@ export default class World {
             this.scene.add(proxy.group)
             return proxy
         })
+        // Los cuerpos cortan los haces de los drones (y proyectan sombra con sus focos)
+        this.environment.searchlights.setOccluders(this.proxies.map((p) => p.group))
 
         this.scaleReferences = new ScaleReferences(this.scene, this.city.layout.bounds)
         this.scaleReferences.setDebug(this.debug.folder('Escala')?.close())

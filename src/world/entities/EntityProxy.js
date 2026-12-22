@@ -1,4 +1,5 @@
 import * as THREE from 'three'
+import Layers from '../Layers.js'
 
 /**
  * EntityProxy — volumen provisional ("placeholder") de un modelo que aún no existe.
@@ -43,6 +44,7 @@ export default class EntityProxy {
         this.geometries.push(geometry)
         const mesh = new THREE.Mesh(geometry, this.material)
         mesh.position.set(x, y, z)
+        mesh.layers.enable(Layers.entityShadow) // proyecta sombra con los focos de los drones
         return mesh
     }
 

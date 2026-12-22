@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import DroneModel from './DroneModel.js'
 import BeamMaterial from '../../../materials/BeamMaterial.js'
+import Layers from '../../Layers.js'
 
 const UP = new THREE.Vector3(0, 1, 0)
 const TAU = Math.PI * 2
@@ -20,8 +21,15 @@ const DEG = Math.PI / 180
  * cambio de objetivo se convierte en un paneo de unos 3τ segundos. La actitud del dron se suaviza
  * igual con slerp.
  *
- * Luz: el cono (BeamMaterial, Fase 10) es la luz dispersada en la lluvia; un SpotLight sin sombras
- * con el mismo eje ilumina de verdad lo que toca (la mancha que se mueve sobre el Jaeger y la calle).
+ * Luz: el cono (BeamMaterial, Fase 10) es la luz dispersada en la lluvia; un SpotLight con el mismo
+ * eje ilumina de verdad lo que toca (la mancha que se mueve sobre el Jaeger y la calle).
+ *
+ * OCLUSIÓN (que la luz no atraviese los cuerpos):
+ *   - haz:  un raycast desde la lente contra las entidades (y el plano del suelo) da la distancia al
+ *           primer impacto; el cono, de largo 1, se escala UNIFORMEMENTE a esa distancia (la escala
+ *           uniforme conserva la apertura). El shader mide el degradado en metros desde la fuente.
+ *   - foco: proyecta sombra, pero su cámara de sombra solo ve la capa Layers.entityShadow: el shadow
+ *           map dibuja solo al Jaeger y al Kaiju (barato) y la calle de detrás queda en sombra.
  */
 export default class Drone {
     /**
@@ -50,9 +58,9 @@ export default class Drone {
         this.group.add(this.body)
 
         // Haz: cono abierto con el vértice (la lente) en el origen y el eje en +Y
+        // De largo 1: se escala cada frame a la distancia del primer impacto
         const b = params.beam
-        const radius = Math.tan(b.spread * DEG) * b.length
-        const geometry = new THREE.ConeGeometry(radius, b.length, 32, 1, true).rotateX(Math.PI).translate(0, b.length / 2, 0)
+        const geometry = new THREE.ConeGeometry(Math.tan(b.spread * DEG), 1, 32, 1, true).rotateX(Math.PI).translate(0, 0.5, 0)
         this.beam = new THREE.Mesh(geometry, new BeamMaterial({ color: b.color, intensity: b.intensity, length: b.length }))
         this.beam.name = 'Haz del dron'
         this.beam.frustumCulled = false
@@ -63,7 +71,18 @@ export default class Drone {
         const s = params.spot
         this.spot = new THREE.SpotLight(s.color, s.intensity, s.distance, s.angle * DEG, s.penumbra, 2)
         this.spot.name = 'Foco del dron'
+        this.spot.castShadow = true
+        this.spot.shadow.mapSize.set(1024, 1024) // el cono es estrecho: 1024 texels cubren ~20 m
+        this.spot.shadow.camera.near = 20
+        this.spot.shadow.camera.far = s.distance
+        this.spot.shadow.camera.layers.set(Layers.entityShadow) // solo las entidades proyectan
+        this.spot.shadow.bias = -0.0004 // como la luz clave (Lighting.js)
+        this.spot.shadow.normalBias = 0.4
         this.group.add(this.spot, this.spot.target)
+
+        this.occluders = [] // lo que corta el haz (Searchlights.setOccluders)
+        this.raycaster = new THREE.Raycaster()
+        this.raycaster.layers.set(Layers.entityShadow)
 
         this.direction = null // eje actual del haz (se inicializa en el primer update)
         this.attitude = new THREE.Quaternion()
@@ -127,9 +146,11 @@ export default class Drone {
         if (!this.direction) this.direction = this.#desired.clone()
         else this.direction.lerp(this.#desired, smooth).normalize()
 
-        // 5 · Haz y foco con ese eje
+        // 5 · Haz y foco con ese eje. Largo: hasta el primer impacto (+2 m, el cono se mete un poco)
+        const length = Math.min(this.#hitDistance() + 2, this.params.beam.length)
         this.beam.position.copy(this.#lens)
         this.beam.quaternion.setFromUnitVectors(UP, this.direction)
+        this.beam.scale.setScalar(length)
         const u = this.beam.material.uniforms
         u.uSource.value.copy(this.#lens)
         u.uDirection.value.copy(this.direction)
@@ -139,6 +160,20 @@ export default class Drone {
         // 6 · Hélices y luz blanca intermitente (un destello corto por segundo)
         for (const rotor of this.rotors) rotor.rotation.y += delta * 40
         this.strobe.visible = (elapsed + phase) % 1 < 0.08
+    }
+
+    /** Distancia de la lente al primer obstáculo en la dirección del haz: entidades visibles o suelo. */
+    #hitDistance() {
+        let nearest = this.direction.y < -1e-3 ? this.#lens.y / -this.direction.y : Infinity // plano y = 0
+        this.raycaster.set(this.#lens, this.direction)
+        this.raycaster.far = Math.min(nearest, this.params.beam.length)
+        const visible = (o) => {
+            for (let p = o; p; p = p.parent) if (!p.visible) return false
+            return true
+        }
+        const hit = this.raycaster.intersectObjects(this.occluders, true).find((h) => visible(h.object))
+        if (hit) nearest = Math.min(nearest, hit.distance)
+        return nearest
     }
 
     setIntensity(beam, spot) {
