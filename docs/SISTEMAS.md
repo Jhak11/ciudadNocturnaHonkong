@@ -41,6 +41,11 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Colocación por reglas + rejilla de ocupación | 11 | `world/streetscape/placement/`, `config/streetscape.js` | coches, escombros, gente: todo lo que se reparte por la calle |
 | IDs de edificio + overrides | 11 | `layout/BuildingIds.js`, `cityPlan.buildingOverrides` | personalizar un edificio concreto sin tocar la semilla |
 | Estado animado en el shader (semáforos) | 11 | `materials/SignalMaterial.js`, `shaders/signals/` | luces intermitentes, letreros que parpadean, alarmas |
+| Caminar con colisiones | — | `world/WalkMap.js`, `core/WalkNavigation.js` | cualquier personaje que deba moverse por la ciudad |
+| Clima, relámpagos y apagón | — | `world/Atmosphere.js`, `config/interaction.js` | un clima nuevo es una línea de datos |
+| Estado e interfaz | — | `state/`, `interaction/`, `ui/` | cualquier control nuevo: escribe en `SceneState` |
+| Comparador de fases | — | `postprocessing/GreyboxCurtain.js` | enseñar dos tratamientos de la misma escena sin recompilar |
+| Sonido sintetizado | — | `audio/Soundscape.js` | efectos con posición, sin archivos |
 | Validación | 2–11 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
 
 ---

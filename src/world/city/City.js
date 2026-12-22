@@ -169,6 +169,19 @@ export default class City extends THREE.EventDispatcher {
         this.debugColorMode?.updateDisplay()
     }
 
+    /**
+     * Corriente eléctrica (Atmosphere). Ventanas: onda de radio `radius` en el shader. El resto de luces
+     * de la red comparte unos pocos materiales emisivos: se atenúa su color.
+     */
+    setPower(radius, power) {
+        this.windowMaterial.uniforms.uBlackout.value.z = radius
+        const props = this.propLibrary.materials
+        for (const material of [this.materials.lampHead, props.glow, props.shopfront, props.lightPool, props.keepLeftSign, this.materials.edgeLight]) {
+            material.userData.fullColor ??= material.color.clone()
+            material.color.copy(material.userData.fullColor).multiplyScalar(power)
+        }
+    }
+
     /** Materiales que reflejan el environment map (Fase 6). */
     get reflectiveMaterials() {
         const m = this.materials

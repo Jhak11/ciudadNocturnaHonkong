@@ -40,6 +40,14 @@ export default class Sea {
         else this.flat.material.color.set(look.surfaces?.sea ?? config.greybox.sea)
     }
 
+    setWeather({ swell, chop, foam, rain }) {
+        const u = this.ocean.uniforms
+        u.uSwell.value = swell
+        u.uChop.value = chop
+        u.uFoam.value = foam
+        u.uRain.value = rain
+    }
+
     update(camera, elapsed, sizes) {
         if (this.params) this.ocean.update(camera, elapsed, sizes)
     }

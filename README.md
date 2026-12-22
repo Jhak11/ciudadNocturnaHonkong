@@ -3,7 +3,7 @@
 Proyecto del curso de Computación Gráfica. Ver [PROYECTO.md](PROYECTO.md) para el alcance y el plan.
 
 ## Requisitos
-- Node.js 18 o superior
+- Node.js 20.19 o superior, o 22.12 o superior (lo exige Vite)
 
 ## Uso
 ```bash
@@ -26,7 +26,7 @@ Parámetros de URL:
 - `?rain=0`, `?searchlights=0`, `?clouds=0`, `?bloom=0` — apagan un efecto (para comparar aspecto o coste)
 - `?sections=1` — contorno y etiquetas de las secciones (S0–S6), franjas (AI…AD) y cruces (X…) de la escena principal
 - `?ids=1` — ID de cada edificio sobre su azotea (H01…, AI-xx, AD-xx); ambos también en **Ciudad** en la GUI
-- `?nav=vuelo` — empieza en vuelo libre (también con la tecla **F** o **Cámara → Navegación**)
+- `?nav=vuelo|caminar` — empieza en vuelo libre o a pie
 - `?bench` — mide 200 frames al cargar (también con el botón **Render → Medir 200 frames** de la GUI)
 
 Herramientas (Node):
@@ -37,10 +37,23 @@ Herramientas (Node):
 - `python tools/compare-regions.py captura.png [--stat mean]` — luminancia por regiones frente a la referencia a color (requiere Pillow; `mean` incluye las ventanas)
 
 ## Controles
+La barra inferior y el panel **Ambiente** lo hacen todo con el ratón; `?` abre la ayuda.
+
+| Tecla | Acción |
+|---|---|
+| 1–9 | Viajar a una vista |
+| P | A pie: ratón, WASD, Shift correr, Espacio saltar, C agacharse, L linterna |
+| F | Vuelo libre: ratón, WASD, E/Espacio subir, Q/C bajar, Shift ×4, rueda velocidad |
+| N | Seguir al siguiente dron |
+| G | Comparar greybox y noche con una cortina deslizante |
+| R · B · K · M | Relámpago · apagón · combate · sonido |
+| H · ? · Esc | Ocultar interfaz · ayuda · soltar el ratón o salir |
+
 Órbita (por defecto):
 - Clic izquierdo + arrastrar: rotar
 - Rueda: zoom (se frena al acercarse al objetivo: el dolly avanza una fracción de la distancia)
 - Clic derecho + arrastrar: desplazar
+- Doble clic: enfocar · Clic en un dron: seguirlo
 
 Vuelo libre (tecla **F**; clic para capturar el ratón, Esc para soltarlo):
 - Ratón: mirar · W/A/S/D o flechas: moverse · E/Espacio: subir · Q/C: bajar

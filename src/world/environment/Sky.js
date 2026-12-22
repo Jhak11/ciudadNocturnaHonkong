@@ -26,7 +26,11 @@ export default class Sky {
             uCloudWind: { value: new THREE.Vector2() },
             uCloudLit: { value: new THREE.Color() },
             uCloudShadow: { value: new THREE.Color() },
-            uCloudOpacity: { value: 0 }
+            uCloudOpacity: { value: 0 },
+            uHaze: { value: 0 },
+            uHazeColor: { value: new THREE.Color() },
+            uFlash: { value: 0 },
+            uFlashDirection: { value: new THREE.Vector3(0, 0, 1) }
         }
         this.material = new THREE.ShaderMaterial({
             vertexShader,

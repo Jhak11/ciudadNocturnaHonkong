@@ -39,6 +39,7 @@ export default class WindowMaterial extends THREE.MeshStandardMaterial {
             uTime: { value: 0 },
             // ?windowDebug=1…4 abre directamente una vista de depuración
             uWindowDebug: { value: Number(new URLSearchParams(window.location.search).get('windowDebug') ?? 0) },
+            uBlackout: { value: new THREE.Vector3(-15, 20, 0) },
             uWarm: { value: new THREE.Color('#ffb25c') },
             uCool: { value: new THREE.Color('#c9dcff') }
         }
@@ -73,7 +74,7 @@ export default class WindowMaterial extends THREE.MeshStandardMaterial {
      * con el mismo código. Como onBeforeCompile cambia el código, hay que distinguirlo.
      */
     customProgramCacheKey() {
-        return 'window-material-v1'
+        return 'window-material-v2'
     }
 
     /** Activa o desactiva las ventanas sin recompilar (uniform, no #define). */

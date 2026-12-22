@@ -33,6 +33,7 @@ export default class Lighting {
         this.group.add(this.streetLights)
 
         this.lamps = []
+        this.power = 1 // corriente de las farolas: 0 en un apagón (intensidad, no `visible`: no recompila)
         this.focus = new THREE.Vector3(Infinity, 0, 0)
         scene.add(this.group)
     }
@@ -107,6 +108,7 @@ export default class Lighting {
     update(camera) {
         const params = this.look?.streetLights
         if (!params || this.streetLights.children.length === 0) return
+        for (const light of this.streetLights.children) light.intensity = params.intensity * this.power
         camera.getWorldDirection(this.#forward)
         this.#candidate.copy(camera.position).addScaledVector(this.#forward, params.focusDistance)
         this.#candidate.y = 0

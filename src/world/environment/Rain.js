@@ -37,7 +37,7 @@ export default class Rain {
         this.uniforms = THREE.UniformsUtils.merge([
             THREE.UniformsLib.fog,
             {
-                uTime: { value: 0 },
+                uTravel: { value: new THREE.Vector3() },
                 uVolume: { value: new THREE.Vector3() },
                 uCenter: { value: new THREE.Vector3() },
                 uSpeed: { value: 9 },
@@ -82,6 +82,18 @@ export default class Rain {
         u.uOpacity.value = params.opacity
     }
 
+    /** Cambia la lluvia en marcha, sin reconstruir nada: menos gotas = menos instancias dibujadas. */
+    setWeather({ amount, length, opacity, speed, wind }) {
+        if (!this.params) return
+        this.group.visible = amount > 0.01
+        this.geometry.instanceCount = Math.round(this.params.count * amount)
+        const u = this.uniforms
+        u.uLength.value = length
+        u.uOpacity.value = opacity
+        u.uSpeed.value = speed
+        u.uWind.value.set(...wind)
+    }
+
     #build(count) {
         this.mesh?.removeFromParent()
         this.geometry?.dispose()
@@ -115,7 +127,14 @@ export default class Rain {
 
     update(camera, elapsed, viewportHeight) {
         if (!this.group.visible) return
-        this.uniforms.uTime.value = elapsed
+        // Las gotas avanzan con la velocidad de ahora; mod() en el shader las mantiene en el volumen
+        const delta = Math.min(elapsed - (this.elapsed ?? elapsed), 0.1)
+        this.elapsed = elapsed
+        const wind = this.uniforms.uWind.value
+        const travel = this.uniforms.uTravel.value
+        travel.x += wind.x * delta
+        travel.y -= this.uniforms.uSpeed.value * delta
+        travel.z += wind.y * delta
         this.uniforms.uCenter.value.copy(camera.position)
         this.uniforms.uPixelAngle.value = (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)) / viewportHeight
         this.#updateLights()

@@ -76,6 +76,7 @@ export default class Renderer {
     render() {
         if (this.postProcessing.enabled) this.postProcessing.render()
         else this.instance.render(this.scene, this.camera.instance)
+        this.curtain?.render() // comparador greybox ↔ noche (lo asigna World)
     }
 
     /**

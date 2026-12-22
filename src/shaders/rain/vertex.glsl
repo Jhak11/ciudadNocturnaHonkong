@@ -1,15 +1,16 @@
 // ── Lluvia · vertex shader ─────────────────────────────────────────
 // Cada instancia es una gota: un quad de 1×1 que aquí se convierte en una estría fina.
-// Toda la animación ocurre en la GPU: la CPU solo actualiza uTime, la cámara y las luces.
+// Toda la animación ocurre en la GPU: la CPU solo actualiza uTravel, la cámara y las luces.
 
 #include <common>
 #include <fog_pars_vertex>
 
 #define RAIN_LIGHTS 12
 
-uniform float uTime;
 uniform vec3 uVolume;        // tamaño del volumen de lluvia (m): ancho, alto, fondo
 uniform vec3 uCenter;        // centro del volumen = cámara
+uniform vec3 uTravel;        // recorrido acumulado de una gota media (m). No es velocidad × tiempo:
+                             // al cambiar el viento, eso haría saltar todas las gotas
 uniform float uSpeed;        // velocidad de caída de una gota media (m/s)
 uniform vec2 uWind;          // velocidad horizontal del viento (m/s)
 uniform float uLength;       // largo medio de la estría (m)
@@ -32,7 +33,7 @@ void main() {
     float size = 0.55 + 0.9 * aSeed * aSeed;          // la mayoría pequeñas, pocas grandes
     float speed = uSpeed * sqrt(size);
     vec3 velocity = vec3(uWind.x, -speed, uWind.y);
-    vec3 p = aOffset * uVolume + velocity * uTime;
+    vec3 p = aOffset * uVolume + uTravel * vec3(1.0, sqrt(size), 1.0);
 
     // 2. Volumen que sigue a la cámara SIN arrastrar las gotas: mod() envuelve la posición de mundo
     //    en una caja centrada en la cámara. Cada gota queda quieta en el mundo (cae, no "nada" con

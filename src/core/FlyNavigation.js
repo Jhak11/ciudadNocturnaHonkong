@@ -47,7 +47,7 @@ export default class FlyNavigation extends THREE.EventDispatcher {
         this.#move = new THREE.Vector3()
 
         this.onKeyDown = (event) => {
-            if (!this.enabled || FlyNavigation.#isTyping(event)) return
+            if (!this.enabled || FlyNavigation.isTyping(event)) return
             this.pressed.add(event.code)
             if (event.code === 'Space') event.preventDefault() // que no haga scroll ni pulse botones
         }
@@ -72,7 +72,7 @@ export default class FlyNavigation extends THREE.EventDispatcher {
     #move
 
     /** No mover la cámara mientras se escribe en un campo de la GUI. */
-    static #isTyping(event) {
+    static isTyping(event) {
         const tag = event.target?.tagName
         return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT'
     }

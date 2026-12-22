@@ -4,6 +4,10 @@ import City from './city/City.js'
 import EntityProxy from './entities/EntityProxy.js'
 import ScaleReferences from './helpers/ScaleReferences.js'
 import Reflections from './environment/Reflections.js'
+import Atmosphere from './Atmosphere.js'
+import WalkMap from './WalkMap.js'
+import Combat from './entities/Combat.js'
+import GreyboxCurtain from '../postprocessing/GreyboxCurtain.js'
 import config from '../config/config.js'
 
 /**
@@ -44,6 +48,8 @@ export default class World {
             this.environment.searchlights.setTargets(this.city.params.entities)
             this.environment.searchlights.setBuildings(this.city.layout.buildings)
             this.#setRainLights()
+            this.#setWalkMap()
+            this.atmosphere.apply()
             this.#captureReflections()
         })
 
@@ -77,11 +83,41 @@ export default class World {
         for (const effect of ['rain', 'searchlights', 'clouds', 'bloom', 'sea'])
             if (url.get(effect) === '0') Object.values(this.looks).forEach((look) => typeof look === 'object' && (look[effect] = null))
         this.reflections = new Reflections(this.engine.renderer.instance, this.scene)
+        this.atmosphere = new Atmosphere(this)
+        // Al asentarse el clima o el apagón, el suelo mojado debe reflejar la escena nueva
+        this.atmosphere.addEventListener('settled', () => this.#captureReflections(this.reflections.position.toArray()))
+        this.combat = new Combat(this)
+        this.effects = { reflections: true, bloom: true }
+        const { renderer, camera, sizes } = this.engine
+        this.curtain = renderer.curtain = new GreyboxCurtain(renderer.instance, this, camera.instance, sizes)
         this.#setDebug()
         this.#setRainLights()
         this.applyLook(this.lookName)
+        this.#setWalkMap()
 
         this.isBuilt = true
+    }
+
+    /**
+     * Quita o pone una técnica para ver qué aporta. Nada de esto recompila: son uniforms, intensidades
+     * y pasadas que se saltan.
+     */
+    setEffect(name, on) {
+        if (name === 'rain' || name === 'fog') return this.atmosphere.setEffect(name, on)
+        this.effects[name] = on
+        if (name === 'bloom') this.engine.renderer.postProcessing.bloomPass.enabled = on
+        if (name === 'reflections') {
+            this.environment.sea.ocean.setReflecting(on)
+            const intensity = on ? (this.looks[this.lookName].reflections?.intensity ?? 1) : 0
+            for (const material of this.city.reflectiveMaterials) material.envMapIntensity = intensity
+        }
+    }
+
+    /** Por dónde se puede caminar: sale de los mismos datos que la ciudad. */
+    #setWalkMap() {
+        const map = new WalkMap(this.city.layout, this.city.streetscape.result.placements)
+        map.moving = () => this.combat.feet()
+        this.engine.camera.setWalkMap(map)
     }
 
     /** El mar necesita la forma de la costa y saber qué no merece reflejarse. */
@@ -104,6 +140,7 @@ export default class World {
         this.city.setLook(look)
         this.scaleReferences.group.visible = look.scaleReferences
         this.#setRainLights() // el look puede recrear las luces de las farolas
+        this.atmosphere.apply() // el clima elegido se mantiene al cambiar de look
         // Niebla y sombras entran en el código del shader: marcar los materiales para recompilar
         this.scene.traverse((object) => {
             if (object.material) [].concat(object.material).forEach((m) => (m.needsUpdate = true))
@@ -126,7 +163,7 @@ export default class World {
         this.environment.lighting.update(this.engine.camera.instance)
         // Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo
         const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.group, this.environment.rain.group, this.environment.searchlights.group, ...this.proxies.map((p) => p.group)])
-        this.city.setEnvironment(envMap, params.intensity)
+        this.city.setEnvironment(envMap, this.effects.reflections ? params.intensity : 0)
     }
 
     #setDebug() {
@@ -141,6 +178,8 @@ export default class World {
 
     update(delta, elapsed) {
         if (!this.isBuilt) return
+        this.atmosphere.update(delta)
+        this.combat.update(delta)
         this.environment.update(delta, elapsed)
         this.city.update(elapsed)
         this.#followReflections(elapsed)
@@ -162,6 +201,8 @@ export default class World {
     dispose() {
         if (!this.isBuilt) return
         this.reflections.dispose()
+        this.atmosphere.dispose()
+        this.curtain.dispose()
         this.scaleReferences.dispose()
         this.proxies.forEach((p) => p.dispose())
         this.city.dispose()

@@ -12,3 +12,10 @@ vFacadePosition = position * vFacadeSize;
 vFacadeNormal = normal;
 vWindow = aWindow;
 vWindowStyle = aWindowStyle;
+#ifdef USE_INSTANCING
+    // Apagón: la onda alcanza a cada masa según su distancia; la semilla rompe el borde del círculo
+    if (uBlackout.z > 0.0 && distance(instanceMatrix[3].xz, uBlackout.xy) + 90.0 * fract(aWindow.w * 7.13) < uBlackout.z) {
+        vWindow.z = 0.0;
+        if (vWindowStyle.z < 3.5) vWindowStyle.w = 0.0; // en las pareadas, w es el alto de la planta baja
+    }
+#endif

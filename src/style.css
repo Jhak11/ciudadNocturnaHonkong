@@ -22,3 +22,17 @@ body {
     display: block;
     outline: none;
 }
+
+/* Pantalla de carga: está en el HTML para verse antes que nada (compilar los shaders tarda unos segundos) */
+.carga {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: grid;
+    place-content: center;
+    background: #0b0d12;
+    color: #e9e4da;
+    font: 500 18px/1.5 Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Segoe UI', sans-serif;
+    transition: opacity 0.6s;
+}
+.carga.is-done { opacity: 0; pointer-events: none; }

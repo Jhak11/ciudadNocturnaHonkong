@@ -172,7 +172,11 @@ Proyecto3DPacificRim/
 │   └── reference/              # Referencias para el overlay: greybox.jpg, color.jpg, reference.jpg (original)
 │
 └── src/
-    ├── main.js                 # Crea el Engine con el canvas. Nada más.
+    ├── main.js                 # Crea el Engine con el canvas y, encima, la interacción (Experience)
+    ├── interaction/            # Experience (conecta escena e interfaz), Picker (ratón), Shortcuts (teclas)
+    ├── state/SceneState.js     # Lo que la persona ha elegido; emite 'change'
+    ├── ui/                     # Interfaz HTML/CSS: vistas, modos, panel de ambiente, avisos y ayuda
+    ├── audio/Soundscape.js     # Sonido ambiental generado por código (Web Audio)
     ├── style.css               # Canvas a pantalla completa, sin márgenes
     │
     ├── config/
@@ -187,10 +191,13 @@ Proyecto3DPacificRim/
     │   ├── Time.js             # Delta y tiempo transcurrido; emite 'tick'
     │   ├── CameraManager.js    # PerspectiveCamera + OrbitControls / vuelo libre (tecla F); actualiza aspect en resize
     │   ├── FlyNavigation.js    # Vuelo libre: PointerLockControls + WASD a velocidad constante (m/s)
+    │   ├── WalkNavigation.js   # A pie: gravedad, salto, linterna y balanceo
+    │   ├── CameraTravel.js     # Viajes suaves entre vistas
     │   ├── Renderer.js         # WebGLRenderer: colorSpace, toneMapping, sombras, pixelRatio
     │   └── Resources.js        # Carga texturas/GLTF/Draco según sources.js; emite 'progress' y 'ready'
     │
     ├── postprocessing/
+    │   ├── GreyboxCurtain.js   # Cortina greybox ↔ noche: segunda pasada recortada con materiales planos
     │   └── PostProcessing.js   # EffectComposer: RenderPass (HDR) → UnrealBloomPass → OutputPass (Fase 8)
     │
     ├── world/                  # Todo lo que "vive" en la escena
@@ -226,7 +233,10 @@ Proyecto3DPacificRim/
     │   │   ├── Signage.js      # Letreros de cityPlan.signs + PointLights de los grandes (Fase 7)
     │   │   └── StreetProps.js  # Farolas instanciadas (Fase 4); semáforos, coches lejanos (opcional)
     │   │
+    │   ├── Atmosphere.js       # Climas, relámpagos y apagón
+    │   ├── WalkMap.js          # Por dónde se puede caminar (colisiones, datos puros)
     │   ├── entities/           # Modelos importados de Blender (y sus volúmenes provisionales)
+    │   │   ├── Combat.js       # Modo combate de los proxies
     │   │   ├── EntityProxy.js  # Greybox: volumen con la altura real del robot/criatura y su área reservada
     │   │   ├── Entity.js       # Clase base: modelo, AnimationMixer, update(delta), dispose()
     │   │   ├── Jaeger.js       # (futuro) robot

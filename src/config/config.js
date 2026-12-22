@@ -35,6 +35,7 @@ const config = {
             mar: { position: [0, 60, 720], target: [0, 35, 0], fov: 45 }, // desde la bocana hacia la ciudad
             malecon: { position: [-24, 9, 222], target: [10, 4, 400], fov: 60 }, // final de la avenida, hacia el mar
             contraplano: { position: [70, 150, -230], target: [-15, 20, 130], fov: 50 }, // robot y criatura con el mar detrás
+            combate: { position: [-80, 60, 78], target: [-3, 36, 10], fov: 58 }, // modo combate: desde aquí ningún edificio tapa a los dos
             puerto: { position: [-395, 30, 330], target: [-600, 14, 235], fov: 55 }, // oeste: grúas y buque
             refugio: { position: [800, 38, 345], target: [430, 14, 225], fov: 55 }, // este: barcos, noria y ciudad
             mercado: { position: [553, 2.6, 158.6], target: [640, 2.6, 155.5], fov: 60 }, // mercado nocturno de la ensenada

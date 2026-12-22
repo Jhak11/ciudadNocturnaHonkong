@@ -1,0 +1,223 @@
+import './ui.css'
+import data from '../config/interaction.js'
+
+/** Crea un elemento: h('button', { class: 'x', onclick }, 'texto', hijo…) */
+const h = (tag, props = {}, ...children) => {
+    const node = document.createElement(tag)
+    for (const [key, value] of Object.entries(props)) {
+        if (key.startsWith('on')) node.addEventListener(key.slice(2), value)
+        else if (value !== false && value != null) node.setAttribute(key, value === true ? '' : value)
+    }
+    node.append(...children.filter((c) => c != null))
+    return node
+}
+const key = (text) => (text ? h('kbd', { 'aria-hidden': 'true' }, text) : null)
+
+/**
+ * UI — la interfaz sobre la escena (docs/PLAN_INTERACCION_UI.md, sección 3).
+ *
+ * No conoce Three.js: lee SceneState y avisa con `actions`. Cada zona se actualiza cuando cambia su
+ * dato, no en cada frame; solo la etiqueta de un objeto se mueve con él.
+ */
+export default class UI {
+    /** @param {SceneState} state  @param {{ travel, mode, bolt }} actions */
+    constructor(state, actions) {
+        this.state = state
+        this.actions = actions
+        this.locked = false
+        this.root = h('div', { class: 'ui', 'data-loading': true }, this.#status(), this.#corner(), this.#panel(), this.#dock(), this.#curtain(), this.#toasts(), this.#label(), this.#help(), h('div', { class: 'ui-crosshair', 'aria-hidden': 'true' }))
+        document.body.append(this.root)
+        this.onChange = () => this.#render()
+        state.addEventListener('change', this.onChange)
+        // Un botón con el foco se pulsaría con Espacio, que a pie es saltar
+        this.root.addEventListener('click', (e) => e.detail > 0 && e.target.closest('button')?.blur())
+        // Tras 4 s sin mover el ratón, la interfaz se atenúa
+        this.onActivity = () => {
+            this.root.classList.remove('is-idle')
+            clearTimeout(this.idle)
+            this.idle = setTimeout(() => this.root.classList.add('is-idle'), 4000)
+        }
+        for (const type of ['pointermove', 'pointerdown', 'keydown']) window.addEventListener(type, this.onActivity, { passive: true })
+        this.#render()
+    }
+
+    // ── Zonas ─────────────────────────────────────────────────────────
+
+    #status() {
+        this.weatherText = h('strong')
+        this.detailText = h('span')
+        return h('div', { class: 'ui-status', role: 'status' }, this.weatherText, this.detailText)
+    }
+
+    #corner() {
+        const toggle = (name) => () => this.state.toggle(name)
+        this.buttons = {
+            sound: h('button', { onclick: toggle('sound') }, 'Sonido', key('M')),
+            curtain: h('button', { onclick: toggle('curtain') }, 'Comparar', key('G')),
+            panel: h('button', { onclick: toggle('panel'), 'aria-controls': 'ui-panel' }, 'Ambiente'),
+            help: h('button', { onclick: toggle('help') }, 'Ayuda', key('?'))
+        }
+        return h('div', { class: 'ui-corner' }, ...Object.values(this.buttons))
+    }
+
+    #panel() {
+        this.weatherButtons = Object.entries(data.weather).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('weather', name) }, label))
+        this.blackoutButton = h('button', { onclick: () => this.state.toggle('blackout') }, 'Apagón', key('B'))
+        this.combatButton = h('button', { onclick: () => this.state.toggle('combat') }, 'Combate', key('K'))
+        this.effectButtons = Object.entries(data.effects).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.toggle(`fx-${name}`) }, label))
+        this.volume = h('input', { type: 'range', min: 0, max: 1, step: 0.05, id: 'ui-volume', oninput: (e) => this.#setVolume(Number(e.target.value)) })
+        return h(
+            'section',
+            { class: 'ui-panel', id: 'ui-panel', 'aria-label': 'Ambiente' },
+            h('h2', {}, 'Clima'),
+            h('div', { class: 'ui-grid' }, ...this.weatherButtons),
+            h('h2', {}, 'Sucesos'),
+            h('div', { class: 'ui-grid' }, h('button', { onclick: () => this.actions.bolt() }, 'Relámpago', key('R')), this.blackoutButton, this.combatButton),
+            h('h2', { id: 'ui-without' }, 'Ver sin…'),
+            h('div', { class: 'ui-grid', role: 'group', 'aria-labelledby': 'ui-without' }, ...this.effectButtons),
+            h('h2', {}, h('label', { for: 'ui-volume' }, 'Volumen')),
+            this.volume
+        )
+    }
+
+    /** Mover el volumen con el sonido apagado lo enciende: es lo que se espera de un control de volumen. */
+    #setVolume(value) {
+        this.state.set('volume', value)
+        if (value > 0) this.state.set('sound', true)
+    }
+
+    #dock() {
+        this.helpText = h('p', { class: 'ui-hint' })
+        this.viewButtons = data.views.map(({ preset, label }, i) => h('button', { 'data-name': preset, onclick: () => this.actions.travel(preset) }, label, key(i + 1)))
+        this.modeButtons = Object.entries(data.modes).map(([name, { label, key: k }]) => h('button', { 'data-name': name, onclick: () => this.actions.mode(name) }, label, key(k)))
+        return h(
+            'div',
+            { class: 'ui-dock' },
+            this.helpText,
+            h('nav', { class: 'ui-views', 'aria-label': 'Vistas' }, ...this.viewButtons),
+            h('div', { class: 'ui-modes', role: 'group', 'aria-label': 'Modo de cámara' }, ...this.modeButtons)
+        )
+    }
+
+    /** Línea que separa el greybox de la noche. Se arrastra, o se mueve con las flechas si tiene el foco. */
+    #curtain() {
+        const move = (value) => this.state.set('split', Math.min(0.98, Math.max(0.02, value)))
+        this.handle = h('div', {
+            class: 'ui-curtain-handle', role: 'slider', tabindex: 0, 'aria-label': 'Límite entre greybox y noche', 'aria-valuemin': 0, 'aria-valuemax': 100,
+            onpointerdown: (e) => this.handle.setPointerCapture(e.pointerId),
+            onpointermove: (e) => this.handle.hasPointerCapture(e.pointerId) && move(e.clientX / window.innerWidth),
+            onkeydown: (e) => {
+                const step = { ArrowLeft: -0.02, ArrowRight: 0.02 }[e.key]
+                if (!step) return
+                e.preventDefault()
+                e.stopPropagation() // que no mueva también a la persona
+                move(this.state.get('split') + step)
+            }
+        })
+        return (this.curtain = h('div', { class: 'ui-curtain', hidden: true }, h('span', {}, 'Greybox'), this.handle, h('span', {}, 'Noche')))
+    }
+
+    #toasts() {
+        return (this.toastArea = h('div', { class: 'ui-toasts', 'aria-live': 'polite' }))
+    }
+
+    #label() {
+        this.labelTitle = h('strong')
+        this.labelAction = h('span')
+        return (this.label = h('div', { class: 'ui-label', hidden: true }, this.labelTitle, this.labelAction))
+    }
+
+    #help() {
+        const rows = (list) => h('dl', {}, ...list.flatMap(([k, text]) => [h('dt', {}, key(k)), h('dd', {}, text)]))
+        const modes = Object.values(data.modes).flatMap(({ label, help }) => [h('h3', {}, label), h('p', {}, help)])
+        this.closeHelp = h('button', { onclick: () => this.state.set('help', false) }, 'Cerrar', key('Esc'))
+        return (this.helpBox = h(
+            'section',
+            { class: 'ui-help', role: 'dialog', 'aria-label': 'Ayuda', hidden: true },
+            h('h2', {}, 'Cómo explorar la ciudad'),
+            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['G', 'Comparar greybox y noche'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
+            this.closeHelp
+        ))
+    }
+
+    // ── Actualización ─────────────────────────────────────────────────
+
+    #render() {
+        const s = this.state.values
+        const press = (button, on) => button.setAttribute('aria-pressed', String(Boolean(on)))
+        this.root.classList.toggle('is-hidden', s.hidden)
+        this.root.dataset.mode = s.mode
+        this.root.dataset.locked = this.locked
+        this.root.classList.toggle('has-panel', s.panel)
+        press(this.buttons.sound, s.sound)
+        press(this.buttons.help, s.help)
+        press(this.buttons.curtain, s.curtain)
+        this.effectButtons.forEach((b) => press(b, !s[`fx-${b.dataset.name}`]))
+        this.curtain.hidden = !s.curtain
+        this.curtain.style.left = `${s.split * 100}%`
+        this.handle.setAttribute('aria-valuenow', Math.round(s.split * 100))
+        this.buttons.panel.setAttribute('aria-expanded', String(s.panel))
+        this.weatherButtons.forEach((b) => press(b, b.dataset.name === s.weather))
+        this.viewButtons.forEach((b) => press(b, b.dataset.name === s.view))
+        this.modeButtons.forEach((b) => press(b, b.dataset.name === s.mode))
+        press(this.blackoutButton, s.blackout)
+        press(this.combatButton, s.combat)
+        this.volume.value = s.volume
+
+        const { windX, windZ } = data.weather[s.weather].values
+        this.weatherText.textContent = data.weather[s.weather].label
+        this.detailText.textContent = [`viento ${Math.round(Math.hypot(windX, windZ) * 3.6)} km/h`, s.blackout && 'sin luz', s.combat && 'combate en la avenida', ...Object.entries(data.effects).map(([name, { label }]) => !s[`fx-${name}`] && `sin ${label.toLowerCase()}`)].filter(Boolean).join(' · ')
+
+        const needsLock = !this.locked && (s.mode === 'vuelo' || s.mode === 'caminar')
+        const speed = s.mode === 'vuelo' && this.speed ? `${Math.round(this.speed)} m/s · ` : ''
+        this.helpText.textContent = needsLock ? 'Haz clic en la escena para mirar con el ratón' : speed + data.modes[s.mode].help
+
+        const wasOpen = !this.helpBox.hidden
+        this.helpBox.hidden = !s.help
+        if (s.help && !wasOpen) this.closeHelp.focus()
+    }
+
+    ready() {
+        delete this.root.dataset.loading
+        const cover = document.querySelector('.carga')
+        cover?.classList.add('is-done')
+        cover?.addEventListener('transitionend', () => cover.remove(), { once: true })
+        this.onActivity()
+    }
+
+    setSpeed(speed) {
+        this.speed = speed
+        this.#render()
+    }
+
+    setLocked(locked) {
+        this.locked = locked
+        this.#render()
+    }
+
+    /** Aviso de lo que acaba de pasar. Como mucho dos a la vez. */
+    toast(text, action = null, duration = action ? 6000 : 3000) {
+        const node = h('div', { class: 'ui-toast' }, text, action && h('button', { onclick: () => (action.run(), node.remove()) }, action.label))
+        while (this.toastArea.children.length > 1) this.toastArea.firstChild.remove()
+        this.toastArea.append(node)
+        setTimeout(() => node.remove(), duration)
+    }
+
+    setLabel(info) {
+        this.label.hidden = !info
+        if (!info) return
+        this.labelTitle.textContent = info.title
+        this.labelAction.textContent = info.action
+    }
+
+    moveLabel(point) {
+        if (point) this.label.style.transform = `translate(${Math.round(point.x)}px, ${Math.round(point.y)}px)`
+    }
+
+    dispose() {
+        clearTimeout(this.idle)
+        for (const type of ['pointermove', 'pointerdown', 'keydown']) window.removeEventListener(type, this.onActivity)
+        this.state.removeEventListener('change', this.onChange)
+        this.root.remove()
+    }
+}

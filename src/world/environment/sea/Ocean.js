@@ -26,6 +26,7 @@ export default class Ocean {
         this.corner = new THREE.Vector3()
         this.reflectionHide = []
         this.reflectionScale = 0.5
+        this.reflecting = true
 
         const uniforms = {
             ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog),
@@ -68,6 +69,7 @@ export default class Ocean {
         const renderReflection = this.mesh.onBeforeRender
         this.clearColor = new THREE.Color()
         this.mesh.onBeforeRender = (renderer, scene, camera, ...rest) => {
+            if (!this.reflecting) return // sin reflejo no se paga su pasada
             const hidden = this.reflectionHide.filter((object) => object.visible)
             hidden.forEach((object) => (object.visible = false))
             // Bajo el horizonte el plano de recorte elimina el cielo y queda el color de borrado: con el de la
@@ -129,7 +131,8 @@ export default class Ocean {
         u.uSwell.value = params.swell
         u.uChop.value = params.chop
         u.uDistortion.value = params.distortion
-        u.uReflectance.value = params.reflectance
+        this.reflectance = params.reflectance
+        this.setReflecting(this.reflecting)
         u.uLights.value = params.lights
         u.uFoam.value = params.foam
         u.uDeep.value.set(params.deep)
@@ -137,6 +140,11 @@ export default class Ocean {
         u.uFoamColor.value.set(params.foamColor)
         u.uRain.value = raining ? 1 : 0
         this.reflectionScale = params.reflectionScale
+    }
+
+    setReflecting(on) {
+        this.reflecting = on
+        this.uniforms.uReflectance.value = on ? this.reflectance : 0
     }
 
     #isSeaInView(camera) {

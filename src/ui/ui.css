@@ -1,0 +1,125 @@
+/* Interfaz: consola de mando. Oscura y translúcida; el ámbar señala solo lo que está activo. */
+.ui {
+    --tinta: #e9e4da;
+    --suave: #aaa69d;
+    --fondo: rgba(12, 14, 19, 0.78);
+    --linea: rgba(233, 228, 218, 0.18);
+    --ambar: #ffb547;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    color: var(--tinta);
+    font: 500 13px/1.45 Bahnschrift, 'DIN Alternate', 'Roboto Condensed', 'Segoe UI', sans-serif;
+    transition: opacity 0.3s;
+}
+.ui.is-hidden,
+.ui[data-loading] { opacity: 0; visibility: hidden; }
+.ui [hidden] { display: none; }
+.ui button,
+.ui input,
+.ui-help { pointer-events: auto; }
+
+.ui button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 32px;
+    padding: 5px 11px;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+}
+.ui button:hover { background: rgba(233, 228, 218, 0.13); }
+.ui button[aria-pressed='true'],
+.ui button[aria-expanded='true'] { background: var(--ambar); color: #17130a; }
+.ui :focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+.ui kbd { font: inherit; font-size: 11px; opacity: 0.62; }
+
+.ui-corner,
+.ui-panel,
+.ui-views,
+.ui-modes,
+.ui-toast,
+.ui-label,
+.ui-help { background: var(--fondo); border: 1px solid var(--linea); border-radius: 5px; }
+
+.ui-status { position: absolute; top: 18px; left: 20px; display: grid; text-shadow: 0 1px 4px #000; }
+.ui-status strong { font-size: 19px; font-weight: 600; }
+.ui-status span { color: var(--tinta); }
+
+.ui-corner { position: absolute; top: 16px; right: 16px; display: flex; gap: 2px; padding: 3px; }
+
+.ui-panel { position: absolute; top: 66px; right: 16px; width: 252px; padding: 12px 14px 14px; max-height: calc(100% - 190px); overflow-y: auto; visibility: hidden; opacity: 0; transition: opacity 0.18s; }
+.has-panel .ui-panel { visibility: visible; opacity: 1; }
+.ui-panel h2 { margin: 14px 0 6px; font-size: 13px; font-weight: 500; color: var(--suave); }
+.ui-panel h2:first-child { margin-top: 0; }
+.ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ui-grid button { background: rgba(233, 228, 218, 0.07); }
+.ui-panel input { width: 100%; accent-color: var(--ambar); }
+
+/* La ayuda ocupa su propia línea, encima de los botones */
+.ui-dock::before { content: ''; order: 1; flex-basis: 100%; height: 0; }
+.ui-dock > nav, .ui-dock > .ui-modes { order: 2; }
+.ui-dock { position: absolute; left: 16px; right: 16px; bottom: 16px; display: flex; align-items: center; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ui-hint { width: fit-content; max-width: 100%; padding: 3px 12px; text-align: center; background: var(--fondo); border-radius: 5px; }
+.ui-views,
+.ui-modes { display: flex; gap: 2px; padding: 3px; max-width: 100%; overflow-x: auto; scrollbar-width: none; pointer-events: auto; }
+
+/* Cortina: la caja mide 0 de ancho y está en el límite; línea, tirador y rótulos cuelgan de ella */
+.ui-curtain { position: absolute; top: 0; bottom: 0; width: 0; }
+.ui-curtain-handle { position: absolute; inset: 0 -14px; pointer-events: auto; cursor: ew-resize; touch-action: none; }
+.ui-curtain-handle::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--ambar); }
+.ui-curtain-handle::after { content: '⟷'; position: absolute; top: 50%; left: 50%; width: 40px; height: 40px; margin: -20px; border-radius: 50%; display: grid; place-content: center; font-size: 18px; background: var(--ambar); color: #17130a; }
+.ui-curtain span { position: absolute; top: calc(50% - 15px); padding: 4px 11px; background: var(--fondo); border-radius: 3px; }
+.ui-curtain span:first-child { right: 30px; }
+.ui-curtain span:last-child { left: 30px; }
+.ui[data-locked='true'] .ui-curtain-handle::after { display: none; }
+
+.ui-toasts { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%); display: grid; justify-items: center; gap: 6px; }
+.ui-toast { max-width: min(560px, 90vw); display: flex; align-items: center; gap: 10px; padding: 7px 14px; }
+.ui-toast button { min-height: 26px; padding: 2px 10px; background: var(--ambar); color: #17130a; }
+
+.ui-label { position: absolute; top: 18px; left: 16px; display: grid; padding: 6px 11px; white-space: nowrap; }
+.ui-label span { color: var(--suave); }
+
+.ui-help { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(720px, calc(100% - 32px)); max-height: calc(100% - 48px); overflow: auto; padding: 22px 24px; background: rgba(12, 14, 19, 0.95); z-index: 2; }
+.ui-help h2 { font-size: 20px; font-weight: 600; margin-bottom: 14px; }
+.ui-help h3 { font-size: 14px; font-weight: 600; margin-top: 12px; }
+.ui-help p { color: var(--suave); }
+.ui-columns { display: grid; grid-template-columns: 1.4fr 1fr; gap: 28px; margin-bottom: 18px; }
+.ui-help dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; align-content: start; }
+.ui-help dt kbd { font-size: 13px; opacity: 1; color: var(--ambar); }
+.ui-help > button { background: rgba(233, 228, 218, 0.1); }
+
+/* Mira: solo a pie y con el ratón capturado */
+.ui-crosshair { position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: rgba(255, 255, 255, 0.65); display: none; }
+.ui[data-mode='caminar'][data-locked='true'] .ui-crosshair { display: block; }
+/* Con el ratón capturado no se puede pulsar nada: la escena se queda casi sola */
+.ui[data-locked='true'] :is(.ui-corner, .ui-views, .ui-modes, .ui-panel) { opacity: 0; visibility: hidden; }
+
+.ui > * { transition: opacity 0.4s; }
+.ui.is-idle :is(.ui-status, .ui-corner, .ui-dock) { opacity: 0.45; }
+.ui.is-idle .ui-dock:focus-within,
+.ui.is-idle .ui-corner:focus-within { opacity: 1; }
+.ui.is-idle[data-locked='true'] .ui-dock { opacity: 0; }
+
+/* Sin ratón ni teclado no hay vuelo ni paseo a pie */
+@media (pointer: coarse) {
+    .ui kbd, .ui-hint, .ui-modes [data-name='vuelo'], .ui-modes [data-name='caminar'] { display: none; }
+    .ui button { min-height: 42px; }
+}
+@media (max-width: 700px) {
+    .ui-hint { display: none; }
+    .ui-views { justify-content: flex-start; }
+    .ui-columns { grid-template-columns: 1fr; }
+    .ui-panel { left: 16px; width: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .ui, .ui * { transition: none; }
+}
