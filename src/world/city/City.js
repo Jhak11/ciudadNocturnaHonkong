@@ -257,7 +257,8 @@ export default class City extends THREE.EventDispatcher {
         this.#buildOverlays()
 
         // Letreros (Fase 7): después de los edificios; no proyectan sombra (emiten luz)
-        this.signage = new Signage(this.params.signs)
+        // Más los rótulos de las plantas bajas con ID (sprint D4)
+        this.signage = new Signage([...this.params.signs, ...this.streetscape.result.signs])
         this.signage.group.visible = Boolean(this.look?.signs ?? true)
         this.group.add(this.signage.group)
 

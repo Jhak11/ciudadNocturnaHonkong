@@ -327,7 +327,7 @@ charcos (`rippleSlope` en `shaders/asphalt/fragment_pars.glsl`) son un patrón r
 `BeamMaterial` sirve para los faros del Jaeger, los haces de los helicópteros o la luz de un vehículo
 atravesando la lluvia. Basta con otro cono, otro color y otra intensidad.
 
-## Fase 11 · Escala humana (sprints D0–D2)
+## Fase 11 · Escala humana (sprints D0–D4)
 
 Plan: `docs/PLAN_DETALLES.md`. Mismo patrón que la ciudad: **datos → planner puro → Three.js**.
 
@@ -355,6 +355,17 @@ Plan: `docs/PLAN_DETALLES.md`. Mismo patrón que la ciudad: **datos → planner 
   a los edificios con fachada a la avenida, de +Z a −Z. `cityPlan.buildingOverrides` cambia `facade`
   y `windows` por ID; `City.registry` es el mapa id → spec. `tools/streetscape-report.mjs` avisa si
   un ID deja de coincidir con la tabla del plan.
+
+- **Vehículos** (D3): coche, taxi, furgoneta, autobús y tranvía de dos pisos, cada uno con 4 partes
+  (pintura, cristal, ruedas o bajos, luces). La pintura es blanca y el color llega por instancia
+  (`setColorAt` → `instanceColor`); los faros usan colores por vértice multiplicados por una
+  intensidad por instancia (apagados 0.25, encendidos 5: con el bloom brillan). La composición
+  "abandonados" está en `streetscape.vehicles` por sección: franja, posición, sentido y giro.
+- **Plantas bajas por ID** (D4, `placement/DressingPlanner.js`): con `buildingOverrides` cada
+  edificio elige `groundFloor` (tiendas, banco, restaurante, persianas, vestíbulo), caras, toldo,
+  densidad de aires acondicionados y azotea. Los paneles son de 1 × 1 y se **escalan por instancia**
+  al ancho de cada local (la matriz lleva escala, no solo giro). Los `shopNames` se convierten en
+  letreros lightbox de Signage (Fase 7). Mismo ID + semilla = mismo resultado.
 
 **Reutilizar.** Los vehículos (D3) son otro tipo en `PropLibrary` y otra regla en el planner; la
 rejilla ya evita que caigan sobre los pasos o los pies del Kaiju. `SignalMaterial` sirve para

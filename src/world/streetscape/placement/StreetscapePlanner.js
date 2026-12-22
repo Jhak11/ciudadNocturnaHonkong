@@ -1,5 +1,7 @@
 import Sections from './Sections.js'
 import Occupancy, { LAYER } from './Occupancy.js'
+import DressingPlanner from './DressingPlanner.js'
+import Random from '../../../utils/Random.js'
 
 /**
  * StreetscapePlanner — DÓNDE va cada elemento del mobiliario urbano (sprints D0–D2).
@@ -16,9 +18,12 @@ import Occupancy, { LAYER } from './Occupancy.js'
  *   6. bolardos en las esquinas
  *   7. composición de cada sección (bancos, maceteros)
  *   8. papeleras
+ *   9. vehículos (sprint D3): en la calzada, fuera de pasos y pies
+ *  10. planta baja, fachadas y azoteas de los edificios con ID (sprint D4, DressingPlanner)
  *
  * Resultado:
- *   placements: [{ type, x, y, z, rotY, label, data? }]
+ *   placements: [{ type, x, y, z, rotY, label, scale?, color?, glow?, lights?, data? }]
+ *   signs:      letreros lightbox de las plantas bajas (para Signage)
  *   markings:   [{ material, x, z, w, d, rotY }]   rectángulos planos sobre el asfalto
  *   lamps:      posiciones de las cabezas de farola (para Lighting)
  *   rejected:   { tipo: n }   colocaciones descartadas por la rejilla
@@ -54,7 +59,11 @@ export default class StreetscapePlanner {
         this.#bollards()
         this.#compositions()
         this.#bins()
+        this.#vehicles()
+        const dressing = new DressingPlanner(this.layout.buildings, this.data.dressing, this.m, this.plan.seed).generate()
+        this.placements.push(...dressing.placements)
         return {
+            signs: dressing.signs,
             placements: this.placements,
             markings: this.markings,
             lamps: this.lamps,
@@ -67,7 +76,7 @@ export default class StreetscapePlanner {
     // ── Utilidades ────────────────────────────────────────────────────
 
     /** Intenta colocar un elemento; si choca con `mask`, lo descarta y lo cuenta. */
-    #place(type, x, y, z, rotY, mask, data) {
+    #place(type, x, y, z, rotY, mask, data = {}) {
         const size = this.data.footprints[type]
         if (size) {
             const rect = Occupancy.footprint(x, z, size, rotY)
@@ -76,7 +85,7 @@ export default class StreetscapePlanner {
                 return false
             }
         }
-        this.placements.push({ type, x, y, z, rotY, label: this.sections.labelAt(z), data })
+        this.placements.push({ type, x, y, z, rotY, label: this.sections.labelAt(z), ...data })
         return true
     }
 
@@ -361,6 +370,31 @@ export default class StreetscapePlanner {
     }
 
     // ── 8. Papeleras ─────────────────────────────────────────────────
+
+    // ── 9. Vehículos ─────────────────────────────────────────────────
+
+    #vehicles() {
+        const v = this.data.vehicles
+        const s = this.sections
+        const rng = new Random(this.plan.seed * 31 + 7)
+        const mask = LAYER.FEET | LAYER.CROSSWALK | LAYER.PROP | LAYER.RESERVED
+        const deg = Math.PI / 180
+        const place = (spec, x, z, rotY) => {
+            const color = rng.pick(v.palette[spec.type])
+            // lights: faros encendidos (abandonados con el motor en marcha) o apagados
+            this.#place(spec.type, x, 0, z, rotY, mask, { color, lights: spec.lights ? 1 : 0 })
+        }
+        for (const sec of s.sections) {
+            for (const spec of v[sec.id] ?? []) {
+                const strip = s.strips[spec.strip]
+                let x = strip.x0 + (strip.x1 - strip.x0) * (spec.at ?? 0.5)
+                if (spec.track !== undefined) x = s.center(spec.strip) + (spec.track ? 1 : -1) * (this.m.tram.trackSpacing / 2)
+                const heading = spec.dir > 0 ? 0 : Math.PI
+                place(spec, x, spec.z, heading + (spec.yaw ?? 0) * deg)
+            }
+        }
+        for (const spec of v.street ?? []) place(spec, spec.x, spec.z, spec.heading * deg)
+    }
 
     #bins() {
         const a = this.avenue

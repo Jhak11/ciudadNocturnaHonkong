@@ -159,8 +159,22 @@ const cityPlan = {
     // ── Personalización por ID (Fase 11 · docs/PLAN_DETALLES.md §4) ────
     // IDs: H01–H07 (hero, arriba), AI-xx / AD-xx (frente a la avenida, izquierda / derecha;
     // los asigna layout/BuildingIds.js). Campos admitidos hoy: facade, windows.
+    //   groundFloor: 'shops' | 'bank' | 'restaurant' | 'shutters' | 'lobby'  (planta baja, sprint D4)
+    //   faces: caras a vestir ('+x', '-x', '+z', '-z'); por defecto la que da a la avenida
+    //   shopNames: textos de los rótulos con letra (lightbox), uno por local, en orden
+    //   awning: { color, depth }   acUnits: densidad 0–1 (acFaces: caras; por defecto `faces`)
+    //   roof: ['waterTank', 'antennas', 'dish']
     // Ejemplo: 'AD-03': { facade: '#7c8a96', windows: 'office' }
-    buildingOverrides: {},
+    buildingOverrides: {
+        // La cara +z del podio de H01 ya tiene sus rótulos medidos (signs); se viste la de la avenida
+        H01: { groundFloor: 'shops', faces: ['+x'], shopNames: ['大昌藥行', '金記燒臘', '利興五金'], acUnits: 0.3, acFaces: ['+x', '+z'], roof: ['waterTank'] },
+        H02: { groundFloor: 'restaurant', faces: ['-z'], shopNames: ['新記粥麵'], awning: { color: '#b8322a', depth: 1.6 }, acUnits: 0.5, acFaces: ['-z', '+x'], roof: ['antennas'] },
+        H03: { groundFloor: 'shutters', faces: ['-z'], acUnits: 0.35, roof: ['waterTank', 'dish'] },
+        H04: { groundFloor: 'shops', faces: ['+x', '-z'], shopNames: ['興隆士多', '永安電器'], awning: { color: '#2f6f8f', depth: 1.2 }, roof: ['antennas'] },
+        H05: { groundFloor: 'lobby', faces: ['+x'], acUnits: 0.45, acFaces: ['+x', '-z'], roof: ['antennas', 'waterTank'] },
+        'AD-03': { groundFloor: 'bank', shopNames: ['匯豐銀行'], acUnits: 0.15, roof: ['dish'] },
+        'AD-04': { groundFloor: 'restaurant', shopNames: ['龍記茶餐廳', '好運酒家'], awning: { color: '#c8a23a', depth: 1.4 }, acUnits: 0.4, roof: ['waterTank', 'antennas'] }
+    },
     // Escena principal para numerar AI/AD: de la sección S5 (z 140) a la S4 (z −237)
     ids: { range: [-237, 140], frontage: 4 },
 

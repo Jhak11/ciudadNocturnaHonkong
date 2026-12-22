@@ -14,7 +14,10 @@ import m from '../../config/measurements.js'
  *
  * Mismo esquema que los edificios: decidir dónde (datos) y dibujar (Three.js) están separados.
  * Visibilidad por look: farolas → look.streetLights · barandillas → siempre (dan la escala también
- * en el greybox) · resto → look.streetscape.
+ * en el greybox) · resto → look.streetscape (vehículos y plantas bajas incluidos).
+ *
+ * Por instancia (sprints D3–D4): `scale` (paneles de 1 × 1 estirados a cada local), `color`
+ * (pintura, toldos) × `glow` (escaparates) y `lights` (faros encendidos o apagados).
  *
  * Overlays de depuración: ?sections=1 (secciones y franjas) · ?ids=1 (IDs de los edificios).
  */
@@ -51,6 +54,11 @@ export default class Streetscape {
     #buildInstances() {
         const byType = Map.groupBy(this.result.placements, (p) => p.type)
         const matrix = new THREE.Matrix4()
+        const position = new THREE.Vector3()
+        const rotation = new THREE.Quaternion()
+        const scale = new THREE.Vector3()
+        const up = new THREE.Vector3(0, 1, 0)
+        const color = new THREE.Color()
         this.meshes = []
         for (const [type, list] of byType) {
             const parts = this.library.types[type]
@@ -63,7 +71,15 @@ export default class Streetscape {
                 mesh.name = `${type} · ${part.name}`
                 mesh.castShadow = part.castShadow
                 mesh.receiveShadow = true
-                list.forEach((p, i) => mesh.setMatrixAt(i, matrix.makeRotationY(p.rotY).setPosition(p.x, p.y, p.z)))
+                list.forEach((p, i) => {
+                    position.set(p.x, p.y, p.z)
+                    rotation.setFromAxisAngle(up, p.rotY)
+                    scale.set(...(p.scale ?? [1, 1, 1]))
+                    mesh.setMatrixAt(i, matrix.compose(position, rotation, scale))
+                    // Color por instancia: pintura/toldo/escaparate (× brillo) o intensidad de los faros
+                    if (part.tint === 'color') mesh.setColorAt(i, color.set(p.color ?? '#ffffff').multiplyScalar(p.glow ?? 1))
+                    if (part.tint === 'lights') mesh.setColorAt(i, color.setScalar(p.lights ? 5 : 0.25))
+                })
                 if (signal && part.material === this.library.materials.lens) {
                     // InstancedBufferAttribute: un valor por instancia (no por vértice)
                     mesh.geometry = part.geometry.clone()

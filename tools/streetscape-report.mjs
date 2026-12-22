@@ -55,3 +55,13 @@ for (const k of result.markings) marks[k.material] = (marks[k.material] ?? 0) + 
 console.log('\nMarcas viales:', Object.entries(marks).map(([k, n]) => `${k} ${n}`).join(', '))
 console.log('Farolas (luces candidatas):', result.lamps.length)
 console.log('Descartados por la rejilla:', Object.entries(result.rejected).map(([k, n]) => `${k} ${n}`).join(', ') || 'ninguno')
+
+// ── Edificios vestidos (sprint D4) ──
+const dressed = {}
+for (const p of result.placements.filter((p) => /^(H\d|A[ID]-)/.test(p.label))) {
+    dressed[p.label] ??= {}
+    dressed[p.label][p.type] = (dressed[p.label][p.type] ?? 0) + 1
+}
+console.log('\n── Planta baja, fachada y azotea por ID ──')
+for (const [id, types] of Object.entries(dressed)) console.log(id.padEnd(6), Object.entries(types).map(([k, n]) => `${k} ${n}`).join(', '))
+console.log('Rótulos con texto:', result.signs.map((s) => s.text).join(' · '))

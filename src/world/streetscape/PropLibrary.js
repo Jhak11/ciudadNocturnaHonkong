@@ -28,7 +28,23 @@ export default class PropLibrary {
             signalPole: this.#signalPole(),
             vehicleHead: this.#vehicleHead(),
             pedHead: this.#pedHead(),
-            keepLeft: this.#keepLeft()
+            keepLeft: this.#keepLeft(),
+            // Vehículos (sprint D3)
+            car: this.#car(m.car),
+            taxi: this.#car(m.taxi, true),
+            van: this.#van(),
+            bus: this.#bus(),
+            tram: this.#tram(),
+            // Planta baja, fachada y azotea (sprint D4)
+            pier: this.#pier(),
+            shutter: this.#shutter(),
+            shopfront: this.#unitPanel('escaparate', this.materials.glow),
+            signBand: this.#signBand(),
+            awning: this.#awning(),
+            acUnit: this.#acUnit(),
+            waterTank: this.#waterTank(),
+            antenna: this.#antenna(),
+            dish: this.#dish()
         }
     }
 
@@ -57,10 +73,47 @@ export default class PropLibrary {
                 metalness: 0.4
             }),
             lens: new SignalMaterial(),
+            // Vehículos: la pintura es blanca y el color llega por instancia (instanceColor)
+            paint: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.5 }),
+            glass: std('#0b0f14', 0.08, 0.7),
+            tyre: std('#121212', 0.85),
+            trim: std('#2a2c2f', 0.6, 0.3),
+            // Faros y pilotos: colores por vértice × intensidad por instancia (apagados ≈ 0.25)
+            lights: new THREE.MeshBasicMaterial({ vertexColors: true }),
+            // Planta baja: paneles que emiten (color × brillo por instancia) y materiales de fachada
+            glow: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+            shutter: new THREE.MeshStandardMaterial({ map: PropLibrary.#shutterTexture(), roughness: 0.55, metalness: 0.6 }),
+            pier: std('#5a5752', 0.85),
+            awning: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide }),
+            acUnit: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, metalness: 0.2 }),
+            roofMetal: std('#6d6f72', 0.6, 0.6),
+            warning: new THREE.MeshBasicMaterial({ color: new THREE.Color(6, 0.2, 0.15) }), // luz roja de las antenas (bloom)
             keepLeftSign: new THREE.MeshBasicMaterial({ map: PropLibrary.#keepLeftTexture(), color: new THREE.Color(1.6, 1.6, 1.6) })
         }
         // Rugosidad en seco: con la lluvia baja (setLook)
         for (const mat of Object.values(this.materials)) if (mat.isMeshStandardMaterial) mat.userData.dryRoughness = mat.roughness
+    }
+
+    /** Persiana metálica: lamas horizontales con algo de suciedad abajo. */
+    static #shutterTexture() {
+        const canvas = document.createElement('canvas')
+        canvas.width = 64
+        canvas.height = 256
+        const ctx = canvas.getContext('2d')
+        for (let y = 0; y < 256; y += 8) {
+            ctx.fillStyle = '#d8d8d8'
+            ctx.fillRect(0, y, 64, 5)
+            ctx.fillStyle = '#9a9a9a'
+            ctx.fillRect(0, y + 5, 64, 3)
+        }
+        const grime = ctx.createLinearGradient(0, 160, 0, 256)
+        grime.addColorStop(0, 'rgba(40, 36, 30, 0)')
+        grime.addColorStop(1, 'rgba(40, 36, 30, 0.55)')
+        ctx.fillStyle = grime
+        ctx.fillRect(0, 0, 64, 256)
+        const texture = new THREE.CanvasTexture(canvas)
+        texture.colorSpace = THREE.SRGBColorSpace
+        return texture
     }
 
     static #barsTexture() {
@@ -116,13 +169,56 @@ export default class PropLibrary {
 
     /** Fusiona y libera las piezas sueltas. */
     static #merge(list) {
-        const merged = mergeGeometries(list.map((g) => g.toNonIndexed()))
+        const merged = mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))
         list.forEach((g) => g.dispose())
         return merged
     }
 
-    static #part(name, geometry, material, castShadow = false) {
-        return { name, geometry, material, castShadow }
+    /**
+     * @param tint  'color'  → color de la instancia (pintura, toldo, escaparate × glow)
+     *              'lights' → intensidad de los faros de la instancia (apagados / encendidos)
+     */
+    static #part(name, geometry, material, castShadow = false, tint = null) {
+        return { name, geometry, material, castShadow, tint }
+    }
+
+    /** Pone colores por vértice a una geometría (para las partes con vertexColors). */
+    static #paint(geometry, [r, g, b]) {
+        const g2 = geometry.toNonIndexed()
+        geometry.dispose()
+        const n = g2.attributes.position.count
+        g2.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [r, g, b]).flat(), 3))
+        return g2
+    }
+
+    /** Estrecha la parte de arriba de una caja a lo largo de z (cabina inclinada). */
+    static #taper(geometry, factor) {
+        const p = geometry.attributes.position
+        geometry.computeBoundingBox()
+        const { min, max } = geometry.boundingBox
+        const cz = (min.z + max.z) / 2
+        for (let i = 0; i < p.count; i++) if (p.getY(i) > (min.y + max.y) / 2) p.setZ(i, cz + (p.getZ(i) - cz) * factor)
+        geometry.computeVertexNormals()
+        return geometry
+    }
+
+    /** 4 ruedas (o 6) en la caja de un vehículo de ancho w. */
+    static #wheels(w, radius, axles) {
+        const list = []
+        for (const z of axles) for (const s of [-1, 1]) list.push(new THREE.CylinderGeometry(radius, radius, 0.24, 12).rotateZ(Math.PI / 2).translate(s * (w / 2 - 0.12), radius, z))
+        return PropLibrary.#merge(list)
+    }
+
+    /** Faros delanteros (blancos) y pilotos traseros (rojos) de un vehículo de ancho w y largo l. */
+    static #headlights(w, l, y, extra = []) {
+        const front = [1, 0.92, 0.75]
+        const rear = [1, 0.05, 0.03]
+        const lamps = []
+        for (const s of [-1, 1]) {
+            lamps.push(PropLibrary.#paint(PropLibrary.#box(0.32, 0.14, 0.04, s * (w / 2 - 0.3), y, l / 2 + 0.01), front))
+            lamps.push(PropLibrary.#paint(PropLibrary.#box(0.28, 0.14, 0.04, s * (w / 2 - 0.25), y, -l / 2 - 0.01), rear))
+        }
+        return PropLibrary.#merge([...lamps, ...extra])
     }
 
     // ── Tipos ─────────────────────────────────────────────────────────
@@ -251,6 +347,148 @@ export default class PropLibrary {
         const body = PropLibrary.#box(k.width, k.height, k.width * 0.7, 0, k.height / 2)
         const sign = new THREE.PlaneGeometry(k.width * 0.8, k.width * 0.8).translate(0, k.height * 0.68, (k.width * 0.7) / 2 + 0.005)
         return [PropLibrary.#part('caja', body, this.materials.keepLeft), PropLibrary.#part('señal', sign, this.materials.keepLeftSign)]
+    }
+
+    // ── Vehículos (sprint D3) ────────────────────────────────────────
+    // Largo a lo largo de z, frente hacia +Z. Pintura con color por instancia; faros con intensidad
+    // por instancia. Para cambiarlos por un .glb: las mismas 4 partes (pintura, cristal, ruedas, luces).
+
+    #car({ width: w, height: h, length: l }, taxi = false) {
+        const body = PropLibrary.#merge([
+            PropLibrary.#box(w, 0.72, l, 0, 0.66), // carrocería
+            PropLibrary.#box(w * 0.84, 0.06, l * 0.42, 0, h - 0.03, -0.25) // techo
+        ])
+        const glass = PropLibrary.#taper(PropLibrary.#box(w * 0.82, 0.48, l * 0.52, 0, h - 0.3, -0.25), 0.72)
+        const extra = taxi ? [PropLibrary.#paint(PropLibrary.#box(0.55, 0.16, 0.22, 0, h + 0.08, -0.2), [1, 0.95, 0.85])] : [] // cajetín TAXI
+        return [
+            PropLibrary.#part('pintura', body, this.materials.paint, true, 'color'),
+            PropLibrary.#part('cristal', glass, this.materials.glass),
+            PropLibrary.#part('ruedas', PropLibrary.#wheels(w, 0.32, [l / 2 - 0.85, -l / 2 + 0.85]), this.materials.tyre),
+            PropLibrary.#part('luces', PropLibrary.#headlights(w, l, 0.72, extra), this.materials.lights, false, 'lights')
+        ]
+    }
+
+    #van() {
+        const { width: w, height: h, length: l } = m.van
+        const body = PropLibrary.#merge([PropLibrary.#box(w, h - 0.3, l, 0, 0.3 + (h - 0.3) / 2)])
+        const glass = PropLibrary.#merge([
+            PropLibrary.#box(w - 0.1, 0.55, 0.06, 0, h - 0.5, l / 2 + 0.01), // parabrisas
+            PropLibrary.#box(w + 0.02, 0.45, l * 0.55, 0, h - 0.5, -0.4) // ventanas laterales
+        ])
+        return [
+            PropLibrary.#part('pintura', body, this.materials.paint, true, 'color'),
+            PropLibrary.#part('cristal', glass, this.materials.glass),
+            PropLibrary.#part('ruedas', PropLibrary.#wheels(w, 0.34, [l / 2 - 0.9, -l / 2 + 0.9]), this.materials.tyre),
+            PropLibrary.#part('luces', PropLibrary.#headlights(w, l, 0.75), this.materials.lights, false, 'lights')
+        ]
+    }
+
+    /** Autobús de dos pisos: dos bandas de ventanas y el letrero de destino encendido. */
+    #bus() {
+        const { width: w, height: h, length: l } = m.bus
+        const body = PropLibrary.#box(w, h - 0.35, l, 0, 0.35 + (h - 0.35) / 2)
+        const glass = PropLibrary.#merge([
+            PropLibrary.#box(w + 0.02, 1.0, l - 1.6, 0, 1.75, -0.3),
+            PropLibrary.#box(w + 0.02, 1.0, l - 0.6, 0, 3.5, 0),
+            PropLibrary.#box(w - 0.3, 1.3, 0.04, 0, 1.6, l / 2 + 0.01) // parabrisas inferior
+        ])
+        const sign = PropLibrary.#paint(PropLibrary.#box(w - 0.5, 0.35, 0.04, 0, h - 0.3, l / 2 + 0.01), [1, 0.6, 0.1])
+        return [
+            PropLibrary.#part('pintura', body, this.materials.paint, true, 'color'),
+            PropLibrary.#part('cristal', glass, this.materials.glass),
+            PropLibrary.#part('ruedas', PropLibrary.#wheels(w, 0.5, [l / 2 - 2.3, -l / 2 + 3, -l / 2 + 1.9]), this.materials.tyre),
+            PropLibrary.#part('luces', PropLibrary.#headlights(w, l, 0.8, [sign]), this.materials.lights, false, 'lights')
+        ]
+    }
+
+    /** Tranvía de dos pisos: caja alta y estrecha, faldón que tapa las ruedas y el trole. */
+    #tram() {
+        const { width: w, height: h, length: l } = m.tramCar
+        const body = PropLibrary.#merge([PropLibrary.#box(w, h - 0.5, l, 0, 0.5 + (h - 0.5) / 2), PropLibrary.#box(w * 0.9, 0.12, l - 0.4, 0, h + 0.02)])
+        const glass = PropLibrary.#merge([PropLibrary.#box(w + 0.02, 0.9, l - 2, 0, 1.75), PropLibrary.#box(w + 0.02, 0.9, l - 1, 0, 3.4)])
+        const trim = PropLibrary.#merge([
+            PropLibrary.#box(w - 0.1, 0.5, l - 0.8, 0, 0.25), // faldón
+            PropLibrary.#box(0.06, 0.06, 5, 0, h + 1.2, -1).rotateX(-0.45) // trole hacia la catenaria
+        ])
+        const sign = PropLibrary.#paint(PropLibrary.#box(w - 0.6, 0.3, 0.04, 0, h - 0.35, l / 2 + 0.01), [1, 0.85, 0.5])
+        return [
+            PropLibrary.#part('pintura', body, this.materials.paint, true, 'color'),
+            PropLibrary.#part('cristal', glass, this.materials.glass),
+            PropLibrary.#part('bajos', trim, this.materials.trim),
+            PropLibrary.#part('luces', PropLibrary.#headlights(w, l, 1.0, [sign]), this.materials.lights, false, 'lights')
+        ]
+    }
+
+    // ── Planta baja, fachada y azotea (sprint D4) ────────────────────
+    // Los paneles miden 1 × 1 y se escalan por instancia (scale) al ancho y alto de cada local.
+
+    /** Panel unitario apoyado en y = 0 que mira a +Z. */
+    #unitPanel(name, material, tint = 'color') {
+        return [PropLibrary.#part(name, new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), material, false, tint)]
+    }
+
+    #pier() {
+        return [PropLibrary.#part('pilar', PropLibrary.#box(0.5, 1, 0.2, 0, 0.5), this.materials.pier)]
+    }
+
+    #shutter() {
+        return [PropLibrary.#part('persiana', new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), this.materials.shutter, false, 'color')]
+    }
+
+    #signBand() {
+        return [PropLibrary.#part('rótulo', PropLibrary.#box(1, 1, 0.2, 0, 0, -0.1), this.materials.glow, false, 'color')]
+    }
+
+    /** Toldo: 1 m de ancho y 1 m de vuelo hacia +Z, inclinado hacia abajo. */
+    #awning() {
+        const top = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2 + 0.35).translate(0, -0.17, 0.47)
+        const valance = new THREE.PlaneGeometry(1, 0.25).translate(0, -0.46, 0.94)
+        return [PropLibrary.#part('lona', PropLibrary.#merge([top, valance]), this.materials.awning, true, 'color')]
+    }
+
+    #acUnit() {
+        const a = m.props.acUnit
+        const body = PropLibrary.#merge([
+            PropLibrary.#box(a.width, a.height, a.depth),
+            PropLibrary.#box(0.05, 0.05, a.depth + 0.15, -a.width / 2 + 0.1, -a.height / 2 - 0.03, -0.07), // soportes
+            PropLibrary.#box(0.05, 0.05, a.depth + 0.15, a.width / 2 - 0.1, -a.height / 2 - 0.03, -0.07)
+        ])
+        const grille = new THREE.CircleGeometry(0.17, 12).translate(a.width * 0.15, 0, a.depth / 2 + 0.005)
+        return [PropLibrary.#part('carcasa', body, this.materials.acUnit, false, 'color'), PropLibrary.#part('rejilla', grille, this.materials.trim)]
+    }
+
+    #waterTank() {
+        const t = m.props.waterTank
+        const tank = PropLibrary.#merge([
+            PropLibrary.#cylinder(t.radius, t.radius, t.height, 16, 0, t.legs + t.height / 2),
+            new THREE.ConeGeometry(t.radius * 1.05, 0.6, 16).translate(0, t.legs + t.height + 0.3, 0)
+        ])
+        const legs = PropLibrary.#merge(
+            [0, 1, 2, 3].map((i) => {
+                const a = (i / 4) * Math.PI * 2 + Math.PI / 4
+                return PropLibrary.#box(0.15, t.legs, 0.15, Math.cos(a) * t.radius * 0.75, t.legs / 2, Math.sin(a) * t.radius * 0.75)
+            })
+        )
+        return [PropLibrary.#part('depósito', tank, this.materials.pier, true), PropLibrary.#part('patas', legs, this.materials.roofMetal, true)]
+    }
+
+    /** Mástil (se escala en altura por instancia) con la luz roja de balizamiento en la punta. */
+    #antenna() {
+        const a = m.props.antenna
+        const mast = PropLibrary.#merge([
+            PropLibrary.#cylinder(a.radius, a.radius * 2, a.height, 5, 0, a.height / 2),
+            PropLibrary.#box(1.2, 0.04, 0.04, 0, a.height * 0.7),
+            PropLibrary.#box(0.8, 0.04, 0.04, 0, a.height * 0.85)
+        ])
+        const light = new THREE.SphereGeometry(0.14, 8, 6).translate(0, a.height + 0.1, 0)
+        return [PropLibrary.#part('mástil', mast, this.materials.roofMetal), PropLibrary.#part('baliza', light, this.materials.warning)]
+    }
+
+    #dish() {
+        const r = m.props.dish.radius
+        const dish = new THREE.SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 3.2).rotateX(-Math.PI / 2 + 0.6).translate(0, 1.2, 0)
+        const stand = PropLibrary.#cylinder(0.05, 0.07, 1.2, 6, 0, 0.6)
+        return [PropLibrary.#part('plato', dish, this.materials.acUnit), PropLibrary.#part('soporte', stand, this.materials.roofMetal)]
     }
 
     // ── Look y animación ──────────────────────────────────────────────

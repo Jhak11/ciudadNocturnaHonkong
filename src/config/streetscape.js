@@ -31,7 +31,13 @@ const streetscape = {
         bench: [1.9, 0.6],
         planter: [1.3, 0.7],
         signalPole: [0.4, 0.4],
-        keepLeft: [0.5, 0.5]
+        keepLeft: [0.5, 0.5],
+        // Vehículos: largo a lo largo de z (su frente mira a +Z antes de girar)
+        car: [1.9, 4.6],
+        taxi: [1.8, 4.5],
+        van: [1.95, 4.9],
+        bus: [2.6, 12.2],
+        tram: [2.5, 13.2]
     },
 
     // Zonas sin mobiliario alrededor de los pies de las entidades (radio en m)
@@ -62,6 +68,55 @@ const streetscape = {
         },
         bollards: { perCorner: 3, spacing: 1.5 },
         bins: { spacing: 40, strips: ['AI', 'AD'] }
+    },
+
+    // ── Vehículos (sprint D3): ciudad evacuada, abandonados o mal aparcados ─
+    // Por franja: { type, strip, at (0 = borde x0 de la franja, 1 = x1), z, dir (+1 hacia +Z, −1 hacia −Z),
+    //               yaw (grados respecto a la marcha: torcidos = abandonados), lights (faros encendidos) }
+    // Fuera de la avenida: { type, x, z, heading (grados; 0 = mira a +Z) }
+    vehicles: {
+        palette: {
+            car: ['#c9ccd1', '#2b2f36', '#7a1f24', '#e4e2dc', '#3b4a5c', '#8a8f96', '#1d3b2f'],
+            taxi: ['#c8202e'], // rojo: taxi urbano de Hong Kong
+            van: ['#e8e6e0', '#c9ccd1', '#9ba3ab'],
+            bus: ['#dcd4bc', '#c33b2a'],
+            tram: ['#2d6a45', '#1e5aa0', '#b23a2c']
+        },
+        S0: [
+            { type: 'taxi', strip: 'P3', at: 0.55, z: 1.5, dir: 1, yaw: 24, lights: true }, // atrapado en la caja amarilla
+            { type: 'car', strip: 'P2', at: 0.3, z: 18.5, dir: -1, yaw: 0, lights: true } // detenido en la línea
+        ],
+        S1: [
+            { type: 'taxi', strip: 'P4', at: 0.85, z: 24, dir: 1, yaw: 0 }, // cola de taxis junto al bordillo
+            { type: 'taxi', strip: 'P4', at: 0.85, z: 30, dir: 1, yaw: 3 },
+            { type: 'taxi', strip: 'P4', at: 0.8, z: 36, dir: 1, yaw: -6, lights: true },
+            { type: 'bus', strip: 'P4', at: 0.45, z: 50, dir: 1, yaw: 2 },
+            { type: 'car', strip: 'P3', at: 0.5, z: 32, dir: 1, yaw: 32 },
+            { type: 'van', strip: 'P2', at: 0.4, z: 42, dir: -1, yaw: -12 }
+        ],
+        S2: [
+            { type: 'tram', strip: 'TR', track: 0, z: -28, dir: -1, yaw: 0, lights: true }, // detenido en su vía
+            { type: 'car', strip: 'P3', at: 0.4, z: -26, dir: 1, yaw: 48 },
+            { type: 'car', strip: 'P4', at: 0.85, z: -20, dir: 1, yaw: -4 },
+            { type: 'van', strip: 'P4', at: 0.82, z: -68, dir: 1, yaw: 0 },
+            { type: 'car', strip: 'P2', at: 0.6, z: -66, dir: -1, yaw: -35, lights: true },
+            { type: 'taxi', strip: 'P3', at: 0.3, z: -70, dir: 1, yaw: 10 }
+        ],
+        // Calle transversal del cruce hero (va a lo largo de x): coches aparcados
+        street: [
+            { type: 'car', x: -50, z: 3, heading: 90 },
+            { type: 'van', x: -58, z: 3.2, heading: 90 },
+            { type: 'car', x: -66, z: -3, heading: -90 },
+            { type: 'taxi', x: 40, z: -3, heading: -90, lights: true }
+        ]
+    },
+
+    // ── Planta baja y fachadas por ID (sprint D4): los ajustes están en cityPlan.buildingOverrides ─
+    dressing: {
+        shopGlass: ['#ffe6c4', '#fff2dc', '#ffd9a8', '#e8f0ff', '#ffe0ec'], // tonos de escaparate
+        bands: ['#d6303c', '#e0457a', '#2f7fd6', '#f2b21e', '#3fae6a'], // franjas de rótulo sin texto
+        shutters: ['#8b9097', '#6f7a72', '#9a9488'],
+        shutteredShare: 0.4 // en 'shops': parte de los locales cerrados (ciudad evacuada)
     },
 
     // ── Composición por sección (sprint D1: S0–S2; el resto, sprint D5) ─

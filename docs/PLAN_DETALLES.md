@@ -337,7 +337,8 @@ capturas (hero + `peaton` o `suelo`).
 | **D5** Partitura | Avenida no monótona | temas de S3 (obras), S4 (evacuación, luces intermitentes), S5 (destrucción), S6 (cotidiano); reglas base fuera de la escena | recorrido en vuelo libre variado |
 | **D6** Integración | Cerrar | recaptura de reflejos; luces de emergencia en la lluvia; repaso desde varias vistas; docs (`SISTEMAS.md`, metodología) | escena principal detallada y documentada |
 
-**Progreso.** D0, D1 y D2 hechos. Diferencias con lo previsto: las reglas viven como métodos del
+**Progreso.** D0–D4 hechos. D3: 18 vehículos en S0–S2 y la calle hero (tranvía en S2). D4: H01–H05,
+AD-03 y AD-04 vestidos (`azotea 'sign'` y `scaffold` quedan para D5). Diferencias con lo previsto: las reglas viven como métodos del
 planner (no en un `rules.js` aparte); la rejilla es de 25 cm (con 50 cm la barandilla chocaba con
 todo); `BuildingRegistry` es `City.registry` (un `Map`). Las barandillas sólidas de Avenue se
 sustituyeron por módulos de barrotes, y las líneas de carril ya no cruzan las intersecciones.

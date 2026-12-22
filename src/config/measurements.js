@@ -38,13 +38,22 @@ const measurements = {
         signalPole: { height: 3.6, radius: 0.07 },
         vehicleHead: { width: 0.32, height: 0.95, depth: 0.25, at: 2.9 }, // `at`: altura del centro
         pedHead: { width: 0.3, height: 0.6, depth: 0.2, at: 2.2 },
-        keepLeft: { height: 1.25, width: 0.4 } // baliza iluminada "keep left" en la punta de las medianas
+        keepLeft: { height: 1.25, width: 0.4 }, // baliza iluminada "keep left" en la punta de las medianas
+        // Planta baja y fachada (sprint D4)
+        groundFloor: { height: 4.5, bay: 4.5, glass: 3.0, band: 0.8 }, // bay: ancho de un local
+        acUnit: { width: 0.8, height: 0.5, depth: 0.3 },
+        waterTank: { radius: 1.3, height: 2.2, legs: 1.4 },
+        antenna: { height: 6, radius: 0.05 },
+        dish: { radius: 0.7 }
     },
 
     // Referencias de escala
     human: 1.75,
     car: { width: 1.8, height: 1.5, length: 4.5 },
+    taxi: { width: 1.7, height: 1.5, length: 4.4 }, // Toyota Crown Comfort, el taxi rojo de Hong Kong
+    van: { width: 1.85, height: 1.95, length: 4.8 },
     bus: { width: 2.5, height: 4.4, length: 12 }, // autobús de dos pisos
+    tramCar: { width: 2.4, height: 4.3, length: 13 }, // tranvía de dos pisos (Ding Ding)
 
     // Personajes (proxies). Decisión de diseño: el robot conserva su altura canónica de 79 m.
     // La ciudad usa la escala de la imagen (cámara a 22 m), donde el robot dibujado mediría ~56 m,
