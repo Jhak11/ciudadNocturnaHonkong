@@ -31,7 +31,7 @@ export default class NeonSign {
         const chars = [...(def.text ?? ' ')].length
         this.material = new NeonMaterial({
             map: this.texture,
-            intensity: def.intensity ?? (def.kind === 'lightbox' || def.kind === 'poster' ? 1.6 : 3),
+            intensity: def.intensity ?? (def.kind === 'lightbox' || def.kind === 'poster' ? 1.2 : 3),
             additive: def.kind === 'neon' || def.kind === 'emblem',
             flicker: def.flicker ?? 'none',
             segments: chars,

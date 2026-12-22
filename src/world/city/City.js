@@ -151,6 +151,7 @@ export default class City extends THREE.EventDispatcher {
         if (this.signage) this.signage.group.visible = Boolean(look.signs)
         this.windowMaterial.windowsEnabled = look.windows
         WetAsphaltMaterial.shared.uWetness.value = look.wetness ?? 0
+        WetAsphaltMaterial.shared.uRipples.value = look.rain ? 1 : 0
         this.setColorMode(look.cityColors)
         this.debugColorMode?.updateDisplay()
     }
@@ -332,6 +333,7 @@ export default class City extends THREE.EventDispatcher {
     update(elapsed) {
         this.windowMaterial.update(elapsed)
         Signage.update(elapsed)
+        WetAsphaltMaterial.shared.uTime.value = elapsed
     }
 
     dispose() {

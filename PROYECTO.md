@@ -188,7 +188,7 @@ Proyecto3DPacificRim/
     │   └── Resources.js        # Carga texturas/GLTF/Draco según sources.js; emite 'progress' y 'ready'
     │
     ├── postprocessing/
-    │   └── PostProcessing.js   # EffectComposer: RenderPass → UnrealBloomPass → OutputPass
+    │   └── PostProcessing.js   # EffectComposer: RenderPass (HDR) → UnrealBloomPass → OutputPass (Fase 8)
     │
     ├── world/                  # Todo lo que "vive" en la escena
     │   ├── World.js            # Crea Environment, City y (después) Entities cuando Resources está listo
@@ -241,7 +241,7 @@ Proyecto3DPacificRim/
     │   │              # fragment_pars (computeFacade), albedo, roughness, emissive, debug
     │   ├── asphalt/   # vertex_pars/main, fragment_pars, albedo, roughness, normal (Fase 6)
     │   ├── neon/      # fragment_pars (parpadeo), flicker, fog_additive (Fase 7)
-    │   ├── rain/      { vertex.glsl, fragment.glsl }
+    │   ├── rain/      { vertex.glsl, fragment.glsl } # partículas en GPU (Fase 9)
     │   ├── sky/       { vertex.glsl, fragment.glsl }
     │   └── beam/      { vertex.glsl, fragment.glsl }
     │
@@ -363,13 +363,15 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 ### Fase 8 · Post-procesado: Bloom
 - **Hacer**: `PostProcessing` con `EffectComposer` → `RenderPass` → `UnrealBloomPass` → `OutputPass`; parámetros en la GUI; resize del composer. Opcional: *bloom selectivo* por capas.
 - **Aprender**: *render targets* (renderizar a textura), cadena de passes, umbral de luminancia, HDR, por qué el tone mapping va al final.
-- **Entregable**: el "glow" característico de la imagen de referencia.
+- **Hecho**: `PostProcessing` (RenderPass HalfFloat + MSAA → UnrealBloomPass → OutputPass); el tone mapping pasa al OutputPass; `look.bloom` (null en greybox → render directo). Ver [docs/METODOLOGIA_POSTPROCESADO.md](docs/METODOLOGIA_POSTPROCESADO.md).
+- **Entregable**: el "glow" característico de la imagen de referencia. ✅ umbral 2: neón y farolas con halo; greybox idéntico.
 - **Preguntas**: ¿Por qué el bloom necesita valores de color mayores que 1.0?
 
 ### Fase 9 · Lluvia
 - **Hacer**: `Rain`: miles de partículas (`Points` o líneas finas instanciadas) con posición inicial aleatoria; caída calculada en el **vertex shader** con `mod(posición - velocidad * tiempo, altura)`; volumen que sigue a la cámara; mezcla aditiva; ligera inclinación por viento.
 - **Aprender**: sistemas de partículas en GPU, `BufferAttribute` personalizados, `depthWrite`/`blending`, por qué animar en GPU y no en JS.
-- **Entregable**: lluvia densa a 60 FPS.
+- **Hecho**: `Rain` (24 000 estrías en un `InstancedBufferGeometry`, caída y envoltura con `mod` alrededor de la cámara en el vertex shader, ancho mínimo de 1 píxel), ondas de gotas en los charcos (`WetAsphaltMaterial`), preset `suelo`. Ver [docs/METODOLOGIA_LLUVIA.md](docs/METODOLOGIA_LLUVIA.md).
+- **Entregable**: lluvia densa a 60 FPS. ✅ 1 draw call; funciona en todas las vistas.
 - **Preguntas**: ¿Qué cuesta más: mover 20 000 partículas en JS o en el shader? ¿Por qué?
 
 ### Fase 10 · Atmósfera: cielo y reflectores

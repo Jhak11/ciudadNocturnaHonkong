@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import Engine from '../../core/Engine.js'
 import Lighting from './Lighting.js'
 import Sky from './Sky.js'
+import Rain from './Rain.js'
 
 /**
  * Environment — todo lo atmosférico: cielo, niebla y luces.
@@ -23,6 +24,8 @@ export default class Environment {
         this.lighting = new Lighting(this.scene)
         this.sky = new Sky()
         this.fog = new THREE.FogExp2('#000000', 0)
+        this.rain = new Rain()
+        this.scene.add(this.rain.group)
     }
 
     setLook(look) {
@@ -44,6 +47,7 @@ export default class Environment {
             this.scene.fog = null
         }
 
+        this.rain.setLook(look.rain)
         this.lighting.setLook(look)
         this.lighting.syncDebug()
         this.debugFolder?.controllersRecursive().forEach((c) => c.updateDisplay())
@@ -55,16 +59,19 @@ export default class Environment {
         folder.add(this.fog, 'density', 0, 0.005, 0.00005).name('Niebla · densidad')
         folder.addColor(this.fog, 'color').name('Niebla · color')
         this.lighting.setDebug(folder)
+        this.rain.setDebug(folder.addFolder('Lluvia (Fase 9)').close())
     }
 
-    update() {
+    update(delta, elapsed) {
         this.sky.update(this.camera.instance)
         this.lighting.update(this.camera.instance)
+        this.rain.update(this.camera.instance, elapsed, this.engine.sizes.height)
     }
 
     dispose() {
         this.lighting.dispose()
         this.sky.dispose()
+        this.rain.dispose()
         this.scene.fog = null
     }
 }

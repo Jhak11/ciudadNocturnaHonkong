@@ -73,7 +73,7 @@ export default class World {
     applyLook(name) {
         const look = this.looks[name]
         this.lookName = name
-        this.engine.renderer.setLook(look.renderer)
+        this.engine.renderer.setLook({ ...look.renderer, bloom: look.bloom })
         this.environment.setLook(look)
         this.city.setLook(look)
         this.scaleReferences.group.visible = look.scaleReferences
@@ -97,7 +97,7 @@ export default class World {
         this.lastCapture = this.engine.time.elapsed
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
-        const envMap = this.reflections.capture([...this.city.groundObjects, ...this.proxies.map((p) => p.group)])
+        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.rain.group, ...this.proxies.map((p) => p.group)])
         this.city.setEnvironment(envMap, params.intensity)
     }
 

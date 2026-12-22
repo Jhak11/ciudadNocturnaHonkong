@@ -32,7 +32,9 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Atributos por instancia | 5 | `BuildingInstances.js`, `shaders/windows/` | variar cada copia de un InstancedMesh en el shader |
 | Environment map capturado | 6 | `environment/Reflections.js` | reflejos en el Jaeger (metal), charcos, cristales |
 | Letreros desde datos + CanvasTexture | 7 | `city/NeonSign.js`, `city/Signage.js` | cualquier texto o imagen generada en el navegador |
-| Validación | 2–7 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
+| Post-procesado (bloom) | 8 | `postprocessing/PostProcessing.js` | cualquier efecto de pantalla (viñeta, grano, aberración) |
+| Partículas en GPU | 9 | `environment/Rain.js`, `shaders/rain/` | nieve, chispas, ceniza, polvo |
+| Validación | 2–9 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
 
 ---
 
@@ -284,6 +286,28 @@ punto de captura, a nivel de calle bajo la cámara y como mucho cada 2 s.
 - `CanvasTexture` sirve para cualquier imagen generada: pantallas gigantes, matrículas, carteles
   de "evacuación" animados (redibujar el canvas y `texture.needsUpdate = true`).
 - `NeonMaterial` sirve para las luces del Jaeger y de vehículos.
+
+## Fase 8 · Post-procesado
+
+`PostProcessing` encadena passes sobre la imagen: `RenderPass` (escena → textura HDR HalfFloat con
+MSAA), `UnrealBloomPass` y `OutputPass` (exposición, tone mapping y sRGB, una sola vez y al final).
+`look.bloom = null` desactiva la cadena (render directo).
+
+**Reutilizar.** Añadir un pass es `composer.addPass(pass)` **antes** del `OutputPass`: viñeta, grano
+de película, aberración cromática o un `ShaderPass` propio (p. ej. gotas en la lente). Para un
+*bloom selectivo* (solo el neón), se renderiza una capa (`layers`) aparte y se combina.
+
+## Fase 9 · Partículas en GPU
+
+`Rain`: un quad instanciado N veces con atributos estáticos por instancia (`aOffset`, `aSeed`). El
+vertex shader calcula la posición con el tiempo y la envuelve con `mod` en una caja centrada en la
+cámara. La CPU solo actualiza dos uniforms por frame. Detalles: ancho mínimo de un píxel con
+opacidad compensada, mezcla aditiva, niebla que apaga.
+
+**Reutilizar.** Cambiando velocidad, forma y fragment shader: nieve (lenta, con oscilación lateral),
+ceniza, chispas del combate (velocidad radial desde un punto y gravedad) o polvo. Las ondas de los
+charcos (`rippleSlope` en `shaders/asphalt/fragment_pars.glsl`) son un patrón reutilizable de
+"eventos aleatorios por celda": por ejemplo, para el parpadeo de luces de la ciudad.
 
 ## Validación (todas las fases)
 

@@ -29,7 +29,9 @@ export default class WetAsphaltMaterial extends THREE.MeshStandardMaterial {
     static shared = {
         uWetness: { value: 1 },
         uPuddleScale: { value: 0.08 },
-        uBumpStrength: { value: 0.1 }
+        uBumpStrength: { value: 0.1 },
+        uTime: { value: 0 },
+        uRipples: { value: 0 } // Fase 9: lo enciende la lluvia
     }
 
     /**
@@ -77,5 +79,6 @@ export default class WetAsphaltMaterial extends THREE.MeshStandardMaterial {
         folder.add(s.uWetness, 'value', 0, 1, 0.01).name('Humedad')
         folder.add(s.uPuddleScale, 'value', 0.01, 0.3, 0.005).name('Escala de charcos (1/m)')
         folder.add(s.uBumpStrength, 'value', 0, 0.5, 0.01).name('Relieve del grano')
+        folder.add(s.uRipples, 'value', 0, 2, 0.01).name('Ondas de lluvia')
     }
 }

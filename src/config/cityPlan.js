@@ -181,7 +181,7 @@ const cityPlan = {
     signs: [
         // Azotea del edificio de esquina: banda roja de un banco (píxeles 625–675 × 125–135)
         { name: 'Banco (azotea)', kind: 'lightbox', text: '恒信銀行', color: '#ffffff', background: '#d01a22',
-          position: [-45.2, 68.2, -14.3], size: [8, 3.1], facing: 'z', intensity: 2.2,
+          position: [-45.2, 68.2, -14.3], size: [8, 3.1], facing: 'z', intensity: 1.3,
           light: { color: '#ff2a2a', intensity: 160, distance: 30, offset: 4 } },
         { name: 'Caja dorada (azotea)', kind: 'neon', text: '金', color: '#ffb21e',
           position: [-39.9, 68.5, -14.3], size: [2.4, 3.4], facing: 'z', flicker: 'buzz' },
@@ -203,7 +203,7 @@ const cityPlan = {
           position: [-36.4, 4, -13.4], size: [5.4, 1.3], facing: 'z', intensity: 1.8 },
         // Lado de la avenida: caja de luz vertical blanca (en bandera, perpendicular a la fachada)
         { name: 'Caja vertical blanca', kind: 'lightbox', text: '藥房', color: '#c0262a', background: '#f4f1ea',
-          position: [-30.6, 13.9, -56.6], size: [5.2, 15.3], facing: 'z', intensity: 1.6,
+          position: [-30.6, 13.9, -56.6], size: [5.2, 15.3], facing: 'z', intensity: 0.8,
           light: { color: '#fff1dc', intensity: 90, distance: 22, offset: 2 } },
         // Torres medias (manzana 4). Sus posiciones salen de trazar el rayo del píxel de la referencia
         // contra las cajas que genera CityPlanner (mismo seed → mismas torres):

@@ -27,7 +27,8 @@ const config = {
             aerea: { position: [380, 560, 460], target: [-40, 0, -250], fov: 45 },
             planta: { position: [-40, 1400, -300], target: [-40, 0, -301], fov: 45 },
             peaton: { position: [-26, 1.7, 2], target: [-10, 20, -80], fov: 60 },
-            avenida: { position: [0, 7, -95], target: [0, 5, -500], fov: 50 } // a ras de calle, delante del robot
+            avenida: { position: [0, 7, -95], target: [0, 5, -500], fov: 50 }, // a ras de calle, delante del robot
+            suelo: { position: [8, 1.8, 20], target: [2, 0, 8], fov: 55 } // calzada de cerca: charcos, grano y ondas de lluvia
         },
         defaultPreset: 'hero'
     },
@@ -84,6 +85,8 @@ const config = {
             windows: false,
             wetness: 0,
             reflections: null,
+            bloom: null,
+            rain: null,
             signs: false,
             surfaces: {}, // los colores de config.greybox
             scaleReferences: true
@@ -115,6 +118,20 @@ const config = {
             wetness: 1,
             reflections: { position: [0, 2.5, -45], intensity: 1, followDistance: 150 },
             signs: true, // Fase 7
+            // Fase 8: umbral en luz LINEAL antes de la exposición (neón 2–4, farolas 4, ventanas ~1)
+            bloom: { strength: 0.45, radius: 0.45, threshold: 2 },
+            // Fase 9: lluvia en un volumen de 90 × 50 × 90 m que sigue a la cámara.
+            // Una gota cae a ~9 m/s; con una exposición de ~1/15 s deja una estría de ~0.6 m
+            rain: {
+                count: 24000,
+                volume: [90, 50, 90],
+                speed: 9,
+                wind: [1.2, -0.6],
+                length: 0.6,
+                width: 0.012,
+                color: '#c9c4bd',
+                opacity: 0.9
+            },
             // Albedos de las superficies (el color propio, sin luz)
             surfaces: {
                 ground: '#3a3835',

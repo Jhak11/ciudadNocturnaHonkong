@@ -15,7 +15,7 @@ npm run build    # compila a dist/
 Abrir con `#debug` al final de la URL (`http://localhost:5173/#debug`) para ver el panel de ajustes y los FPS.
 
 Parámetros de URL:
-- `?preset=hero|aerea|planta|peaton|avenida` — encuadre inicial de la cámara
+- `?preset=hero|aerea|planta|peaton|avenida|suelo` — encuadre inicial de la cámara (`suelo`: calzada de cerca, charcos y ondas de lluvia)
 - `?ref=0.5` — superpone la imagen de referencia con esa opacidad (camera match)
 - `?refimg=greybox|color|original` — qué referencia superponer (por defecto `greybox`)
 - `?proxies=0` — oculta los proxies del robot y la criatura
