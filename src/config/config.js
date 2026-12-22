@@ -60,6 +60,76 @@ const config = {
         zones: { hero: '#d9a441', mid: '#8d939b', skyline: '#5f6e80' },
         jaeger: '#3d7bd6',
         kaiju: '#d6603d'
+    },
+
+    /**
+     * Looks: TODO lo que define el aspecto de la escena en un solo objeto.
+     * `?look=greybox` conserva el greybox de la Fase 2 (para el camera match).
+     * Los colores son hex sRGB; THREE.Color los convierte al espacio lineal.
+     * Guion de luz y medidas: docs/METODOLOGIA_ILUMINACION.md
+     */
+    looks: {
+        default: 'noche',
+
+        greybox: {
+            renderer: { toneMapping: 'No', exposure: 1, shadows: false },
+            background: '#a9b4bf',
+            sky: null,
+            fog: null,
+            hemisphere: { sky: '#e8f0ff', ground: '#3a3530', intensity: 1.6 },
+            key: { color: '#ffffff', intensity: 2.2, direction: [180, 300, 120], shadows: false },
+            streetLights: null,
+            cityColors: 'masas',
+            surfaces: {}, // los colores de config.greybox
+            scaleReferences: true
+        },
+
+        noche: {
+            renderer: { toneMapping: 'ACESFilmic', exposure: 2.4, shadows: true },
+            background: null,
+            // Capa 1: cielo con contaminación lumínica (más claro y cálido en el horizonte)
+            sky: { zenith: '#05060a', middle: '#232533', horizon: '#5c555c', middleAt: 0.3, zenithAt: 0.6 },
+            // La niebla tiene el color del horizonte: lo lejano se ACLARA (luz de la ciudad dispersada)
+            fog: { color: '#4c4752', density: 0.0012 },
+            // Capa 2: ambiente. Cielo azul violáceo arriba, rebote cálido de la calle abajo
+            hemisphere: { sky: '#6f7685', ground: '#615544', intensity: 0.7 },
+            // Capa 3: luz clave fría y débil (resplandor del cielo) con sombras sobre la zona hero
+            key: {
+                color: '#b8c2e8',
+                intensity: 0.6,
+                direction: [220, 380, 160], // desde arriba, del lado de la avenida
+                shadows: true,
+                shadowCenter: [-30, 0, -15],
+                shadowSize: 320 // m: lado del área con sombras (cámara ortográfica de la luz)
+            },
+            // Capa 4: farolas. Todas emisivas (falsas) y solo las más cercanas al foco son luces reales
+            streetLights: { color: '#ffd2a6', intensity: 260, distance: 55, count: 8, focusDistance: 95 }, // foco: 95 m delante de la cámara
+            cityColors: 'realista',
+            // Albedos de las superficies (el color propio, sin luz)
+            surfaces: {
+                ground: '#4a4743',
+                sidewalk: '#6b665e',
+                median: '#77736c',
+                tramLane: '#403d39',
+                trackBed: '#2c2a28',
+                railing: '#2a2c2f',
+                tramStop: '#b9b2a2'
+            },
+            scaleReferences: false
+        }
+    },
+
+    /**
+     * Albedos de fachada para el modo de color 'realista'. Cada edificio elige uno con
+     * un hash de su nombre: el color es estable aunque cambie la semilla de la ciudad.
+     * Los edificios hero pueden fijar el suyo con `facade` en cityPlan.js.
+     */
+    facades: {
+        residential: ['#c4b8ad', '#b4ada6', '#cbbfb3', '#a7a29c', '#c0b1a6', '#b9b4ae'],
+        office: ['#4c535d', '#3f4651', '#5c6169', '#373d46'],
+        podium: ['#c9b999', '#baab90', '#ab9f8b', '#c2b5a3'],
+        crown: ['#5c5f65', '#4f5258'],
+        officeChance: { hero: 0, mid: 0.45, skyline: 0.75 } // probabilidad de torre de oficinas (vidrio oscuro)
     }
 }
 

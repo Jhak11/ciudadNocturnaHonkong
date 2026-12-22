@@ -7,9 +7,13 @@ import config from '../config/config.js'
  *
  * Aquí se concentran las decisiones globales de imagen:
  *   - espacio de color de salida (sRGB)
- *   - tone mapping (Fase 4)
+ *   - tone mapping y exposición (Fase 4)
  *   - sombras (Fase 4)
  *   - pixel ratio
+ *
+ * Flujo de color (linear workflow):
+ *   colores hex (sRGB) → THREE.Color los pasa a LINEAL → los shaders suman luz en lineal (HDR, puede pasar de 1)
+ *   → tone mapping comprime el rango a [0, 1] → se codifica a sRGB para el monitor.
  */
 export default class Renderer {
     constructor() {
@@ -33,7 +37,23 @@ export default class Renderer {
         // Los shaders trabajan en espacio lineal; al final se convierte a sRGB para el monitor.
         this.instance.outputColorSpace = THREE.SRGBColorSpace
         this.instance.setClearColor(config.renderer.clearColor)
+        // PCFSoft: filtra varias muestras del shadow map → bordes de sombra suaves
+        this.instance.shadowMap.type = THREE.PCFSoftShadowMap
         this.resize()
+    }
+
+    /**
+     * Aplica la parte del look que es del renderer.
+     *   toneMapping 'ACESFilmic': curva de cine; satura poco los brillos y conserva el detalle en sombras
+     *   exposure: multiplica la luz ANTES del tone mapping (como el diafragma de una cámara)
+     * Cambiar el tone mapping o activar las sombras cambia el código de los shaders:
+     * Three.js recompila los programas que lo necesiten.
+     */
+    setLook({ toneMapping, exposure, shadows }) {
+        this.instance.toneMapping = THREE[`${toneMapping}ToneMapping`]
+        this.instance.toneMappingExposure = exposure
+        this.instance.shadowMap.enabled = shadows
+        this.exposureController?.updateDisplay()
     }
 
     /** Arranca el bucle de render. El navegador llama `callback(timestamp)` en cada refresco. */
@@ -58,6 +78,7 @@ export default class Renderer {
         if (!folder) return
         folder.add(this.stats, 'drawCalls').name('Draw calls').disable().listen()
         folder.add(this.stats, 'triangles').name('Triángulos').disable().listen()
+        this.exposureController = folder.add(this.instance, 'toneMappingExposure', 0, 4, 0.01).name('Exposición')
         folder.add({ run: () => this.benchmark() }, 'run').name('Medir 200 frames')
         folder.add(this.benchmarkResult, 'cpu').name('CPU ms/frame').disable().listen()
         folder.add(this.benchmarkResult, 'total').name('Total ms/frame').disable().listen()

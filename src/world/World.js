@@ -12,6 +12,8 @@ import config from '../config/config.js'
  * porque más adelante los objetos usarán modelos y texturas cargados.
  *
  * Fase 2 (greybox): entorno neutro + ciudad en 3 zonas + proxies + referencias de escala.
+ * Fase 4: "looks" (config.looks): greybox o noche, aplicados a renderer, entorno y ciudad.
+ *         `?look=greybox` conserva el aspecto de la Fase 2.
  */
 export default class World {
     constructor() {
@@ -27,6 +29,9 @@ export default class World {
     #build() {
         this.environment = new Environment()
         this.city = new City()
+        // Las farolas las crea la ciudad y las luces reales las gestiona el entorno
+        this.environment.lighting.setLamps(this.city.props.lamps)
+        this.city.addEventListener('build', ({ lamps }) => this.environment.lighting.setLamps(lamps))
 
         // Proxies de los modelos de Blender. Al moverlos desde la GUI, la ciudad
         // se regenera para despejar su nuevo espacio (clearance).
@@ -35,6 +40,7 @@ export default class World {
         this.proxies = Object.entries(this.city.params.entities).map(([key, params]) => {
             const proxy = new EntityProxy(params, config.greybox[key])
             proxy.group.visible = showProxies
+            proxy.group.traverse((object) => (object.castShadow = object.isMesh))
             proxy.setDebug(this.debug.folder(params.label)?.close(), (position) => {
                 params.position = position
                 this.city.rebuild()
@@ -46,7 +52,38 @@ export default class World {
         this.scaleReferences = new ScaleReferences(this.scene, this.city.layout.bounds)
         this.scaleReferences.setDebug(this.debug.folder('Escala')?.close())
 
+        // Copia de los looks: la GUI los modifica sin tocar config
+        this.looks = structuredClone(config.looks)
+        const requested = new URLSearchParams(window.location.search).get('look')
+        this.lookName = this.looks[requested] ? requested : this.looks.default
+        this.#setDebug()
+        this.applyLook(this.lookName)
+
         this.isBuilt = true
+    }
+
+    /** Aplica un look a todas las piezas que dependen de él. */
+    applyLook(name) {
+        const look = this.looks[name]
+        this.lookName = name
+        this.engine.renderer.setLook(look.renderer)
+        this.environment.setLook(look)
+        this.city.setLook(look)
+        this.scaleReferences.group.visible = look.scaleReferences
+        // Niebla y sombras entran en el código del shader: marcar los materiales para recompilar
+        this.scene.traverse((object) => {
+            if (object.material) [].concat(object.material).forEach((m) => (m.needsUpdate = true))
+        })
+    }
+
+    #setDebug() {
+        const folder = this.debug.folder('Entorno')
+        if (!folder) return
+        folder
+            .add(this, 'lookName', Object.keys(this.looks).filter((k) => k !== 'default'))
+            .name('Look')
+            .onChange((name) => this.applyLook(name))
+        this.environment.setDebug(folder)
     }
 
     update(delta, elapsed) {

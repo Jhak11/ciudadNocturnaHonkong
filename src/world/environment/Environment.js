@@ -1,25 +1,70 @@
+import * as THREE from 'three'
 import Engine from '../../core/Engine.js'
 import Lighting from './Lighting.js'
+import Sky from './Sky.js'
 
 /**
- * Environment — orquesta todo lo atmosférico: luces, niebla, cielo, lluvia, reflectores.
+ * Environment — todo lo atmosférico: cielo, niebla y luces.
  *
- * Fase 2: solo la iluminación neutra del greybox.
- * Próximas fases: niebla (4), Sky (10), Rain (9), Searchlights (10).
+ * Fase 4: aplica un "look" (config.looks): fondo o cielo con gradiente, FogExp2 y las capas de luz.
+ * Próximas fases: Rain (9), Sky con nubes y Searchlights (10).
+ *
+ * FogExp2: factor = 1 − e^(−(densidad · distancia)²). Con densidad 0.001:
+ *   ~20 % de niebla a 470 m (torre del fondo), ~90 % a 1500 m (horizonte).
+ * La niebla se mezcla en el fragment shader de cada material: no cuesta draw calls.
  */
 export default class Environment {
     constructor() {
         this.engine = new Engine()
         this.scene = this.engine.scene
+        this.camera = this.engine.camera
         this.debug = this.engine.debug
 
         this.lighting = new Lighting(this.scene)
-        this.lighting.setDebug(this.debug.folder('Entorno'))
+        this.sky = new Sky()
+        this.fog = new THREE.FogExp2('#000000', 0)
     }
 
-    update() {}
+    setLook(look) {
+        this.look = look
+        this.scene.background = look.background ? new THREE.Color(look.background) : null
+
+        if (look.sky) {
+            this.sky.setColors(look.sky)
+            this.scene.add(this.sky.mesh)
+        } else {
+            this.sky.mesh.removeFromParent()
+        }
+
+        if (look.fog) {
+            this.fog.color.set(look.fog.color)
+            this.fog.density = look.fog.density
+            this.scene.fog = this.fog
+        } else {
+            this.scene.fog = null
+        }
+
+        this.lighting.setLook(look)
+        this.lighting.syncDebug()
+        this.debugFolder?.controllersRecursive().forEach((c) => c.updateDisplay())
+    }
+
+    setDebug(folder) {
+        if (!folder) return
+        this.debugFolder = folder
+        folder.add(this.fog, 'density', 0, 0.005, 0.00005).name('Niebla · densidad')
+        folder.addColor(this.fog, 'color').name('Niebla · color')
+        this.lighting.setDebug(folder)
+    }
+
+    update() {
+        this.sky.update(this.camera.instance)
+        this.lighting.update(this.camera.instance)
+    }
 
     dispose() {
         this.lighting.dispose()
+        this.sky.dispose()
+        this.scene.fog = null
     }
 }

@@ -17,6 +17,7 @@ export default class HeroZone {
             name: def.name,
             zone: 'hero',
             archetype: 'hero',
+            facade: def.facade, // albedo medido en la referencia a color (opcional)
             masses: BuildingMassing.stack(def.masses, this.baseY),
             footprint: def.masses[0].rect
         }))

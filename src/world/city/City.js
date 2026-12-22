@@ -3,6 +3,7 @@ import Engine from '../../core/Engine.js'
 import CityPlanner from './layout/CityPlanner.js'
 import Street from './Street.js'
 import Avenue from './Avenue.js'
+import StreetProps from './StreetProps.js'
 import Building from './Building.js'
 import BuildingInstances from './BuildingInstances.js'
 import config from '../../config/config.js'
@@ -13,16 +14,22 @@ import cityPlan from '../../config/cityPlan.js'
  *
  *   1. CityPlanner genera los datos de las 3 zonas (hero, media, horizonte)
  *   2. Camera-first: THREE.Frustum descarta lo que la cámara hero no ve
- *   3. Street (suelo y aceras) + Avenue (sección transversal) + edificios visibles
+ *   3. Street (suelo y aceras) + Avenue (sección transversal) + StreetProps (farolas) + edificios
  *
  * Edificios (Fase 3): por defecto, todas las masas en UN InstancedMesh (BuildingInstances).
  * Con `?instancing=0` o desde la GUI se vuelve a un mesh por masa (Building), para comparar.
  *
- * Los parámetros se copian de cityPlan para que la GUI los cambie sin
- * tocar los originales; `rebuild()` regenera todo.
+ * Color de los edificios (`colorMode`):
+ *   'realista' → albedo de fachada (config.facades, o `facade` del edificio hero)   (Fase 4)
+ *   'masas'    → un tono por tipo de masa (podio, torre, corona)                       (Fase 2)
+ *   'zonas'    → un tono por zona de profundidad                                       (Fase 2)
+ *
+ * Emite 'build' después de cada (re)construcción, con las farolas nuevas.
+ * Los parámetros se copian de cityPlan para que la GUI los cambie sin tocar los originales.
  */
-export default class City {
+export default class City extends THREE.EventDispatcher {
     constructor() {
+        super()
         this.engine = new Engine()
         this.scene = this.engine.scene
         this.debug = this.engine.debug
@@ -39,10 +46,12 @@ export default class City {
         this.#setDebug()
     }
 
+    // ── Materiales y colores ──────────────────────────────────────────
+
     /** Pocos materiales compartidos: menos cambios de estado en la GPU. */
     #createMaterials() {
         const c = config.greybox
-        const standard = (color) => new THREE.MeshStandardMaterial({ color, roughness: 0.9 })
+        const standard = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness })
         const mapOf = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, standard(v)]))
 
         this.materials = {
@@ -55,20 +64,68 @@ export default class City {
             rail: new THREE.MeshStandardMaterial({ color: c.rail, roughness: 0.4, metalness: 0.8 }),
             tramStop: standard(c.tramStop),
             roadLine: new THREE.MeshBasicMaterial({ color: c.roadLine }),
+            lampPost: new THREE.MeshStandardMaterial({ color: '#3a3d42', roughness: 0.6, metalness: 0.5 }),
+            // Emisiva: color > 1 en espacio lineal (HDR). Brilla sin recibir luz.
+            lampHead: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc27a').multiplyScalar(4) }),
             roles: mapOf(c.roles),
             zones: mapOf(c.zones)
         }
+        // Colores del greybox de las superficies que un look puede cambiar
+        this.surfaceDefaults = Object.fromEntries(Object.keys(this.materials).filter((k) => typeof c[k] === 'string').map((k) => [k, c[k]]))
 
         // Para el modo instanciado: un color por instancia en vez de un material por rol/zona.
         // THREE.Color convierte el hex (sRGB) al espacio lineal en el que calculan los shaders.
         const colorsOf = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, new THREE.Color(v)]))
         this.colors = { roles: colorsOf(c.roles), zones: colorsOf(c.zones) }
+        this.facadeCache = new Map() // hex → { color, material }
     }
 
-    #materialFor = (mass, spec) =>
-        this.colorMode === 'masas' ? this.materials.roles[mass.role] : this.materials.zones[spec.zone]
+    /** Hash FNV-1a de un texto → [0, 1). Mismo nombre, mismo color, sea cual sea la semilla. */
+    static #hash(text) {
+        let h = 2166136261
+        for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
+        return (h >>> 0) / 4294967296
+    }
 
-    #colorFor = (mass, spec) => (this.colorMode === 'masas' ? this.colors.roles[mass.role] : this.colors.zones[spec.zone])
+    /** Albedo (hex sRGB) de una masa en el modo 'realista'. */
+    #facadeHex(mass, spec) {
+        const f = config.facades
+        const pick = (list, salt) => list[Math.floor(City.#hash(spec.name + salt) * list.length)]
+        if (mass.role === 'crown' || mass.role === 'spire') return pick(f.crown, 'c')
+        if (spec.facade) return spec.facade
+        if (mass.role === 'podium') return pick(f.podium, 'p')
+        const office = City.#hash(spec.name + 'o') < (f.officeChance[spec.zone] ?? 0)
+        return pick(office ? f.office : f.residential, 't')
+    }
+
+    #facade(mass, spec) {
+        const hex = this.#facadeHex(mass, spec)
+        if (!this.facadeCache.has(hex)) {
+            this.facadeCache.set(hex, { color: new THREE.Color(hex), material: new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85 }) })
+        }
+        return this.facadeCache.get(hex)
+    }
+
+    #materialFor = (mass, spec) => {
+        if (this.colorMode === 'realista') return this.#facade(mass, spec).material
+        return this.colorMode === 'masas' ? this.materials.roles[mass.role] : this.materials.zones[spec.zone]
+    }
+
+    #colorFor = (mass, spec) => {
+        if (this.colorMode === 'realista') return this.#facade(mass, spec).color
+        return this.colorMode === 'masas' ? this.colors.roles[mass.role] : this.colors.zones[spec.zone]
+    }
+
+    /** Aplica un look: albedos de las superficies, farolas y modo de color de los edificios. */
+    setLook(look) {
+        this.look = look
+        for (const [key, hex] of Object.entries(this.surfaceDefaults)) this.materials[key].color.set(look.surfaces?.[key] ?? hex)
+        this.props.group.visible = Boolean(look.streetLights)
+        this.setColorMode(look.cityColors)
+        this.debugColorMode?.updateDisplay()
+    }
+
+    // ── Construcción ──────────────────────────────────────────────────
 
     /** Cámara hero (la del camera match) como datos para el planner. */
     #heroCamera() {
@@ -106,10 +163,10 @@ export default class City {
         this.group.name = 'Ciudad'
 
         this.street = new Street(this.layout, this.materials, blockVisible, this.instanced)
-        this.group.add(this.street.group)
-
         this.avenue = new Avenue(this.layout, this.materials)
-        this.group.add(this.avenue.group)
+        this.props = new StreetProps(this.layout, this.materials)
+        this.props.group.visible = Boolean(this.look?.streetLights ?? true)
+        this.group.add(this.street.group, this.avenue.group, this.props.group)
 
         const visible = this.layout.buildings.filter(isVisible)
         if (this.instanced) {
@@ -123,12 +180,22 @@ export default class City {
             })
         }
 
+        // Sombras (Fase 4): todo recibe; proyectan los edificios y las farolas, no el suelo ni la avenida
+        const flat = new Set([this.street.group, this.avenue.group])
+        this.group.traverse((object) => {
+            if (!object.isMesh) return
+            object.receiveShadow = true
+            if (!flat.has(object.parent)) object.castShadow = true
+        })
+
         this.scene.add(this.group)
 
         // Se actualiza el mismo objeto (no se reemplaza) para que la GUI con .listen() lo siga viendo
         for (const zone of ['hero', 'mid', 'skyline']) this.stats[zone] = visible.filter((b) => b.zone === zone).length
         this.stats.masas = visible.reduce((n, b) => n + b.masses.length, 0)
         this.stats.descartados = this.layout.buildings.length - visible.length
+
+        this.dispatchEvent({ type: 'build', lamps: this.props.lamps })
     }
 
     rebuild() {
@@ -136,11 +203,11 @@ export default class City {
         this.build()
     }
 
-    /** Cambia el material de cada masa según el modo ('masas' o 'zonas'). */
+    /** Cambia el color de cada masa según el modo ('realista', 'masas' o 'zonas'). */
     setColorMode(mode) {
         this.colorMode = mode
         this.instances?.setColors(this.#colorFor)
-        for (const building of this.buildings) {
+        for (const building of this.buildings ?? []) {
             building.group.children.forEach((mesh, i) => {
                 mesh.material = this.#materialFor(building.spec.masses[i], building.spec)
             })
@@ -150,6 +217,7 @@ export default class City {
     #clear() {
         this.street?.dispose()
         this.avenue?.dispose()
+        this.props?.dispose()
         this.instances?.dispose()
         this.group?.removeFromParent()
         this.instances = null
@@ -169,8 +237,8 @@ export default class City {
             rebuild()
         }
         folder.add({ randomSeed }, 'randomSeed').name('Semilla aleatoria')
-        folder
-            .add(this, 'colorMode', ['masas', 'zonas'])
+        this.debugColorMode = folder
+            .add(this, 'colorMode', ['realista', 'masas', 'zonas'])
             .name('Colorear por')
             .onChange((mode) => this.setColorMode(mode))
         folder.add(this, 'instanced').name('Instanciado (Fase 3)').onChange(rebuild)
@@ -196,5 +264,6 @@ export default class City {
         Building.disposeShared()
         const { roles, zones, ...rest } = this.materials
         ;[...Object.values(rest), ...Object.values(roles), ...Object.values(zones)].forEach((m) => m.dispose())
+        this.facadeCache.forEach(({ material }) => material.dispose())
     }
 }

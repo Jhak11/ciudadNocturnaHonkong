@@ -21,11 +21,13 @@ Parámetros de URL:
 - `?proxies=0` — oculta los proxies del robot y la criatura
 - `?instancing=0` — un mesh por masa, en vez de un `InstancedMesh` (comparación de la Fase 3)
 - `?culling=0` — genera la ciudad completa, no solo lo que ve la cámara hero
+- `?look=noche|greybox` — aspecto nocturno (por defecto) o el greybox de la Fase 2
 - `?bench` — mide 200 frames al cargar (también con el botón **Render → Medir 200 frames** de la GUI)
 
 Herramientas (Node):
 - `node tools/camera-match.mjs` — proyección inversa: píxeles de la referencia → metros
 - `node tools/project.mjs` — proyección directa: proxies y edificios hero → píxeles
+- `python tools/compare-regions.py captura.png` — luminancia por regiones frente a la referencia a color (requiere Pillow)
 
 ## Controles
 - Clic izquierdo + arrastrar: rotar

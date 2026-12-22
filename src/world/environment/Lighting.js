@@ -1,41 +1,158 @@
 import * as THREE from 'three'
 
 /**
- * Lighting — luces de la escena.
+ * Lighting — luces de la escena, organizadas en capas (guion de luz, docs/METODOLOGIA_ILUMINACION.md).
  *
- * Fase 2 (greybox): iluminación NEUTRA de "maqueta". Su único fin es que
- * cada cara de un volumen tenga un tono distinto y se lea la forma:
- *   - HemisphereLight: cielo claro arriba, suelo oscuro abajo (relleno suave)
- *   - DirectionalLight: "sol" lateral que separa las caras (techo, frente, costado)
+ *   Capa 2 · Ambiente   HemisphereLight: color del cielo para las caras que miran arriba,
+ *                       color del suelo para las que miran abajo; mezcla según la normal.
+ *   Capa 3 · Clave      DirectionalLight: rayos paralelos (luna / resplandor del cielo). Es la única
+ *                       que proyecta sombras: una cámara ORTOGRÁFICA renderiza la profundidad
+ *                       vista desde la luz (shadow map) sobre el área hero.
+ *   Capa 4 · Prácticas  PointLight en las farolas más cercanas al foco. Cada luz real se evalúa
+ *                       en el fragment shader de TODOS los materiales: su coste crece con el número
+ *                       de luces × píxeles. Por eso son pocas; el resto de farolas solo brillan (emisivas).
+ *                       Las luces SIGUEN A LA CÁMARA: el foco es un punto del suelo `focusDistance`
+ *                       metros delante de ella, y al moverse se recolocan en las farolas más cercanas.
+ *                       Cambiar el NÚMERO de luces recompila los shaders; moverlas no cuesta nada.
  *
- * En la Fase 4 se reemplaza por la iluminación nocturna.
+ * Todo se configura con un "look" (config.looks): setLook() lo aplica sin recrear la escena.
  */
 export default class Lighting {
     constructor(scene) {
         this.group = new THREE.Group()
         this.group.name = 'Luces'
 
-        this.hemisphere = new THREE.HemisphereLight('#e8f0ff', '#3a3530', 1.6)
+        this.hemisphere = new THREE.HemisphereLight()
         this.group.add(this.hemisphere)
 
-        this.sun = new THREE.DirectionalLight('#ffffff', 2.2)
-        this.sun.position.set(180, 300, 120) // la dirección es lo que importa: desde position hacia target (origen)
-        this.group.add(this.sun)
+        this.key = new THREE.DirectionalLight()
+        this.group.add(this.key, this.key.target) // el target debe estar en la escena para que su matriz se actualice
 
+        this.streetLights = new THREE.Group()
+        this.streetLights.name = 'Farolas (luces reales)'
+        this.group.add(this.streetLights)
+
+        this.lamps = []
+        this.focus = new THREE.Vector3(Infinity, 0, 0)
         scene.add(this.group)
+    }
+
+    setLook(look) {
+        this.look = look
+        const { hemisphere, key } = look
+
+        this.hemisphere.color.set(hemisphere.sky)
+        this.hemisphere.groundColor.set(hemisphere.ground)
+        this.hemisphere.intensity = hemisphere.intensity
+
+        this.key.color.set(key.color)
+        this.key.intensity = key.intensity
+        this.#placeKey(key)
+
+        this.#buildStreetLights()
+    }
+
+    /**
+     * Una DirectionalLight ilumina en la dirección position → target. Para las sombras, su
+     * cámara ortográfica se centra en el área hero y se ajusta a su tamaño: cuanto más pequeña
+     * el área, más resolución (metros por texel) tiene el shadow map.
+     */
+    #placeKey(key) {
+        const center = new THREE.Vector3(...(key.shadowCenter ?? [0, 0, 0]))
+        const direction = new THREE.Vector3(...key.direction).normalize()
+        this.key.target.position.copy(center)
+        this.key.position.copy(center).addScaledVector(direction, 600)
+
+        this.key.castShadow = Boolean(key.shadows)
+        if (!key.shadows) return
+        const half = (key.shadowSize ?? 300) / 2
+        const camera = this.key.shadow.camera
+        Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, near: 50, far: 1400 })
+        camera.updateProjectionMatrix()
+        this.key.shadow.mapSize.set(2048, 2048) // 320 m / 2048 texels ≈ 16 cm por texel
+        this.key.shadow.bias = -0.0004 // evita el "shadow acne" (la cara se sombrea a sí misma)
+        this.key.shadow.normalBias = 0.4
+    }
+
+    /** @param {THREE.Vector3[]} lamps  posiciones de las cabezas de todas las farolas */
+    setLamps(lamps) {
+        this.lamps = lamps
+        if (this.look) this.#buildStreetLights()
+    }
+
+    #buildStreetLights() {
+        this.streetLights.children.forEach((light) => light.dispose())
+        this.streetLights.clear()
+
+        const params = this.look.streetLights
+        if (!params) return
+
+        for (let i = 0; i < Math.min(params.count, this.lamps.length); i++) {
+            // decay 2 = caída física (1/d²); distance = radio a partir del cual se corta (rendimiento)
+            this.streetLights.add(new THREE.PointLight(params.color, params.intensity, params.distance, 2))
+        }
+        this.focus.set(Infinity, 0, 0) // fuerza la recolocación en el próximo update
+    }
+
+    /** Coloca las luces reales en las farolas más cercanas a `focus`. */
+    #placeStreetLights(focus) {
+        const nearest = [...this.lamps].sort((a, b) => a.distanceToSquared(focus) - b.distanceToSquared(focus))
+        this.streetLights.children.forEach((light, i) => light.position.copy(nearest[i]))
+    }
+
+    #forward = new THREE.Vector3()
+    #candidate = new THREE.Vector3()
+
+    /** Cada frame: si el foco delante de la cámara se ha movido lo bastante, recoloca las luces. */
+    update(camera) {
+        const params = this.look?.streetLights
+        if (!params || this.streetLights.children.length === 0) return
+        camera.getWorldDirection(this.#forward)
+        this.#candidate.copy(camera.position).addScaledVector(this.#forward, params.focusDistance)
+        this.#candidate.y = 0
+        if (this.#candidate.distanceTo(this.focus) < 8) return // umbral: no reordenar por movimientos mínimos
+        this.focus.copy(this.#candidate)
+        this.#placeStreetLights(this.focus)
     }
 
     setDebug(folder) {
         if (!folder) return
-        folder.add(this.hemisphere, 'intensity', 0, 5, 0.01).name('Hemisférica')
-        folder.add(this.sun, 'intensity', 0, 10, 0.01).name('Direccional')
-        folder.add(this.sun.position, 'x', -500, 500, 1).name('Sol X')
-        folder.add(this.sun.position, 'z', -500, 500, 1).name('Sol Z')
+        const refresh = () => this.#buildStreetLights()
+        folder.add(this.hemisphere, 'intensity', 0, 5, 0.01).name('Ambiente')
+        folder.addColor(this.hemisphere, 'color').name('Ambiente · cielo')
+        folder.addColor(this.hemisphere, 'groundColor').name('Ambiente · suelo')
+        folder.add(this.key, 'intensity', 0, 5, 0.01).name('Clave')
+        folder.addColor(this.key, 'color').name('Clave · color')
+        const street = folder.addFolder('Farolas').close()
+        const proxy = { intensity: 0, count: 0, distance: 0 }
+        const bind = (prop, min, max, step, label) =>
+            street
+                .add(proxy, prop, min, max, step)
+                .name(label)
+                .onChange((v) => {
+                    if (!this.look.streetLights) return
+                    this.look.streetLights[prop] = v
+                    refresh()
+                })
+        this.#syncProxy = () => Object.assign(proxy, this.look?.streetLights ?? {})
+        bind('intensity', 0, 2000, 1, 'Intensidad (cd)')
+        bind('count', 0, 24, 1, 'Luces reales')
+        bind('distance', 5, 200, 1, 'Alcance (m)')
+        this.debugStreet = street
+    }
+
+    #syncProxy = () => {}
+
+    /** Refresca los controles de la GUI tras cambiar de look. */
+    syncDebug() {
+        this.#syncProxy()
+        this.debugStreet?.controllersRecursive().forEach((c) => c.updateDisplay())
     }
 
     dispose() {
         this.group.removeFromParent()
-        this.sun.dispose()
+        this.streetLights.children.forEach((light) => light.dispose())
+        this.key.dispose()
         this.hemisphere.dispose()
     }
 }

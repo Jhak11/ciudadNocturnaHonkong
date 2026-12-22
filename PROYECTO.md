@@ -154,9 +154,11 @@ Proyecto3DPacificRim/
 ├── PROYECTO.md                 # Este documento
 ├── docs/
 │   ├── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
-│   └── RENDIMIENTO.md          # Fase 3: draw calls, instanciado, medición y contrapartidas
+│   ├── RENDIMIENTO.md          # Fase 3: draw calls, instanciado, medición y contrapartidas
+│   └── METODOLOGIA_ILUMINACION.md # Fase 4: guion de luz, flujo lineal, capas, validación por regiones
 ├── tools/
 │   ├── camera-match.mjs        # Proyección inversa: píxel → metros (planta y alturas) para el camera match
+│   ├── compare-regions.py      # Luminancia por regiones: captura del render vs. referencia a color (Fase 4)
 │   └── project.mjs             # Proyección directa: objetos 3D → píxeles de la referencia (validación)
 │
 ├── public/                     # Archivos estáticos (se sirven tal cual, sin procesar)
@@ -192,7 +194,7 @@ Proyecto3DPacificRim/
     │   ├── environment/
     │   │   ├── Environment.js  # Orquesta el entorno: cielo, niebla, luces, lluvia, reflectores
     │   │   ├── Lighting.js     # Luz hemisférica, direccional (luna), puntuales de calle
-    │   │   ├── Sky.js          # Esfera/cúpula con shader de gradiente (luego nubes con ruido)
+    │   │   ├── Sky.js          # Cúpula con gradiente (colores por vértice; en la Fase 10, shader con nubes)
     │   │   ├── Rain.js         # Partículas de lluvia animadas en GPU
     │   │   └── Searchlights.js # Haces de luz volumétricos falsos (opcional)
     │   │
@@ -210,7 +212,7 @@ Proyecto3DPacificRim/
     │   │   │   ├── SkylineZone.js     # Horizonte: siluetas dentro del cono de la cámara
     │   │   │   └── BuildingMassing.js # Regla de las 3 masas: podio → torre → coronación
     │   │   ├── NeonSign.js     # Letrero emisivo (plano/tubo + CanvasTexture)
-    │   │   └── StreetProps.js  # Farolas, semáforos, coches lejanos (opcional)
+    │   │   └── StreetProps.js  # Farolas instanciadas (Fase 4); semáforos, coches lejanos (opcional)
     │   │
     │   ├── entities/           # Modelos importados de Blender (y sus volúmenes provisionales)
     │   │   ├── EntityProxy.js  # Greybox: volumen con la altura real del robot/criatura y su área reservada
@@ -327,7 +329,8 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 ### Fase 4 · Noche: luz, niebla y color
 - **Hacer**: `Environment` + `Lighting` (hemisférica tenue, direccional azulada, farolas puntuales), `FogExp2`, color de fondo, `ACESFilmicToneMapping`, `SRGBColorSpace`, sombras básicas. Cambiar a `MeshStandardMaterial`.
 - **Aprender**: modelos de iluminación (Lambert, Phong, PBR), metalness/roughness, coste de cada tipo de luz, *shadow maps* y su cámara, espacio lineal vs. sRGB, *tone mapping*.
-- **Entregable**: la ciudad ya "parece de noche" y se pierde en la niebla.
+- **Hecho**: "looks" en `config.looks` (`noche` y `greybox`, `?look=`) aplicados a renderer, entorno y ciudad; `Sky` con gradiente; `FogExp2` clara; hemisférica + clave con sombras PCF suaves sobre el área hero; farolas instanciadas con 8 `PointLight` reales que siguen a la cámara; albedos por edificio. Ver [docs/METODOLOGIA_ILUMINACION.md](docs/METODOLOGIA_ILUMINACION.md).
+- **Entregable**: la ciudad ya "parece de noche" y se pierde en la niebla. ✅ 10 de 14 regiones dentro del ±33 % de la luminancia de la referencia; las demás dependen de las Fases 5, 6 y 8.
 - **Preguntas**: ¿Por qué 50 `PointLight` reales serían un problema y cómo lo fingiremos?
 
 ### Fase 5 · Primer shader: ventanas procedurales
