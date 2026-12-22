@@ -17,19 +17,30 @@ import Building from './Building.js'
  *
  * Limitación: todas las instancias comparten geometría y material. Un edificio con otro
  * shader (p. ej. el hero con detalle propio) tendrá que ir en otro InstancedMesh o en un mesh aparte.
+ *
+ * Fase 5: el material es un WindowMaterial y cada instancia lleva además dos atributos
+ * (InstancedBufferAttribute) con los datos de sus ventanas:
+ *   aWindow      = (alto de piso, ancho de módulo, proporción encendida, semilla)
+ *   aWindowStyle = (ancho de ventana, alto de ventana, tipología, escaparate)
  */
 export default class BuildingInstances {
     /**
      * @param {object[]} specs  edificios de CityPlanner ({ name, zone, masses[] })
      * @param {(mass, spec) => THREE.Color} colorFor
+     * @param {(mass, spec) => object|null} windowsFor  tipología de config.facades.windows (null = sin ventanas)
+     * @param {THREE.Material} material  compartido entre reconstrucciones (la GUI lo controla)
      */
-    constructor(specs, colorFor) {
+    constructor(specs, colorFor, windowsFor, material) {
         // Lista plana: instanceId → { spec, mass }. Sirve para recolorear y, con Raycaster
         // (que devuelve intersection.instanceId), para saber qué edificio se ha tocado.
-        this.items = specs.flatMap((spec) => spec.masses.map((mass) => ({ spec, mass })))
+        this.items = specs.flatMap((spec, index) => spec.masses.map((mass) => ({ spec, mass, index })))
 
-        this.material = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.9 })
-        this.mesh = new THREE.InstancedMesh(Building.geometry, this.material, this.items.length)
+        // Geometría propia (24 vértices): los atributos de instancia no deben ir en la caja
+        // compartida, que también usan los meshes del modo sin instanciar.
+        this.geometry = Building.geometry.clone()
+        this.#setWindowAttributes(windowsFor)
+
+        this.mesh = new THREE.InstancedMesh(this.geometry, material, this.items.length)
         this.mesh.name = 'Edificios (instanciados)'
         // Estático: las matrices se escriben una vez. (DynamicDrawUsage sería para moverlas cada frame.)
         this.mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage)
@@ -54,6 +65,21 @@ export default class BuildingInstances {
         this.mesh.computeBoundingSphere()
     }
 
+    #setWindowAttributes(windowsFor) {
+        const n = this.items.length
+        const windowData = new Float32Array(n * 4)
+        const style = new Float32Array(n * 4)
+        this.items.forEach(({ spec, mass, index }, i) => {
+            const w = windowsFor(mass, spec)
+            if (!w) return // ceros: alto de piso 0 → el shader no dibuja ventanas
+            const seed = (index * 7919) % 997 // entera (ver `flat` en el shader); la misma para todas las masas del edificio
+            windowData.set([w.floor, w.bay, w.lit, seed], i * 4)
+            style.set([w.width, w.height, w.type, w.storefront ? 1 : 0], i * 4)
+        })
+        this.geometry.setAttribute('aWindow', new THREE.InstancedBufferAttribute(windowData, 4))
+        this.geometry.setAttribute('aWindowStyle', new THREE.InstancedBufferAttribute(style, 4))
+    }
+
     /** Reescribe el color de cada instancia (cambio de modo de color sin reconstruir). */
     setColors(colorFor) {
         this.items.forEach(({ spec, mass }, i) => this.mesh.setColorAt(i, colorFor(mass, spec)))
@@ -67,9 +93,9 @@ export default class BuildingInstances {
     }
 
     dispose() {
-        // La geometría es la compartida de Building: la libera Building.disposeShared()
+        // El material es de City (se reutiliza entre reconstrucciones)
         this.mesh.dispose() // libera los búferes de instancias
-        this.material.dispose()
+        this.geometry.dispose()
         this.mesh.removeFromParent()
     }
 }

@@ -89,6 +89,7 @@ export default class World {
     update(delta, elapsed) {
         if (!this.isBuilt) return
         this.environment.update(delta, elapsed)
+        this.city.update(elapsed)
     }
 
     dispose() {

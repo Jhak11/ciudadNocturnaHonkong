@@ -6,6 +6,7 @@ import Avenue from './Avenue.js'
 import StreetProps from './StreetProps.js'
 import Building from './Building.js'
 import BuildingInstances from './BuildingInstances.js'
+import WindowMaterial from '../../materials/WindowMaterial.js'
 import config from '../../config/config.js'
 import cityPlan from '../../config/cityPlan.js'
 
@@ -23,6 +24,9 @@ import cityPlan from '../../config/cityPlan.js'
  *   'realista' → albedo de fachada (config.facades, o `facade` del edificio hero)   (Fase 4)
  *   'masas'    → un tono por tipo de masa (podio, torre, corona)                       (Fase 2)
  *   'zonas'    → un tono por zona de profundidad                                       (Fase 2)
+ *
+ * Ventanas (Fase 5): los edificios instanciados usan un WindowMaterial; cada masa recibe su
+ * tipología de ventanas (#windowsFor). En el modo sin instanciar no hay ventanas.
  *
  * Emite 'build' después de cada (re)construcción, con las farolas nuevas.
  * Los parámetros se copian de cityPlan para que la GUI los cambie sin tocar los originales.
@@ -78,6 +82,9 @@ export default class City extends THREE.EventDispatcher {
         const colorsOf = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, new THREE.Color(v)]))
         this.colors = { roles: colorsOf(c.roles), zones: colorsOf(c.zones) }
         this.facadeCache = new Map() // hex → { color, material }
+
+        // Un único material para todos los edificios instanciados; vive mientras viva la ciudad
+        this.windowMaterial = new WindowMaterial()
     }
 
     /** Hash FNV-1a de un texto → [0, 1). Mismo nombre, mismo color, sea cual sea la semilla. */
@@ -94,8 +101,21 @@ export default class City extends THREE.EventDispatcher {
         if (mass.role === 'crown' || mass.role === 'spire') return pick(f.crown, 'c')
         if (spec.facade) return spec.facade
         if (mass.role === 'podium') return pick(f.podium, 'p')
-        const office = City.#hash(spec.name + 'o') < (f.officeChance[spec.zone] ?? 0)
-        return pick(office ? f.office : f.residential, 't')
+        return pick(this.#isOffice(spec) ? f.office : f.residential, 't')
+    }
+
+    #isOffice(spec) {
+        return City.#hash(spec.name + 'o') < (config.facades.officeChance[spec.zone] ?? 0)
+    }
+
+    /** Tipología de ventanas de una masa (config.facades.windows), o null si no tiene. */
+    #windowsFor = (mass, spec) => {
+        const w = config.facades.windows
+        if (mass.role === 'crown' || mass.role === 'spire') return null
+        if (mass.role === 'podium') return w.commercial
+        if (spec.windows) return w[spec.windows]
+        if (spec.zone === 'hero' || !this.#isOffice(spec)) return w.residential
+        return City.#hash(spec.name + 'w') < 0.5 ? w.office : w.curtain
     }
 
     #facade(mass, spec) {
@@ -121,6 +141,7 @@ export default class City extends THREE.EventDispatcher {
         this.look = look
         for (const [key, hex] of Object.entries(this.surfaceDefaults)) this.materials[key].color.set(look.surfaces?.[key] ?? hex)
         this.props.group.visible = Boolean(look.streetLights)
+        this.windowMaterial.windowsEnabled = look.windows
         this.setColorMode(look.cityColors)
         this.debugColorMode?.updateDisplay()
     }
@@ -170,7 +191,7 @@ export default class City extends THREE.EventDispatcher {
 
         const visible = this.layout.buildings.filter(isVisible)
         if (this.instanced) {
-            this.instances = new BuildingInstances(visible, this.#colorFor)
+            this.instances = new BuildingInstances(visible, this.#colorFor, this.#windowsFor, this.windowMaterial)
             this.group.add(this.instances.mesh)
         } else {
             this.buildings = visible.map((spec) => {
@@ -255,12 +276,19 @@ export default class City extends THREE.EventDispatcher {
         sky.add(p.skyline, 'count', 0, 150, 1).name('Cantidad').onFinishChange(rebuild)
         sky.add(p.skyline.height, '1', 100, 600, 1).name('Altura máx.').onFinishChange(rebuild)
 
+        this.windowMaterial.setDebug(folder.addFolder('Ventanas (Fase 5)').close())
+
         const info = folder.addFolder('Conteo')
         for (const key of Object.keys(this.stats)) info.add(this.stats, key).disable().listen()
     }
 
+    update(elapsed) {
+        this.windowMaterial.update(elapsed)
+    }
+
     dispose() {
         this.#clear()
+        this.windowMaterial.dispose()
         Building.disposeShared()
         const { roles, zones, ...rest } = this.materials
         ;[...Object.values(rest), ...Object.values(roles), ...Object.values(zones)].forEach((m) => m.dispose())

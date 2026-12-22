@@ -69,6 +69,7 @@ const cityPlan = {
             {
                 name: 'Edificio de esquina',
                 facade: '#968c7b', // crema en sombra con franjas oscuras (referencia a color)
+                windows: 'office', // ventanas en franja, plantas encendidas
                 masses: [
                     // Esquinas medidas: frente-izq. (-50.7, -13), esquina avenida (-31.5, -20.8), fondo (-34.3, -58.3)
                     { role: 'podium', rect: [-50.7, -58, -31.8, -13.5], height: 21 }, // techo medido: 21.2 m
@@ -82,6 +83,7 @@ const cityPlan = {
             {
                 name: 'Torre de balcones (primer plano)',
                 facade: '#bab8b5', // gris claro
+                windows: 'balcony',
                 masses: [
                     // Bordes en la imagen: 330 / 460 (arista) / 540 px
                     { role: 'tower', rect: [-61.3, 11.5, -42.2, 23.9], height: 40 * m.floor.residential },
@@ -91,6 +93,7 @@ const cityPlan = {
             {
                 name: 'Torre residencial blanca (primer plano)',
                 facade: '#b3a89f', // blanco rosado
+                windows: 'residential',
                 masses: [
                     // Bordes en la imagen: 170 / 330 px; sale del cuadro por arriba
                     { role: 'tower', rect: [-91.7, 11.5, -62.3, 23.9], height: 42 * m.floor.residential },
@@ -109,6 +112,7 @@ const cityPlan = {
             {
                 name: 'Torre cercana (borde izquierdo)',
                 facade: '#a8998f', // rosado
+                windows: 'residential',
                 masses: [
                     // Ocupa x 0–170 px: borde derecho (x1, z0) en 170 px; la más cercana a la cámara
                     { role: 'podium', rect: [-104, 36, -70.9, 58], height: 2 * m.floor.commercial },
@@ -118,6 +122,7 @@ const cityPlan = {
             {
                 name: 'Torre tras la de balcones',
                 facade: '#3c4048', // vidrio oscuro
+                windows: 'curtain',
                 masses: [
                     // Asoma entre 540 y 600 px, techo en y = 210 px → ~61 m
                     { role: 'podium', rect: [-92, -42, -68, -12], height: 3 * m.floor.commercial },
@@ -128,6 +133,7 @@ const cityPlan = {
             {
                 name: 'Torre con aguja (fondo)',
                 facade: '#4d5a6c', // vidrio azulado
+                windows: 'curtain',
                 masses: [
                     // x 930–1015 px, techo en y = 50 → ~228 m a z = -350
                     { role: 'tower', rect: [-86, -366, -58, -338], height: 175 },

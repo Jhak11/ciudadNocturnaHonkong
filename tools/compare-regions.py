@@ -6,9 +6,11 @@ la referencia a color (public/reference/color.jpg). Las regiones están en píxe
 (1309 × 736); la captura se reescala a ese tamaño (debe tener el mismo encuadre: preset hero).
 
 Luminancia relativa (Rec. 709) en espacio LINEAL: L = 0.2126 R + 0.7152 G + 0.0722 B.
-Se usa la MEDIANA de la región para que las ventanas encendidas (que llegan en la Fase 5) no la sesguen.
+Estadístico de cada región:
+  --stat median (por defecto): ignora las ventanas encendidas → valida la luz (Fase 4)
+  --stat mean: las incluye → valida la luz + las ventanas (Fase 5 en adelante)
 
-Uso:   python tools/compare-regions.py captura.png [referencia.jpg]
+Uso:   python tools/compare-regions.py captura.png [referencia.jpg] [--stat mean]
 Requiere Pillow (pip install pillow).
 """
 import sys
@@ -42,13 +44,24 @@ def measure(image, box):
     lum = sorted(0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b) for r, g, b in pixels)
     n = len(pixels)
     mean = tuple(int(sum(p[i] for p in pixels) / n) for i in range(3))
-    return lum[n // 2], '#%02x%02x%02x' % mean
+    value = sum(lum) / n if STAT == 'mean' else lum[n // 2]
+    return value, '#%02x%02x%02x' % mean
+
+
+STAT = 'median'
 
 
 def main():
+    global STAT
     sys.stdout.reconfigure(encoding='utf-8')  # consola de Windows
-    shot = Image.open(sys.argv[1]).convert('RGB')
-    ref = Image.open(sys.argv[2] if len(sys.argv) > 2 else 'public/reference/color.jpg').convert('RGB')
+    args = sys.argv[1:]
+    if '--stat' in args:
+        i = args.index('--stat')
+        STAT = args[i + 1]
+        del args[i:i + 2]
+    shot = Image.open(args[0]).convert('RGB')
+    ref = Image.open(args[1] if len(args) > 1 else 'public/reference/color.jpg').convert('RGB')
+    print(f'Estadístico: {STAT}')
     shot = shot.resize(ref.size)
 
     print(f"{'región':30s} {'ref L':>7s} {'render L':>9s} {'ratio':>6s}   ref color  render")

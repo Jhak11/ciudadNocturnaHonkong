@@ -155,7 +155,8 @@ Proyecto3DPacificRim/
 ├── docs/
 │   ├── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
 │   ├── RENDIMIENTO.md          # Fase 3: draw calls, instanciado, medición y contrapartidas
-│   └── METODOLOGIA_ILUMINACION.md # Fase 4: guion de luz, flujo lineal, capas, validación por regiones
+│   ├── METODOLOGIA_ILUMINACION.md # Fase 4: guion de luz, flujo lineal, capas, validación por regiones
+│   └── METODOLOGIA_VENTANAS.md # Fase 5: tipologías medidas, onBeforeCompile, shader por pasos, depuración
 ├── tools/
 │   ├── camera-match.mjs        # Proyección inversa: píxel → metros (planta y alturas) para el camera match
 │   ├── compare-regions.py      # Luminancia por regiones: captura del render vs. referencia a color (Fase 4)
@@ -224,7 +225,7 @@ Proyecto3DPacificRim/
     │       └── ScaleReferences.js # Cuadrícula de 10 m, regla vertical, persona, coche, autobús, ejes
     │
     ├── materials/              # Materiales propios (envuelven shaders + uniforms)
-    │   ├── WindowMaterial.js   # Fachada con ventanas procedurales
+    │   ├── WindowMaterial.js   # MeshStandardMaterial + ventanas procedurales (onBeforeCompile)
     │   ├── WetAsphaltMaterial.js # Asfalto mojado con charcos
     │   ├── NeonMaterial.js     # Emisivo con parpadeo
     │   └── BeamMaterial.js     # Haz de luz aditivo con fresnel (opcional)
@@ -233,7 +234,8 @@ Proyecto3DPacificRim/
     │   ├── includes/
     │   │   ├── random.glsl     # hash / random 2D
     │   │   └── noise.glsl      # value noise, Perlin, fBm
-    │   ├── windows/   { vertex.glsl, fragment.glsl }
+    │   ├── windows/   # trozos que se insertan en el shader estándar: vertex_pars/main,
+    │   │              # fragment_pars (computeFacade), albedo, roughness, emissive, debug
     │   ├── asphalt/   { vertex.glsl, fragment.glsl }
     │   ├── rain/      { vertex.glsl, fragment.glsl }
     │   ├── sky/       { vertex.glsl, fragment.glsl }
@@ -336,7 +338,8 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 ### Fase 5 · Primer shader: ventanas procedurales
 - **Hacer**: `WindowMaterial` con `ShaderMaterial` (o `onBeforeCompile` sobre `MeshStandardMaterial`); `shaders/includes/random.glsl`; cuadrícula con `fract(uv * pisos)`, marco con `step`, ventana encendida si `random(celda) > umbral`, color cálido o frío. UVs escalados por el tamaño real de cada edificio (atributo de instancia).
 - **Aprender**: vertex vs. fragment shader, `uniform`/`attribute`/`varying`, coordenadas UV, funciones GLSL, ruido pseudoaleatorio, atributos por instancia.
-- **Entregable**: rascacielos con miles de ventanas sin ninguna geometría extra.
+- **Hecho**: `WindowMaterial` sobre `MeshStandardMaterial` (conserva luz, sombras y niebla); 5 tipologías medidas en la referencia (residencial, balcones, oficinas, muro cortina, comercial con escaparates) como atributos de instancia; coordenadas en metros desde `instanceMatrix`; antialiasing con `fwidth` y filtrado lejano analítico; interpolación `flat`; vistas de depuración `?windowDebug=1…4`. Ver [docs/METODOLOGIA_VENTANAS.md](docs/METODOLOGIA_VENTANAS.md).
+- **Entregable**: rascacielos con miles de ventanas sin ninguna geometría extra. ✅ 11 de 14 regiones dentro del ±33 % (media); mismas draw calls y triángulos que sin ventanas.
 - **Preguntas**: ¿Por qué las ventanas se ven estiradas si no se corrigen los UV con la escala?
 
 ### Fase 6 · Asfalto mojado y reflejos

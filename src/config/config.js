@@ -80,6 +80,7 @@ const config = {
             key: { color: '#ffffff', intensity: 2.2, direction: [180, 300, 120], shadows: false },
             streetLights: null,
             cityColors: 'masas',
+            windows: false,
             surfaces: {}, // los colores de config.greybox
             scaleReferences: true
         },
@@ -105,6 +106,7 @@ const config = {
             // Capa 4: farolas. Todas emisivas (falsas) y solo las más cercanas al foco son luces reales
             streetLights: { color: '#ffd2a6', intensity: 260, distance: 55, count: 8, focusDistance: 95 }, // foco: 95 m delante de la cámara
             cityColors: 'realista',
+            windows: true, // Fase 5
             // Albedos de las superficies (el color propio, sin luz)
             surfaces: {
                 ground: '#4a4743',
@@ -129,7 +131,23 @@ const config = {
         office: ['#4c535d', '#3f4651', '#5c6169', '#373d46'],
         podium: ['#c9b999', '#baab90', '#ab9f8b', '#c2b5a3'],
         crown: ['#5c5f65', '#4f5258'],
-        officeChance: { hero: 0, mid: 0.45, skyline: 0.75 } // probabilidad de torre de oficinas (vidrio oscuro)
+        officeChance: { hero: 0, mid: 0.45, skyline: 0.75 }, // probabilidad de torre de oficinas (vidrio oscuro)
+
+        /**
+         * Tipologías de ventana (Fase 5), medidas en la referencia a color:
+         * docs/METODOLOGIA_VENTANAS.md. floor y bay en metros; width y height como fracción
+         * del módulo y del piso; lit = proporción de ventanas encendidas.
+         *   type: 0 residencial · 1 balcones corridos · 2 oficinas en franja · 3 muro cortina
+         * Asignación: podio → commercial; corona → sin ventanas; torre → `windows` del edificio
+         * hero o, si no, residential (fachada clara) u office/curtain (fachada oscura).
+         */
+        windows: {
+            residential: { type: 0, floor: 3.0, bay: 2.4, width: 0.42, height: 0.45, lit: 0.13 },
+            balcony: { type: 1, floor: 3.3, bay: 3.2, width: 0.32, height: 0.26, lit: 0.05 },
+            office: { type: 2, floor: 3.4, bay: 3.0, width: 0.9, height: 0.5, lit: 0.25 },
+            curtain: { type: 3, floor: 3.8, bay: 1.6, width: 0.94, height: 0.88, lit: 0.15 },
+            commercial: { type: 0, floor: 4.5, bay: 4.0, width: 0.55, height: 0.4, lit: 0.12, storefront: true }
+        }
     }
 }
 
