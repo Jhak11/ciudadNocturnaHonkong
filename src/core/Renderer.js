@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import Engine from './Engine.js'
 import config from '../config/config.js'
+import PostProcessing from '../postprocessing/PostProcessing.js'
 
 /**
  * Renderer — configura el WebGLRenderer y dibuja la escena.
@@ -10,6 +11,7 @@ import config from '../config/config.js'
  *   - tone mapping y exposición (Fase 4)
  *   - sombras (Fase 4)
  *   - pixel ratio
+ *   - post-procesado (Fase 8): si está activo, la imagen pasa por PostProcessing
  *
  * Flujo de color (linear workflow):
  *   colores hex (sRGB) → THREE.Color los pasa a LINEAL → los shaders suman luz en lineal (HDR, puede pasar de 1)
@@ -25,6 +27,7 @@ export default class Renderer {
         this.debug = this.engine.debug
 
         this.#setInstance()
+        this.postProcessing = new PostProcessing(this.instance, this.scene, this.camera.instance, this.sizes)
         this.#setDebug()
     }
 
@@ -50,7 +53,8 @@ export default class Renderer {
      * Cambiar el tone mapping o activar las sombras cambia el código de los shaders:
      * Three.js recompila los programas que lo necesiten.
      */
-    setLook({ toneMapping, exposure, shadows }) {
+    setLook({ toneMapping, exposure, shadows, bloom = null }) {
+        this.postProcessing.setLook(bloom)
         this.instance.toneMapping = THREE[`${toneMapping}ToneMapping`]
         this.instance.toneMappingExposure = exposure
         this.instance.shadowMap.enabled = shadows
@@ -65,6 +69,13 @@ export default class Renderer {
     resize() {
         this.instance.setSize(this.sizes.width, this.sizes.height)
         this.instance.setPixelRatio(this.sizes.pixelRatio)
+        this.postProcessing?.resize()
+    }
+
+    /** Un frame: con post-procesado (composer) o directo al canvas. */
+    render() {
+        if (this.postProcessing.enabled) this.postProcessing.render()
+        else this.instance.render(this.scene, this.camera.instance)
     }
 
     /**
@@ -83,6 +94,7 @@ export default class Renderer {
         folder.add({ run: () => this.benchmark() }, 'run').name('Medir 200 frames')
         folder.add(this.benchmarkResult, 'cpu').name('CPU ms/frame').disable().listen()
         folder.add(this.benchmarkResult, 'total').name('Total ms/frame').disable().listen()
+        this.postProcessing.setDebug(this.debug.folder('Post-procesado (Fase 8)'))
     }
 
     /**
@@ -99,12 +111,18 @@ export default class Renderer {
      */
     benchmark(frames = 200) {
         const gl = this.instance.getContext()
-        const camera = this.camera.instance
-        this.instance.render(this.scene, camera) // calentamiento: compila shaders y sube búferes
+        this.render() // calentamiento: compila shaders y sube búferes
         gl.finish()
 
+        // Con post-procesado, info.render se reinicia en cada pass: se cuenta el frame completo
+        this.instance.info.autoReset = false
+        this.instance.info.reset()
+        this.render()
+        const { calls: drawCalls, triangles } = this.instance.info.render
+        this.instance.info.autoReset = true
+
         const start = performance.now()
-        for (let i = 0; i < frames; i++) this.instance.render(this.scene, camera)
+        for (let i = 0; i < frames; i++) this.render()
         const cpuEnd = performance.now()
         gl.finish()
         const end = performance.now()
@@ -112,8 +130,8 @@ export default class Renderer {
         const result = {
             cpu: (cpuEnd - start) / frames,
             total: (end - start) / frames,
-            drawCalls: this.instance.info.render.calls,
-            triangles: this.instance.info.render.triangles
+            drawCalls,
+            triangles
         }
         this.benchmarkResult.cpu = result.cpu.toFixed(2)
         this.benchmarkResult.total = result.total.toFixed(2)
@@ -122,13 +140,16 @@ export default class Renderer {
     }
 
     update() {
-        this.instance.render(this.scene, this.camera.instance)
+        this.instance.info.autoReset = false
+        this.instance.info.reset()
+        this.render()
         this.stats.drawCalls = this.instance.info.render.calls
         this.stats.triangles = this.instance.info.render.triangles
     }
 
     dispose() {
         this.instance.setAnimationLoop(null)
+        this.postProcessing.dispose()
         this.instance.dispose()
     }
 }
