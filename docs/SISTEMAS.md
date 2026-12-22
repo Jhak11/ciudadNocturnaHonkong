@@ -23,6 +23,7 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Escala real y medidas | 2 | `config/measurements.js`, `helpers/ScaleReferences.js` | dimensionar todo objeto nuevo en metros |
 | Camera match (píxel ↔ metro) | 2 | `tools/camera-match.mjs`, `tools/project.mjs` | colocar cosas vistas en una imagen |
 | Plan de datos + generador procedural | 2 | `config/cityPlan.js`, `world/city/layout/` | nuevas zonas o ciudades sin tocar el código 3D |
+| Costa: polilínea + perfiles barridos | 2 (mar) | `layout/CoastLine.js`, `city/Waterfront.js`, `utils/polyline.js` | ríos, canales, muros, viaductos: todo lo que siga una línea |
 | Proxies de entidades | 2 | `world/entities/EntityProxy.js` | reservar espacio a cualquier modelo futuro |
 | Instanciado | 3 | `city/BuildingInstances.js`, `streetscape/Streetscape.js` | cualquier objeto repetido (coches, gotas, antenas) |
 | Looks (perfiles de aspecto) | 4 | `config.looks`, `World.applyLook` | modos día/noche/tormenta, comparar con el greybox |
@@ -145,6 +146,18 @@ El azar usa `utils/Random.js` (mulberry32 con semilla): la misma semilla da siem
 - Otra zona de la ciudad: añadir manzanas o edificios en `cityPlan.js`, sin tocar el código 3D.
 - Probar el plan sin navegador: `node` + `CityPlanner` (así se hicieron los rayos de la Fase 7).
 - Reservar espacio: los `clearance` de las entidades apartan edificios alrededor del Jaeger y el Kaiju.
+
+## Costa, mar y litoral
+
+`cityPlan.coast.shore` es una polilínea de oeste a este con la tierra a la izquierda. `CoastLine` la convierte
+en el polígono que recorta el asfalto y en tramos con un tipo de borde; `Waterfront` barre un perfil
+`[[desplazamiento, y], …]` por cada tramo. `Sea` es un plano mayor que `camera.far`. Detalle en
+[METODOLOGIA_GREYBOX_MAR.md](METODOLOGIA_GREYBOX_MAR.md).
+
+**Reutilizar.** Para mover la costa basta con cambiar puntos y ejecutar `node tools/coast-report.mjs`.
+Un borde nuevo (playa, dique) es otro perfil para `#sweep`. Los detalles salen de `WaterfrontPlanner`, que
+escribe en las mismas listas que la avenida: cualquier zona nueva que haga lo mismo hereda luces reales, lluvia,
+niebla y letreros. `lightPool` sirve para fingir luz en el suelo lejos de la cámara.
 
 ## Fase 2 · Proxies de entidades
 

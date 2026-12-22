@@ -21,6 +21,34 @@ const measurements = {
     tramStop: { length: 18, width: 2.4, height: 3 }, // marquesina de la parada
     curb: 0.15, // altura del bordillo / acera
 
+    // Costa (greybox del mar). La calle está en y = 0; el agua, unos metros por debajo, como en los
+    // muelles de Victoria Harbour. `footing`: lo que se hunden muros y taludes bajo el agua
+    coast: {
+        seaLevel: -3,
+        footing: 2,
+        promenade: 14, // ancho del paseo marítimo
+        quay: 112, // fondo del muelle de carga
+        parapet: { height: 0.35, width: 0.4 }, // murete; encima va la barandilla
+        edgeLight: { drop: 0.35, height: 0.18 }, // línea de luz bajo la coronación del muro
+        rocks: { width: 9, step: 12, jitter: 1.2 }, // talud de escollera
+        pier: { deck: 0.8, pile: 1, pileSpacing: 9 },
+        breakwater: { crest: 6, slope: 11, height: 4, step: 12, jitter: 0.8, beacon: { radius: 2, height: 14 } } // slope: semiancho en la base
+    },
+
+    // Puerto y litoral (detalle). Contenedor de 40 pies y grúa pórtico de muelle (STS)
+    port: {
+        container: { length: 12.2, height: 2.6, width: 2.44 },
+        crane: { gauge: 18, width: 17, portal: 34, boom: [-28, 42], apex: 56 }, // boom: de tierra a mar (z)
+        ship: { length: 170, beam: 26, freeboard: 10 },
+        mast: { height: 28 }
+    },
+    wheel: { radius: 27, hub: 32, cabins: 24 }, // noria del paseo
+    boat: { length: 12, beam: 3.8 },
+    lighthouse: { radius: 3, height: 24 },
+    palm: { height: 8.5, crown: 2.8 },
+    lifebuoy: { radius: 0.38, at: 1.2 },
+    tetrapod: 1.7, // semialtura
+
     // Rangos de la gramática de masas (paso 5)
     podium: { floors: [3, 6], fill: [0.92, 1.0] }, // ocupa casi todo el lote
     tower: { footprint: [0.6, 0.85] }, // fracción del podio, por eje

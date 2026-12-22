@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import m from '../../config/measurements.js'
 import SignalMaterial from '../../materials/SignalMaterial.js'
+import NeonMaterial from '../../materials/NeonMaterial.js'
 
 /**
  * PropLibrary — geometría y material de cada tipo de mobiliario (Fase 11, sprint D1).
@@ -46,7 +47,21 @@ export default class PropLibrary {
             acUnit: this.#acUnit(),
             waterTank: this.#waterTank(),
             antenna: this.#antenna(),
-            dish: this.#dish()
+            dish: this.#dish(),
+            // Litoral y puerto
+            palm: this.#palm(),
+            lifebuoy: this.#lifebuoy(),
+            mooring: this.#mooring(),
+            fender: [PropLibrary.#part('defensa', PropLibrary.#box(0.9, 2.2, 0.7, 0, -1), this.materials.tyre)],
+            lantern: [PropLibrary.#part('luz', new THREE.SphereGeometry(0.35, 10, 8), this.materials.glow, false, 'color')],
+            lightPool: [PropLibrary.#part('mancha', new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).translate(0, 0.04, 0), this.materials.lightPool, false, 'color')],
+            container: this.#container(),
+            crane: this.#crane(),
+            mast: this.#mast(),
+            ship: this.#ship(),
+            boat: this.#boat(),
+            wheel: this.#wheel(),
+            tetrapod: this.#tetrapod()
         }
     }
 
@@ -75,6 +90,14 @@ export default class PropLibrary {
                 metalness: 0.4
             }),
             lens: new SignalMaterial(),
+            // Litoral y puerto
+            trunk: std('#6a5844', 0.95),
+            frond: new THREE.MeshStandardMaterial({ color: '#35502f', roughness: 0.9, side: THREE.DoubleSide }),
+            lifebuoy: std('#e2542a', 0.6),
+            concrete: std('#8a8982', 0.95),
+            containerPaint: std('#ffffff', 0.65, 0.2),
+            // Mancha de luz: aditiva, y con la niebla de los neones (se apaga en vez de teñir)
+            lightPool: PropLibrary.#lightPoolMaterial(),
             // Vehículos: la pintura es blanca y el color llega por instancia (instanceColor)
             paint: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.3, metalness: 0.5 }),
             glass: std('#0b0f14', 0.08, 0.7),
@@ -155,6 +178,25 @@ export default class PropLibrary {
         return texture
     }
 
+    /** Degradado radial negro → blanco para sumar luz al suelo bajo las farolas y los proyectores. */
+    static #lightPoolMaterial() {
+        const canvas = document.createElement('canvas')
+        canvas.width = canvas.height = 128
+        const ctx = canvas.getContext('2d')
+        const light = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+        light.addColorStop(0, '#ffffff')
+        light.addColorStop(0.35, '#8c8c8c')
+        light.addColorStop(0.7, '#2c2c2c')
+        light.addColorStop(1, '#000000')
+        ctx.fillStyle = light
+        ctx.fillRect(0, 0, 128, 128)
+        const texture = new THREE.CanvasTexture(canvas)
+        texture.colorSpace = THREE.SRGBColorSpace
+        const material = new NeonMaterial({ map: texture, intensity: 1, additive: true })
+        Object.assign(material, { side: THREE.FrontSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 })
+        return material
+    }
+
     static #barsTexture() {
         const canvas = document.createElement('canvas')
         canvas.width = 256
@@ -223,8 +265,8 @@ export default class PropLibrary {
 
     /** Pone colores por vértice a una geometría (para las partes con vertexColors). */
     static #paint(geometry, [r, g, b]) {
-        const g2 = geometry.toNonIndexed()
-        geometry.dispose()
+        const g2 = geometry.index ? geometry.toNonIndexed() : geometry
+        if (g2 !== geometry) geometry.dispose()
         const n = g2.attributes.position.count
         g2.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [r, g, b]).flat(), 3))
         return g2
@@ -529,6 +571,182 @@ export default class PropLibrary {
         const dish = new THREE.SphereGeometry(r, 14, 6, 0, Math.PI * 2, 0, Math.PI / 3.2).rotateX(-Math.PI / 2 + 0.6).translate(0, 1.2, 0)
         const stand = PropLibrary.#cylinder(0.05, 0.07, 1.2, 6, 0, 0.6)
         return [PropLibrary.#part('plato', dish, this.materials.acUnit), PropLibrary.#part('soporte', stand, this.materials.roofMetal)]
+    }
+
+    // ── Litoral y puerto ─────────────────────────────────────────────
+
+    /** Barra de sección t entre dos puntos del plano YZ (x fijo): tirantes y diagonales de la grúa. */
+    static #strut(x, [y0, z0], [y1, z1], t) {
+        const [dy, dz] = [y1 - y0, z1 - z0]
+        return new THREE.BoxGeometry(t, t, Math.hypot(dy, dz)).rotateX(-Math.atan2(dy, dz)).translate(x, (y0 + y1) / 2, (z0 + z1) / 2)
+    }
+
+    /** Palmera: tronco esbelto y ocho hojas arqueadas, cada una dos tramos de plano. */
+    #palm() {
+        const { height: h, crown: r } = m.palm
+        const fronds = []
+        for (let i = 0; i < 8; i++) {
+            const leaf = new THREE.PlaneGeometry(0.75, r, 1, 3).rotateX(-Math.PI / 2).translate(0, 0, r / 2)
+            const p = leaf.attributes.position
+            for (let k = 0; k < p.count; k++) {
+                const t = p.getZ(k) / r
+                p.setY(k, 0.9 * t - 2.1 * t * t) // sube y cae
+                p.setX(k, p.getX(k) * (1 - 0.75 * t))
+            }
+            leaf.computeVertexNormals()
+            fronds.push(leaf.rotateY((i / 8) * Math.PI * 2 + (i % 2) * 0.2).translate(0, h, 0))
+        }
+        return [
+            PropLibrary.#part('tronco', PropLibrary.#cylinder(0.13, 0.22, h, 7, 0, h / 2), this.materials.trunk),
+            PropLibrary.#part('hojas', PropLibrary.#merge(fronds), this.materials.frond)
+        ]
+    }
+
+    #lifebuoy() {
+        const { radius, at } = m.lifebuoy
+        const ring = new THREE.TorusGeometry(radius, 0.09, 6, 14).translate(0, at, 0.1)
+        const post = PropLibrary.#merge([PropLibrary.#box(0.1, at + 0.6, 0.1, 0, (at + 0.6) / 2), PropLibrary.#box(0.95, 0.95, 0.04, 0, at, 0.03)])
+        return [PropLibrary.#part('aro', ring, this.materials.lifebuoy), PropLibrary.#part('poste', post, this.materials.keepLeft)]
+    }
+
+    /** Noray: donde se amarran los cabos de los barcos. */
+    #mooring() {
+        const body = PropLibrary.#merge([PropLibrary.#cylinder(0.22, 0.3, 0.6, 10, 0, 0.3), PropLibrary.#cylinder(0.4, 0.34, 0.2, 10, 0, 0.68)])
+        return [PropLibrary.#part('cuerpo', body, this.materials.bollard)]
+    }
+
+    /** Contenedor de 40 pies a lo largo de X, con las costillas y el marco en relieve. */
+    #container() {
+        const { length: l, height: h, width: w } = m.port.container
+        const pieces = [PropLibrary.#box(l - 0.1, h - 0.1, w - 0.1, 0, h / 2)]
+        for (const x of [-l / 2 + 0.08, l / 2 - 0.08]) pieces.push(PropLibrary.#box(0.16, h, w, x, h / 2))
+        for (const y of [0.08, h - 0.08]) pieces.push(PropLibrary.#box(l, 0.16, w, 0, y))
+        return [PropLibrary.#part('chapa', PropLibrary.#merge(pieces), this.materials.containerPaint, false, 'color')]
+    }
+
+    /**
+     * Grúa pórtico de muelle (STS). Origen en las patas del lado del mar; pluma hacia +Z.
+     * Pórtico de 4 patas + pluma de dos vigas + mástil en A con tirantes + sala de máquinas.
+     */
+    #crane() {
+        const { gauge: g, width: w, portal: h, boom: [back, tip], apex } = m.port.crane
+        const steel = []
+        for (const x of [-w / 2, w / 2]) {
+            for (const z of [0, -g]) steel.push(PropLibrary.#box(1.3, h, 1.3, x, h / 2, z), PropLibrary.#box(2.2, 1.2, 4, x, 0.6, z))
+            steel.push(PropLibrary.#box(1, 1.2, g, x, h * 0.36, -g / 2), PropLibrary.#strut(x, [h * 0.38, -g], [h, 0], 0.7))
+            steel.push(PropLibrary.#strut(x * 0.45, [h, 0], [apex, -3], 0.9), PropLibrary.#strut(x * 0.45, [h, -g], [apex, -3], 0.7))
+        }
+        for (const z of [0, -g]) steel.push(PropLibrary.#box(w, 1.4, 1.2, 0, h - 0.7, z), PropLibrary.#box(w, 1, 1, 0, h * 0.36, z))
+        for (const x of [-2.6, 2.6]) {
+            steel.push(PropLibrary.#box(0.8, 1.8, tip - back, x, h + 1.2, (tip + back) / 2))
+            for (const z of [tip * 0.5, tip - 3, back + 2]) steel.push(PropLibrary.#strut(x, [apex, -3], [h + 2, z], 0.28))
+        }
+        for (let z = back + 2; z < tip; z += 7) steel.push(PropLibrary.#box(5.2, 0.5, 0.5, 0, h + 0.8, z))
+        steel.push(PropLibrary.#box(w * 0.5, 1, 1, 0, apex, -3))
+
+        const house = PropLibrary.#merge([
+            PropLibrary.#box(6.5, 4, 9, 0, h + 4.2, -g - 2), // sala de máquinas
+            PropLibrary.#box(2.4, 2.4, 2.6, 0, h - 1.6, 9) // cabina del operador, colgada de la pluma
+        ])
+        const floods = PropLibrary.#merge([-1, 1].flatMap((s) => [4, 18, 32, -g + 3].map((z) => PropLibrary.#paint(PropLibrary.#box(1, 0.25, 0.7, s * 2.6, h + 0.15, z), [3.2, 3.5, 4]))))
+        const beacons = PropLibrary.#merge([[apex + 0.9, -3], [h + 2.5, tip]].map(([y, z]) => new THREE.SphereGeometry(0.45, 8, 6).translate(0, y, z)))
+        return [
+            PropLibrary.#part('acero', PropLibrary.#merge(steel), this.materials.containerPaint, false, 'color'),
+            PropLibrary.#part('caseta', house, this.materials.keepLeft),
+            PropLibrary.#part('proyectores', floods, this.materials.lights),
+            PropLibrary.#part('balizas', beacons, this.materials.warning)
+        ]
+    }
+
+    /** Torre de alumbrado del patio: corona de proyectores fríos a 28 m. */
+    #mast() {
+        const h = m.port.mast.height
+        const lamps = [0, 1, 2, 3, 4, 5].map((i) => PropLibrary.#box(0.9, 0.5, 0.3, 0, h - 0.4, 1.3).rotateY((i / 6) * Math.PI * 2))
+        return [
+            PropLibrary.#part('poste', PropLibrary.#merge([PropLibrary.#cylinder(0.18, 0.4, h, 8, 0, h / 2), PropLibrary.#cylinder(1.2, 1.2, 0.2, 12, 0, h)]), this.materials.roofMetal),
+            PropLibrary.#part('proyectores', PropLibrary.#merge(lamps.map((g) => PropLibrary.#paint(g, [3.2, 3.5, 4]))), this.materials.lights)
+        ]
+    }
+
+    /** Portacontenedores: origen en la línea de flotación, proa hacia +X. La carga la pone el planner. */
+    #ship() {
+        const { length: l, beam: b, freeboard: f } = m.port.ship
+        const outline = (inset) => new THREE.Shape([[-l / 2, -b / 2], [l / 2 - 32, -b / 2], [l / 2 - 10, -b / 4], [l / 2, 0], [l / 2 - 10, b / 4], [l / 2 - 32, b / 2], [-l / 2, b / 2]].map(([x, y]) => new THREE.Vector2(x * (1 - inset / l), y * (1 - inset / b))))
+        const slab = (inset, y0, y1) => new THREE.ExtrudeGeometry(outline(inset), { depth: y1 - y0, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, y0, 0)
+        const x = -l / 2 + 16
+        const decks = 6
+        const bridge = [PropLibrary.#box(13, decks * 3, b - 5, x, f + (decks * 3) / 2), PropLibrary.#box(6, 2.6, b + 2, x + 3, f + decks * 3 + 1.3), PropLibrary.#cylinder(0.2, 0.3, 9, 6, x, f + decks * 3 + 7)]
+        const windows = []
+        for (let d = 1; d < decks; d++) windows.push(PropLibrary.#paint(PropLibrary.#box(13.1, 0.7, b - 8, x, f + d * 3 + 1.6), [0.9, 0.72, 0.45]), PropLibrary.#paint(PropLibrary.#box(9, 0.7, b - 4.9, x, f + d * 3 + 1.6), [0.9, 0.72, 0.45]))
+        windows.push(PropLibrary.#paint(PropLibrary.#box(6.1, 1, b, x + 3, f + decks * 3 + 1.5), [0.5, 0.75, 0.9]))
+        return [
+            PropLibrary.#part('casco', slab(0, 0.8, f), this.materials.containerPaint, false, 'color'),
+            PropLibrary.#part('obra viva', slab(0.3, -1, 0.8), this.materials.lifebuoy),
+            PropLibrary.#part('puente', PropLibrary.#merge(bridge), this.materials.keepLeft),
+            PropLibrary.#part('chimenea', PropLibrary.#box(3, 21, 5, x - 8, f + 10.5), this.materials.trim),
+            PropLibrary.#part('luces', PropLibrary.#merge(windows), this.materials.lights)
+        ]
+    }
+
+    /** Barca de pesca (proa hacia +Z): casco afilado, caseta y mástil con botavara. */
+    #boat() {
+        const { length: l, beam: b } = m.boat
+        const shape = new THREE.Shape([[-b * 0.4, -l / 2], [b * 0.4, -l / 2], [b / 2, l * 0.1], [b * 0.3, l * 0.36], [0, l / 2], [-b * 0.3, l * 0.36], [-b / 2, l * 0.1]].map(([x, y]) => new THREE.Vector2(x, y)))
+        const hull = new THREE.ExtrudeGeometry(shape, { depth: 1.9, bevelEnabled: false }).rotateX(Math.PI / 2).translate(0, 1.4, 0)
+        const cabin = PropLibrary.#merge([PropLibrary.#box(b * 0.62, 1.8, l * 0.3, 0, 2.3, -l * 0.16), PropLibrary.#box(b * 0.75, 0.12, l * 0.38, 0, 3.25, -l * 0.15)])
+        const mast = PropLibrary.#merge([PropLibrary.#cylinder(0.06, 0.09, 4, 6, 0, 3.3), PropLibrary.#strut(0, [2.4, 0.2], [3.6, l * 0.36], 0.09)])
+        const windows = PropLibrary.#paint(PropLibrary.#box(b * 0.63, 0.5, l * 0.24, 0, 2.6, -l * 0.16), [0.9, 0.65, 0.35])
+        return [
+            PropLibrary.#part('casco', hull, this.materials.containerPaint, false, 'color'),
+            PropLibrary.#part('caseta', cabin, this.materials.keepLeft),
+            PropLibrary.#part('mástil', mast, this.materials.roofMetal),
+            PropLibrary.#part('ventanas', windows, this.materials.lights)
+        ]
+    }
+
+    /** Noria del paseo: la rueda está en el plano XY, así que se ve de frente desde el mar. */
+    #wheel() {
+        const { radius: r, hub: h, cabins } = m.wheel
+        const steel = []
+        const lights = []
+        const cabs = []
+        for (const z of [-1.4, 1.4]) {
+            steel.push(new THREE.TorusGeometry(r, 0.28, 6, 72).translate(0, h, z), new THREE.TorusGeometry(r * 0.9, 0.16, 5, 72).translate(0, h, z))
+            // Tubos de luz: la corona exterior y un radio de cada tres
+            lights.push(PropLibrary.#paint(new THREE.TorusGeometry(r + 0.35, 0.12, 5, 96).translate(0, h, z), [0.5, 1.6, 4.5]))
+        }
+        for (let i = 0; i < cabins; i++) {
+            const a = (i / cabins) * Math.PI * 2
+            const [c, s] = [Math.cos(a), Math.sin(a)]
+            steel.push(new THREE.BoxGeometry(r, 0.14, 0.14).translate(r / 2, 0, i % 2 ? 1.1 : -1.1).rotateZ(a).translate(0, h, 0))
+            if (i % 3 === 0) for (const z of [-1.5, 1.5]) lights.push(PropLibrary.#paint(new THREE.BoxGeometry(r * 0.85, 0.12, 0.1).translate(r / 2, 0, z).rotateZ(a).translate(0, h, 0), [3.6, 0.5, 1.8]))
+            // Las cabinas cuelgan: no giran con el radio
+            cabs.push(PropLibrary.#box(2, 2.2, 2, c * (r + 0.4), h + s * (r + 0.4) - 1.4, 0))
+        }
+        for (const z of [-1, 1]) for (const x of [-1, 1]) {
+            const [from, to] = [new THREE.Vector3(x * 13, 0, z * 5), new THREE.Vector3(0, h, z * 2.6)]
+            const axis = to.clone().sub(from)
+            const turn = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.clone().normalize())
+            const mid = from.add(to).multiplyScalar(0.5)
+            steel.push(new THREE.CylinderGeometry(0.5, 0.7, axis.length(), 8).applyQuaternion(turn).translate(...mid))
+        }
+        steel.push(new THREE.CylinderGeometry(1.5, 1.5, 6.4, 16).rotateX(Math.PI / 2).translate(0, h, 0), PropLibrary.#box(30, 0.8, 13, 0, 0.4))
+        return [
+            PropLibrary.#part('estructura', PropLibrary.#merge(steel), this.materials.keepLeft),
+            PropLibrary.#part('cabinas', PropLibrary.#merge(cabs), this.materials.glass),
+            PropLibrary.#part('luces', PropLibrary.#merge(lights), this.materials.lights)
+        ]
+    }
+
+    /** Tetrápodo de hormigón: cuatro patas troncocónicas hacia los vértices de un tetraedro. */
+    #tetrapod() {
+        const s = m.tetrapod
+        const up = new THREE.Vector3(0, 1, 0)
+        const legs = [[1, 1, 1], [-1, -1, 1], [-1, 1, -1], [1, -1, -1]].map((v) => {
+            const turn = new THREE.Quaternion().setFromUnitVectors(up, new THREE.Vector3(...v).normalize())
+            return PropLibrary.#cylinder(s * 0.24, s * 0.4, s * 1.1, 6, 0, s * 0.55).applyQuaternion(turn)
+        })
+        return [PropLibrary.#part('hormigón', PropLibrary.#merge(legs), this.materials.concrete)]
     }
 
     // ── Look y animación ──────────────────────────────────────────────

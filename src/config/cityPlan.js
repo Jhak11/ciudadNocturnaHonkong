@@ -62,6 +62,69 @@ const cityPlan = {
         farRows: { depth: 70, farZ: -1100 }
     },
 
+    // ── Costa: el mar cierra el escenario detrás del Kaiju ────────────
+    // docs/METODOLOGIA_GREYBOX_MAR.md. El mar está SOLO al sur (+Z) y el litoral es ASIMÉTRICO:
+    //   oeste (−X) industrial: puerto de contenedores, colinas altas y rompeolas largo
+    //   este  (+X) de ocio: noria, refugio de barcos y un cabo con faro
+    // Puntos [x, z] de oeste a este, con la tierra a la izquierda; cada tramo empieza donde acaba
+    // el anterior. edge: 'promenade' (paseo) | 'quay' (muelle de carga) | 'rocks' (escollera)
+    coast: {
+        inlandZ: -6000, // cierre del polígono de tierra, más allá de camera.far
+        shore: [
+            { name: 'Costa oeste', edge: 'rocks', points: [[-6000, 330], [-2600, 380], [-1650, 285], [-1050, 300], [-860, 262]] },
+            { name: 'Puerto', edge: 'quay', points: [[-860, 262], [-430, 262]] },
+            {
+                // De oeste a este: explanada de la avenida, plataforma de la noria y ensenada del refugio
+                name: 'Paseo marítimo', edge: 'promenade',
+                points: [
+                    [-430, 262], [-170, 262], [-150, 276], [90, 276], [112, 262], [240, 262], [256, 302], [352, 302], [368, 262],
+                    [496, 262], [524, 188], [748, 180], [790, 262], [840, 270]
+                ]
+            },
+            { name: 'Cabo este', edge: 'rocks', points: [[840, 270], [1100, 380], [1400, 520], [1700, 455], [2600, 330], [6000, 280]] }
+        ],
+        // El eje de la avenida queda libre entre los dos muelles
+        piers: [
+            { name: 'Terminal', rect: [-122, 276, -100, 356], shed: { rect: [-118, 288, -104, 348], height: 7 } },
+            { name: 'Embarcadero', rect: [56, 276, 63, 318] } // sin edificio: barcas y paseantes
+        ],
+        // Rompeolas: brazo largo al oeste y uno corto y oblicuo al este; la bocana mira a la avenida
+        breakwaters: [
+            { name: 'Rompeolas largo', points: [[-430, 430], [-250, 515], [-62, 545]], beacon: [-68, 544] },
+            { name: 'Rompeolas corto', points: [[92, 505], [190, 462], [285, 448]], beacon: [98, 502] }
+        ],
+        lighthouse: [1400, 500],
+        ports: [{ yard: [-850, 160, -440, 232], cranes: [-775, -690, -585, -500], ship: -665 }],
+        shelter: { rect: [540, 200, 735, 256], count: 26 }, // barcos amarrados en la ensenada
+        wheel: [304, 276],
+        // Siluetas: islas en el horizonte marino y colinas que cierran los lados por tierra
+        islands: [
+            { position: [-1500, 900], radius: [300, 200], height: 130 },
+            { position: [-560, 1080], radius: [300, 170], height: 125 },
+            { position: [430, 1300], radius: [210, 120], height: 70 },
+            { position: [1230, 1130], radius: [330, 240], height: 185 }
+        ],
+        hills: [
+            { position: [-1380, 40], radius: [330, 170], height: 150 },
+            { position: [-1000, -280], radius: [260, 270], height: 215 },
+            { position: [-1180, -950], radius: [400, 400], height: 290 },
+            { position: [1330, 285], radius: [210, 90], height: 75 }, // cabo del faro
+            { position: [960, -430], radius: [260, 330], height: 125 },
+            { position: [1500, -1050], radius: [450, 420], height: 230 }
+        ]
+    },
+
+    // ── Barrios laterales: la ciudad baja de altura hacia las colinas ──
+    flanks: {
+        columns: { west: [60, 60, 60], east: [60, 60] },
+        gap: m.street.road,
+        maxZ: 140, // más cerca del mar están el puerto y la ensenada
+        heightBands: [[18, 52], [14, 38], [8, 24]],
+        towerChance: 0.04,
+        towerMultiplier: 1.4,
+        emptyChance: 0.1
+    },
+
     // ── Zona HERO: medida en la referencia y colocada a mano ─────────
     // Cada masa se apila sobre la anterior (y = techo de la masa previa).
     hero: {

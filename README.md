@@ -15,7 +15,7 @@ npm run build    # compila a dist/
 Abrir con `#debug` al final de la URL (`http://localhost:5173/#debug`) para ver el panel de ajustes y los FPS.
 
 Parámetros de URL:
-- `?preset=hero|aerea|planta|peaton|avenida|suelo|esquina` — encuadre inicial de la cámara (`suelo`: calzada de cerca, charcos y ondas de lluvia; `esquina`: fachada de H01 hacia la avenida)
+- `?preset=hero|aerea|planta|peaton|avenida|suelo|esquina|mar|malecon|contraplano|puerto|refugio|paseo` — encuadre inicial de la cámara (`suelo`: calzada de cerca, charcos y ondas de lluvia; `esquina`: fachada de H01 hacia la avenida; `mar`, `malecon`, `contraplano`, `puerto`, `refugio` y `paseo`: litoral)
 - `?ref=0.5` — superpone la imagen de referencia con esa opacidad (camera match)
 - `?refimg=greybox|color|original` — qué referencia superponer (por defecto `greybox`)
 - `?proxies=0` — oculta los proxies del robot y la criatura
@@ -32,6 +32,7 @@ Parámetros de URL:
 Herramientas (Node):
 - `node tools/camera-match.mjs` — proyección inversa: píxeles de la referencia → metros
 - `node tools/streetscape-report.mjs` — IDs de edificio, secciones, cruces y mobiliario por tipo y sección (y lo que la rejilla descartó)
+- `node tools/coast-report.mjs` — comprueba que la ciudad queda en tierra firme y los muelles, rompeolas e islas en el agua
 - `node tools/project.mjs` — proyección directa: proxies y edificios hero → píxeles
 - `python tools/compare-regions.py captura.png [--stat mean]` — luminancia por regiones frente a la referencia a color (requiere Pillow; `mean` incluye las ventanas)
 

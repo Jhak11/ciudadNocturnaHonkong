@@ -115,7 +115,7 @@ export default class World {
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
         // Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo
-        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.rain.group, this.environment.searchlights.group, ...this.proxies.map((p) => p.group)])
+        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.mesh, this.environment.rain.group, this.environment.searchlights.group, ...this.proxies.map((p) => p.group)])
         this.city.setEnvironment(envMap, params.intensity)
     }
 

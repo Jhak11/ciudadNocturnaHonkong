@@ -132,6 +132,42 @@ const streetscape = {
             { rule: 'planters', strip: 'AI', spacing: 10, start: 6 }
         ],
         S0: []
+    },
+
+    // ── Litoral: paseo, muelles, puerto y rompeolas (WaterfrontPlanner) ─
+    // offset: metros desde el borde del agua hacia tierra; cada tipo tiene su franja
+    waterfront: {
+        pool: { radius: 11, color: '#ffc58f', glow: 0.22 }, // mancha de luz bajo cada farola
+        promenade: {
+            lamps: { spacing: 26, offset: 6.5 },
+            palms: { spacing: 13, offset: 11.5 },
+            benches: { spacing: 13, offset: 2.4 },
+            planters: { spacing: 26, offset: 9 },
+            bins: { spacing: 52, offset: 3.4 },
+            lifebuoys: { spacing: 65, offset: 1 }
+        },
+        esplanade: { x: [-146, 88], axis: 27, // axis: semiancho libre en el eje de la avenida
+             bollards: { spacing: 3, z: 248 }, palms: { spacing: 14, z: 255 } },
+        road: { z: 239, x: [-855, 485], crosswalk: { width: 4, depth: 13 } },
+        pier: { eave: 1.8, bay: 4.5, lampSpacing: 17, tower: { width: 5, height: 11 }, glass: '#ffdcae', glow: 1.1, sign: '海濱渡輪碼頭' },
+        quay: { moorings: { spacing: 18, offset: 1.2 }, fenders: { spacing: 9, offset: -0.35 } },
+        port: {
+            craneInset: 4, // del borde a las patas delanteras
+            craneColors: ['#c8452e', '#2f6fa8'],
+            block: [3, 7], // contenedores a lo largo y a lo ancho de cada bloque
+            lane: 9,
+            maxLevels: 4,
+            containerColors: ['#a83a2c', '#2f5f8f', '#3f7d58', '#c98a2b', '#8d9196', '#7a3b52', '#d8d4c8'],
+            shipColors: ['#7d2a26', '#23425f'],
+            flood: '#dfe9ff', // proyectores fríos: contrastan con las farolas cálidas del paseo
+            floodGlow: 0.2
+        },
+        shelter: { hulls: ['#d9d4c6', '#7c2f2a', '#2c4a63', '#3d5a45', '#b98b3a'], lamps: ['#ffc27a', '#ffe2b8', '#ff8a5a'] },
+        wheel: { pool: 34, color: '#7fb4ff', glow: 0.18 },
+        // Rojo a babor y verde a estribor al entrar. El rojo necesita más brillo: el umbral del
+        // bloom mide luminancia, y el rojo apenas aporta un 21 %
+        channel: { port: { color: '#ff2a1a', glow: 26 }, starboard: { color: '#1aff6a', glow: 9 } },
+        breakwater: { tetrapods: { spacing: 5, offsets: [6, 9.5] }, lanterns: { spacing: 45, offset: 0, color: '#ffc27a' } }
     }
 }
 

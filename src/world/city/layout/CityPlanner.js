@@ -4,6 +4,8 @@ import StreetGrid from './StreetGrid.js'
 import HeroZone from './HeroZone.js'
 import MidgroundZone from './MidgroundZone.js'
 import SkylineZone from './SkylineZone.js'
+import FlankZone from './FlankZone.js'
+import CoastLine from './CoastLine.js'
 import BuildingIds from './BuildingIds.js'
 
 /**
@@ -13,10 +15,12 @@ import BuildingIds from './BuildingIds.js'
  *   HeroZone → edificios a mano (y su espacio queda reservado)
  *   MidgroundZone → relleno procedural de las manzanas libres
  *   SkylineZone → siluetas lejanas dentro del cono de la cámara hero
+ *   FlankZone → barrios laterales, más bajos, hacia las colinas
+ *   CoastLine → orilla, muelles, puertos, rompeolas, islas y colinas
  *
  *   BuildingIds → IDs (H01…, AI-xx, AD-xx) y cityPlan.buildingOverrides (Fase 11)
  *
- * Resultado: { blocks, avenue, bounds, buildings[] } — solo números, sin Three.js.
+ * Resultado: { blocks, avenue, bounds, buildings[], coast } — solo números, sin Three.js.
  */
 export default class CityPlanner {
     /**
@@ -43,9 +47,11 @@ export default class CityPlanner {
         const mid = new MidgroundZone(plan.midground, new Random(plan.seed), { baseY, reserved, clearings }).generate(grid.blocks)
         const skyline = new SkylineZone(plan.skyline, new Random(plan.seed + 1), this.camera).generate()
 
-        const buildings = [...hero, ...mid, ...skyline]
+        const flanks = new FlankZone(plan.flanks, grid, new Random(plan.seed + 2), baseY).generate()
+
+        const buildings = [...hero, ...mid, ...flanks.buildings, ...skyline]
         BuildingIds.assign(buildings, grid.avenue, plan.ids)
         BuildingIds.applyOverrides(buildings, plan.buildingOverrides)
-        return { ...grid, buildings }
+        return { ...grid, blocks: [...grid.blocks, ...flanks.blocks], buildings, coast: new CoastLine(plan.coast).generate() }
     }
 }

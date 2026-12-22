@@ -5,7 +5,7 @@ import m from '../../config/measurements.js'
 /**
  * Street — suelo de la ciudad.
  *
- *   - Asfalto: un único plano grande (las calles son el hueco entre manzanas)
+ *   - Asfalto: un único polígono plano recortado por la costa (las calles son el hueco entre manzanas)
  *   - Aceras: una losa de 15 cm por manzana (un InstancedMesh para todas, o un mesh por losa)
  * La avenida (carriles, medianas, tranvía) está en Avenue.js.
  */
@@ -16,18 +16,18 @@ export default class Street {
         this.group.name = 'Calles'
         this.geometries = []
 
-        this.#createGround(layout.bounds, materials.ground)
+        this.#createGround(layout.coast.land, materials.ground)
         this.#createSidewalks(layout.blocks.filter(isVisible), materials.sidewalk)
     }
 
-    #createGround(bounds, material) {
-        const padding = 2500 // el suelo sigue hasta las siluetas del horizonte
-        const geometry = new THREE.PlaneGeometry(bounds.maxX - bounds.minX + padding * 2, bounds.maxZ - bounds.minZ + padding * 2)
+    /** @param {number[][]} land  polígono de tierra firme [x, z] (CoastLine) */
+    #createGround(land, material) {
+        // THREE.Shape vive en el plano XY: con y = −z, al acostarlo cada punto vuelve a su z
+        const geometry = new THREE.ShapeGeometry(new THREE.Shape(land.map(([x, z]) => new THREE.Vector2(x, -z))))
         this.geometries.push(geometry)
         const ground = new THREE.Mesh(geometry, material)
         ground.name = 'Asfalto'
-        ground.rotation.x = -Math.PI / 2 // PlaneGeometry nace en el plano XY: lo acostamos
-        ground.position.z = (bounds.maxZ + bounds.minZ) / 2
+        ground.rotation.x = -Math.PI / 2
         this.group.add(ground)
     }
 

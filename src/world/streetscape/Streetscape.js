@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import StreetscapePlanner from './placement/StreetscapePlanner.js'
+import WaterfrontPlanner from './placement/WaterfrontPlanner.js'
 import streetscapeData from '../../config/streetscape.js'
 import m from '../../config/measurements.js'
 
@@ -12,15 +13,20 @@ import m from '../../config/measurements.js'
  *   PropLibrary (geometría/material)   →  un InstancedMesh por PARTE de cada tipo
  *   marcas viales                      →  rectángulos fusionados en un mesh por material
  *
+ * El litoral (WaterfrontPlanner) añade sus elementos a las mismas listas.
+ *
  * Mismo esquema que los edificios: decidir dónde (datos) y dibujar (Three.js) están separados.
  * Visibilidad por look: farolas → look.streetLights · barandillas → siempre (dan la escala también
- * en el greybox) · resto → look.streetscape (vehículos y plantas bajas incluidos).
+ * en el greybox) · grúas, contenedores y buques → siempre (son volúmenes) · resto → look.streetscape (vehículos y plantas bajas incluidos).
  *
  * Por instancia (sprints D3–D4): `scale` (paneles de 1 × 1 estirados a cada local), `color`
  * (pintura, toldos) × `glow` (escaparates) y `lights` (faros encendidos o apagados).
  *
  * Overlays de depuración: ?sections=1 (secciones y franjas) · ?ids=1 (IDs de los edificios).
  */
+/** Capa de cada tipo; los que no aparecen van a `props`. */
+const LAYER_OF = { lamp: 'lamps', lightPool: 'lamps', railing: 'railings', crane: 'volumes', container: 'volumes', ship: 'volumes', boat: 'volumes', wheel: 'volumes', tetrapod: 'volumes' }
+
 export default class Streetscape {
     /**
      * @param {object} layout         resultado de CityPlanner
@@ -32,14 +38,17 @@ export default class Streetscape {
         this.library = library
         this.group = new THREE.Group()
         this.group.name = 'Mobiliario urbano'
-        this.layers = { lamps: new THREE.Group(), railings: new THREE.Group(), props: new THREE.Group() }
+        this.layers = { lamps: new THREE.Group(), railings: new THREE.Group(), props: new THREE.Group(), volumes: new THREE.Group() }
         this.layers.lamps.name = 'Farolas'
         this.layers.railings.name = 'Barandillas'
         this.layers.props.name = 'Mobiliario y señales'
+        this.layers.volumes.name = 'Volúmenes del puerto'
         this.group.add(...Object.values(this.layers))
 
         this.result = new StreetscapePlanner(layout, plan, streetscapeData, m).generate()
         this.sections = this.result.sections
+        const waterfront = new WaterfrontPlanner(layout, streetscapeData.waterfront, m, plan.seed + 3).generate()
+        for (const key of ['placements', 'lamps', 'signs', 'markings']) this.result[key].push(...waterfront[key])
 
         /** Posiciones de las cabezas de farola (para las luces reales de Lighting). */
         this.lamps = this.result.lamps.map((p) => new THREE.Vector3(...p))
@@ -63,7 +72,7 @@ export default class Streetscape {
         for (const [type, list] of byType) {
             const parts = this.library.types[type]
             if (!parts) continue
-            const layer = type === 'lamp' ? this.layers.lamps : type === 'railing' ? this.layers.railings : this.layers.props
+            const layer = this.layers[LAYER_OF[type] ?? 'props']
             // Semáforos: grupo y desfase por instancia para el shader de las lentes
             const signal = list[0].data?.group !== undefined
             for (const part of parts) {

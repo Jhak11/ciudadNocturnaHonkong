@@ -3,6 +3,7 @@ import Engine from '../../core/Engine.js'
 import CityPlanner from './layout/CityPlanner.js'
 import Street from './Street.js'
 import Avenue from './Avenue.js'
+import Waterfront from './Waterfront.js'
 import Streetscape from '../streetscape/Streetscape.js'
 import PropLibrary from '../streetscape/PropLibrary.js'
 import Signage from './Signage.js'
@@ -19,7 +20,7 @@ import cityPlan from '../../config/cityPlan.js'
  *
  *   1. CityPlanner genera los datos de las 3 zonas (hero, media, horizonte)
  *   2. Camera-first: THREE.Frustum descarta lo que la cámara hero no ve
- *   3. Street (suelo y aceras) + Avenue (sección transversal) + edificios
+ *   3. Street (suelo y aceras) + Avenue (sección transversal) + Waterfront (borde con el mar) + edificios
  *   4. Streetscape (Fase 11): farolas, barandillas, mobiliario, semáforos y marcas viales
  *
  * Registro de edificios (Fase 11): `registry` = Map id → spec (H01…, AI-xx, AD-xx), para
@@ -83,6 +84,15 @@ export default class City extends THREE.EventDispatcher {
             // Marcas viales: pintura iluminada por las farolas (antes, MeshBasic: brillaba sola)
             roadLine: wet(c.roadLine, { wet: 0.8, puddles: 0.35 }, 0.6),
             crosswalk: wet(c.crosswalk, { wet: 0.8, puddles: 0.35 }, 0.6),
+            // Frente marítimo (greybox del mar)
+            promenade: wet(c.promenade, { wet: 0.7, puddles: 0.15 }),
+            quay: wet(c.quay, { wet: 0.9, puddles: 0.3 }),
+            seawall: standard(c.seawall),
+            hill: standard(c.hill, 1),
+            edgeLight: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb76a').multiplyScalar(1.6) }),
+            rock: standard(c.rock, 1),
+            pier: standard(c.pier),
+            pierShed: standard(c.pierShed),
             lampPost: new THREE.MeshStandardMaterial({ color: '#3a3d42', roughness: 0.6, metalness: 0.5 }),
             // Emisiva: color > 1 en espacio lineal (HDR). Brilla sin recibir luz.
             lampHead: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc27a').multiplyScalar(4) }),
@@ -149,6 +159,7 @@ export default class City extends THREE.EventDispatcher {
         this.look = look
         for (const [key, hex] of Object.entries(this.surfaceDefaults)) this.materials[key].color.set(look.surfaces?.[key] ?? hex)
         this.streetscape.setLook(look)
+        this.waterfront.setLook(look)
         if (this.signage) this.signage.group.visible = Boolean(look.signs)
         this.windowMaterial.windowsEnabled = look.windows
         WetAsphaltMaterial.shared.uWetness.value = look.wetness ?? 0
@@ -160,7 +171,7 @@ export default class City extends THREE.EventDispatcher {
     /** Materiales que reflejan el environment map (Fase 6). */
     get reflectiveMaterials() {
         const m = this.materials
-        return [m.ground, m.sidewalk, m.median, m.tramLane, m.trackBed, m.roadLine, m.crosswalk, m.rail, m.railing, m.lampPost, ...this.propLibrary.reflectiveMaterials]
+        return [m.ground, m.sidewalk, m.promenade, m.quay, m.median, m.tramLane, m.trackBed, m.roadLine, m.crosswalk, m.rail, m.railing, m.lampPost, ...this.propLibrary.reflectiveMaterials]
     }
 
     /**
@@ -178,7 +189,7 @@ export default class City extends THREE.EventDispatcher {
 
     /** Lo que no debe salir en la captura del reflejo: el propio suelo. */
     get groundObjects() {
-        return [this.street.group, this.avenue.group]
+        return [this.street.group, this.avenue.group, this.waterfront.group]
     }
 
     // ── Construcción ──────────────────────────────────────────────────
@@ -220,7 +231,8 @@ export default class City extends THREE.EventDispatcher {
 
         this.street = new Street(this.layout, this.materials, blockVisible, this.instanced)
         this.avenue = new Avenue(this.layout, this.materials)
-        this.group.add(this.street.group, this.avenue.group)
+        this.waterfront = new Waterfront(this.layout.coast, this.materials)
+        this.group.add(this.street.group, this.avenue.group, this.waterfront.group)
         this.registry = new Map(this.layout.buildings.filter((b) => b.id).map((b) => [b.id, b]))
 
         const visible = this.layout.buildings.filter(isVisible)
@@ -235,8 +247,8 @@ export default class City extends THREE.EventDispatcher {
             })
         }
 
-        // Sombras (Fase 4): todo recibe; proyectan los edificios y las farolas, no el suelo ni la avenida
-        const flat = new Set([this.street.group, this.avenue.group])
+        // Sombras (Fase 4): todo recibe; proyectan los edificios y las farolas, no el suelo, la avenida ni la costa
+        const flat = new Set(this.groundObjects)
         this.group.traverse((object) => {
             if (!object.isMesh) return
             object.receiveShadow = true
@@ -246,7 +258,10 @@ export default class City extends THREE.EventDispatcher {
 
         // Mobiliario (Fase 11): después del traverse, porque cada parte decide si proyecta sombra
         this.streetscape = new Streetscape(this.layout, this.params, this.propLibrary, this.materials)
-        if (this.look) this.streetscape.setLook(this.look)
+        if (this.look) {
+            this.streetscape.setLook(this.look)
+            this.waterfront.setLook(this.look)
+        }
         this.group.add(this.streetscape.group)
         this.#buildOverlays()
 
@@ -305,6 +320,7 @@ export default class City extends THREE.EventDispatcher {
     #clear() {
         this.street?.dispose()
         this.avenue?.dispose()
+        this.waterfront?.dispose()
         this.streetscape?.dispose()
         Streetscape.disposeOverlay(this.sectionsOverlay)
         Streetscape.disposeOverlay(this.idsOverlay)

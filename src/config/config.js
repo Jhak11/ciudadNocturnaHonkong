@@ -30,7 +30,14 @@ const config = {
             avenida: { position: [0, 7, -95], target: [0, 5, -500], fov: 50 }, // a ras de calle, delante del robot
             suelo: { position: [8, 1.8, 20], target: [2, 0, 8], fov: 55 }, // calzada de cerca: charcos, grano y ondas de lluvia
             // Fachada de H01 hacia la avenida (planta baja, saliente, ventanas pareadas, rótulos)
-            esquina: { position: [4, 7, 4], target: [-32, 9, -32], fov: 50 }
+            esquina: { position: [4, 7, 4], target: [-32, 9, -32], fov: 50 },
+            // Greybox del mar
+            mar: { position: [0, 60, 720], target: [0, 35, 0], fov: 45 }, // desde la bocana hacia la ciudad
+            malecon: { position: [-24, 9, 222], target: [10, 4, 400], fov: 60 }, // final de la avenida, hacia el mar
+            contraplano: { position: [70, 150, -230], target: [-15, 20, 130], fov: 50 }, // robot y criatura con el mar detrás
+            puerto: { position: [-395, 30, 330], target: [-600, 14, 235], fov: 55 }, // oeste: grúas y buque
+            refugio: { position: [800, 38, 345], target: [430, 14, 225], fov: 55 }, // este: barcos, noria y ciudad
+            paseo: { position: [140, 2.6, 255], target: [290, 16, 285], fov: 60 } // a pie, hacia la noria
         },
         defaultPreset: 'hero'
     },
@@ -58,6 +65,15 @@ const config = {
         tramStop: '#c9c2b0',
         roadLine: '#d8d8d8',
         crosswalk: '#d8d8d8', // amarillo en el look nocturno (como en la referencia)
+        // Mar y frente marítimo
+        sea: '#5b7d93',
+        promenade: '#8f8b80',
+        quay: '#7c7d7b',
+        hill: '#66705f',
+        seawall: '#6d6a63',
+        rock: '#585b57',
+        pier: '#77705f',
+        pierShed: '#c4b48a',
         // Modo "masas": un tono por tipo de masa (regla de las 3 masas)
         roles: { podium: '#c4b48a', body: '#9297a0', tower: '#9297a0', crown: '#62676f', spire: '#62676f' },
         // Modo "zonas": un tono por zona de profundidad
@@ -174,7 +190,15 @@ const config = {
                 railing: '#2a2c2f',
                 tramStop: '#b9b2a2',
                 roadLine: '#cfcbc2',
-                crosswalk: '#d9b04a'
+                crosswalk: '#d9b04a',
+                sea: '#0f1a22',
+                promenade: '#5f5b54',
+                quay: '#4b4a47',
+                hill: '#20261f',
+                seawall: '#45433f',
+                rock: '#2b2d2c',
+                pier: '#4a453c',
+                pierShed: '#8d8570'
             },
             scaleReferences: false
         }

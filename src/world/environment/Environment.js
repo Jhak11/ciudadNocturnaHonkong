@@ -3,10 +3,11 @@ import Engine from '../../core/Engine.js'
 import Lighting from './Lighting.js'
 import Sky from './Sky.js'
 import Rain from './Rain.js'
+import Sea from './Sea.js'
 import Searchlights from './Searchlights.js'
 
 /**
- * Environment — todo lo atmosférico: cielo, niebla y luces.
+ * Environment — todo lo que rodea a la ciudad: cielo, niebla, luces y mar.
  *
  * Fase 4: aplica un "look" (config.looks): fondo o cielo con gradiente, FogExp2 y las capas de luz.
  * Próximas fases: Rain (9), Sky con nubes y Searchlights (10).
@@ -27,6 +28,8 @@ export default class Environment {
         this.fog = new THREE.FogExp2('#000000', 0)
         this.rain = new Rain()
         this.scene.add(this.rain.group)
+        this.sea = new Sea()
+        this.scene.add(this.sea.mesh)
         this.searchlights = new Searchlights()
         this.scene.add(this.searchlights.group)
     }
@@ -51,6 +54,7 @@ export default class Environment {
             this.scene.fog = null
         }
 
+        this.sea.setLook(look)
         this.rain.setLook(look.rain)
         this.searchlights.setLook(look.searchlights)
         this.lighting.setLook(look)
@@ -64,6 +68,7 @@ export default class Environment {
         folder.add(this.fog, 'density', 0, 0.005, 0.00005).name('Niebla · densidad')
         folder.addColor(this.fog, 'color').name('Niebla · color')
         this.lighting.setDebug(folder)
+        this.sea.setDebug(folder.addFolder('Mar (greybox)').close())
         this.rain.setDebug(folder.addFolder('Lluvia (Fase 9)').close())
         const atmosphere = folder.addFolder('Cielo y reflectores (Fase 10)').close()
         this.sky.setDebug(atmosphere)
@@ -81,6 +86,7 @@ export default class Environment {
         this.lighting.dispose()
         this.sky.dispose()
         this.rain.dispose()
+        this.sea.dispose()
         this.searchlights.dispose()
         this.scene.fog = null
     }

@@ -154,12 +154,14 @@ Proyecto3DPacificRim/
 ├── PROYECTO.md                 # Este documento
 ├── docs/
 │   ├── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
+│   ├── METODOLOGIA_GREYBOX_MAR.md # Mar y litoral: costa asimétrica, volúmenes, detalle e iluminación
 │   ├── RENDIMIENTO.md          # Fase 3: draw calls, instanciado, medición y contrapartidas
 │   ├── METODOLOGIA_ILUMINACION.md # Fase 4: guion de luz, flujo lineal, capas, validación por regiones
 │   └── METODOLOGIA_VENTANAS.md # Fase 5: tipologías medidas, onBeforeCompile, shader por pasos, depuración
 ├── tools/
 │   ├── camera-match.mjs        # Proyección inversa: píxel → metros (planta y alturas) para el camera match
 │   ├── compare-regions.py      # Luminancia por regiones: captura del render vs. referencia a color (Fase 4)
+│   ├── coast-report.mjs        # Comprueba la costa: ciudad en tierra firme, muelles e islas en el agua
 │   └── project.mjs             # Proyección directa: objetos 3D → píxeles de la referencia (validación)
 │
 ├── public/                     # Archivos estáticos (se sirven tal cual, sin procesar)
@@ -199,6 +201,7 @@ Proyecto3DPacificRim/
     │   │   ├── Sky.js          # Cúpula con gradiente (colores por vértice; en la Fase 10, shader con nubes)
     │   │   ├── Reflections.js  # Environment map de la ciudad: CubeCamera + PMREMGenerator (Fase 6)
     │   │   ├── Rain.js         # Partículas de lluvia animadas en GPU
+    │   │   ├── Sea.js          # Superficie del mar (greybox)
     │   │   └── Searchlights.js # Haces de reflector barriendo el cielo (Fase 10)
     │   │
     │   ├── city/
@@ -207,12 +210,15 @@ Proyecto3DPacificRim/
     │   │   ├── BuildingInstances.js # Todas las masas en un InstancedMesh: 1 draw call, color por instancia
     │   │   ├── Street.js       # Asfalto y losas de acera
     │   │   ├── Avenue.js       # Avenida de 8 carriles: medianas, vallas, tranvía, parada, marcas (geometrías fusionadas)
+    │   │   ├── Waterfront.js   # Unión ciudad–mar: paseo, muros, escollera, muelles, rompeolas, faro, islas y colinas
     │   │   ├── layout/         # DATOS PUROS (sin Three.js → se prueban en Node)
     │   │   │   ├── CityPlanner.js     # Combina las 3 zonas en un único plan
     │   │   │   ├── StreetGrid.js      # Trama: manzanas a partir de columnas y filas
     │   │   │   ├── HeroZone.js        # Zona hero: edificios colocados a mano
     │   │   │   ├── MidgroundZone.js   # Zona media: lotes y alturas procedurales
     │   │   │   ├── SkylineZone.js     # Horizonte: siluetas dentro del cono de la cámara
+    │   │   │   ├── FlankZone.js       # Barrios laterales, más bajos, hacia las colinas
+    │   │   │   ├── CoastLine.js       # Costa: polígono de tierra y tramos de orilla
     │   │   │   └── BuildingMassing.js # Regla de las 3 masas: podio → torre → coronación
     │   │   ├── NeonSign.js     # Letrero emisivo (plano + CanvasTexture)
     │   │   ├── Signage.js      # Letreros de cityPlan.signs + PointLights de los grandes (Fase 7)
@@ -249,6 +255,7 @@ Proyecto3DPacificRim/
         ├── Debug.js            # lil-gui + Stats; solo activo si la URL contiene #debug
         ├── ReferenceOverlay.js # Imagen de referencia sobre el render + guías (tercios, horizonte, fuga)
         ├── Random.js           # Generador pseudoaleatorio con semilla (mulberry32): range, pick, chance
+        ├── polyline.js         # Utilidades puras para polilíneas en planta (costa)
         └── rect.js             # Utilidades puras para rectángulos en planta [x0, z0, x1, z1]
 ```
 
@@ -323,6 +330,7 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 - **Hacer**: `measurements.js` y `cityPlan.js`; `city/layout/` (planner, trama, zonas, masas); `Building`, `Street`, `Avenue` (8 carriles), `City` con culling por `THREE.Frustum`; `EntityProxy` (robot 79 m, criatura 62 m) con área reservada; `ScaleReferences`; `ReferenceOverlay`; `tools/camera-match.mjs` y `tools/project.mjs`.
 - **Aprender**: grafo de escena, transformaciones, pivote de una caja, cámara estenopeica (FOV, focal en píxeles, horizonte, puntos de fuga), proyección mundo → pantalla (`Vector3.project`), frustum, generación procedimental reproducible.
 - **Entregable**: con el overlay activo, el horizonte, la fuga de la avenida, el podio con su torre, el primer plano y la criatura coinciden con la referencia; el robot está en su sitio con su altura canónica (79 m, 1.4 veces más grande que en la ilustración, por decisión de diseño).
+- **Ampliación (mar)**: `CoastLine`, `Waterfront` y `Sea` cierran el escenario detrás del Kaiju; `FlankZone` y las colinas cierran los lados. `WaterfrontPlanner` añade el detalle y la luz (puerto al oeste; noria, barcos y faro al este). Ver [docs/METODOLOGIA_GREYBOX_MAR.md](docs/METODOLOGIA_GREYBOX_MAR.md).
 - **Preguntas**: ¿Por qué se escala la geometría con `mesh.scale` y no se crea una geometría nueva por edificio?
 
 ### Fase 3 · Rendimiento: instanciado
