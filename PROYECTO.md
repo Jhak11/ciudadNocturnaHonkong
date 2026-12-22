@@ -381,7 +381,8 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 - **Entregable**: haces de luz atravesando la lluvia y un cielo de tormenta. ✅
 - **Preguntas**: ¿Por qué un cono transparente se ve mal desde dentro y cómo se soluciona?
 
-### Fase 11 · Detalle de edificios
+### Fase 11 · Escala humana y detalle de la escena principal
+- **Plan**: [docs/PLAN_DETALLES.md](docs/PLAN_DETALLES.md): secciones `S0`–`S6` y franjas de la avenida, IDs de edificios (`H01`–`H07`, `AI-xx`, `AD-xx`), catálogo de mobiliario y vehículos, reglas de distribución, partitura anti-monotonía y sprints D0–D6. Desde aquí el desarrollo es ágil: costes estimados, sin benchmarks.
 - **Hacer**: `BuildingFactory` con varios tipos (torre simple, torre con retranqueos, edificio bajo comercial); azoteas, antenas con luz roja, aparatos de aire acondicionado; `mergeGeometries`; LOD para lejanos.
 - **Aprender**: composición de geometría, fusión de buffers, nivel de detalle, variación procedimental controlada.
 - **Entregable**: un *skyline* variado y denso como el de la imagen.
