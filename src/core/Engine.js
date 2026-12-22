@@ -47,6 +47,16 @@ export default class Engine {
         this.sizes.addEventListener('resize', () => this.resize())
         this.time.addEventListener('tick', () => this.update())
         this.renderer.setAnimationLoop((timestamp) => this.time.tick(timestamp))
+
+        // ?bench → mide el render al cargar y deja el resultado en <html data-bench="…">
+        // (para leerlo desde herramientas automáticas, p. ej. Chrome headless con --dump-dom)
+        if (new URLSearchParams(window.location.search).has('bench')) {
+            this.resources.addEventListener('ready', () => {
+                setTimeout(() => {
+                    document.documentElement.dataset.bench = JSON.stringify(this.renderer.benchmark())
+                }, 500)
+            })
+        }
     }
 
     resize() {

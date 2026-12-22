@@ -153,7 +153,8 @@ Proyecto3DPacificRim/
 ├── README.md                   # Cómo instalar y ejecutar
 ├── PROYECTO.md                 # Este documento
 ├── docs/
-│   └── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
+│   ├── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
+│   └── RENDIMIENTO.md          # Fase 3: draw calls, instanciado, medición y contrapartidas
 ├── tools/
 │   ├── camera-match.mjs        # Proyección inversa: píxel → metros (planta y alturas) para el camera match
 │   └── project.mjs             # Proyección directa: objetos 3D → píxeles de la referencia (validación)
@@ -197,7 +198,8 @@ Proyecto3DPacificRim/
     │   │
     │   ├── city/
     │   │   ├── City.js         # Plan de datos → objetos 3D; culling por la cámara hero (THREE.Frustum); GUI
-    │   │   ├── Building.js     # Un edificio = sus masas (cajas) con la geometría unitaria compartida
+    │   │   ├── Building.js     # Un edificio = sus masas (cajas) con la geometría unitaria compartida (modo sin instanciar)
+    │   │   ├── BuildingInstances.js # Todas las masas en un InstancedMesh: 1 draw call, color por instancia
     │   │   ├── Street.js       # Asfalto y losas de acera
     │   │   ├── Avenue.js       # Avenida de 8 carriles: medianas, vallas, tranvía, parada, marcas (geometrías fusionadas)
     │   │   ├── layout/         # DATOS PUROS (sin Three.js → se prueban en Node)
@@ -317,8 +319,9 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 
 ### Fase 3 · Rendimiento: instanciado
 - **Hacer**: pasar los edificios a `InstancedMesh` (una geometría, una matriz por edificio). Medir con `renderer.info` y `Stats`.
+- **Hecho**: `BuildingInstances` (masas + color por instancia), aceras instanciadas, benchmark en `Renderer` (CPU vs. total con `gl.finish()`), `?instancing=0`, `?culling=0` y `?bench` para comparar. Ver [docs/RENDIMIENTO.md](docs/RENDIMIENTO.md).
 - **Aprender**: qué es un *draw call*, CPU-bound vs. GPU-bound, matrices de instancia, `frustum culling`.
-- **Entregable**: de cientos de draw calls a unos pocos; comparación de FPS antes/después.
+- **Entregable**: de cientos de draw calls a unos pocos; comparación de FPS antes/después. ✅ De ~1200 a 34 draw calls en la vista hero, con la misma imagen.
 - **Preguntas**: ¿Qué limitación tiene `InstancedMesh` frente a meshes separados?
 
 ### Fase 4 · Noche: luz, niebla y color

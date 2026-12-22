@@ -19,6 +19,9 @@ Parámetros de URL:
 - `?ref=0.5` — superpone la imagen de referencia con esa opacidad (camera match)
 - `?refimg=greybox|color|original` — qué referencia superponer (por defecto `greybox`)
 - `?proxies=0` — oculta los proxies del robot y la criatura
+- `?instancing=0` — un mesh por masa, en vez de un `InstancedMesh` (comparación de la Fase 3)
+- `?culling=0` — genera la ciudad completa, no solo lo que ve la cámara hero
+- `?bench` — mide 200 frames al cargar (también con el botón **Render → Medir 200 frames** de la GUI)
 
 Herramientas (Node):
 - `node tools/camera-match.mjs` — proyección inversa: píxeles de la referencia → metros

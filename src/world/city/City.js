@@ -4,6 +4,7 @@ import CityPlanner from './layout/CityPlanner.js'
 import Street from './Street.js'
 import Avenue from './Avenue.js'
 import Building from './Building.js'
+import BuildingInstances from './BuildingInstances.js'
 import config from '../../config/config.js'
 import cityPlan from '../../config/cityPlan.js'
 
@@ -12,7 +13,10 @@ import cityPlan from '../../config/cityPlan.js'
  *
  *   1. CityPlanner genera los datos de las 3 zonas (hero, media, horizonte)
  *   2. Camera-first: THREE.Frustum descarta lo que la cámara hero no ve
- *   3. Street (suelo y aceras) + Avenue (sección transversal) + un Building por edificio visible
+ *   3. Street (suelo y aceras) + Avenue (sección transversal) + edificios visibles
+ *
+ * Edificios (Fase 3): por defecto, todas las masas en UN InstancedMesh (BuildingInstances).
+ * Con `?instancing=0` o desde la GUI se vuelve a un mesh por masa (Building), para comparar.
  *
  * Los parámetros se copian de cityPlan para que la GUI los cambie sin
  * tocar los originales; `rebuild()` regenera todo.
@@ -25,6 +29,9 @@ export default class City {
 
         this.params = structuredClone(cityPlan)
         this.colorMode = 'masas'
+        const url = new URLSearchParams(window.location.search)
+        this.instanced = url.get('instancing') !== '0'
+        if (url.get('culling') === '0') this.params.cameraCulling.enabled = false // ciudad completa (pruebas de carga)
         this.stats = { hero: 0, mid: 0, skyline: 0, masas: 0, descartados: 0 }
 
         this.#createMaterials()
@@ -51,10 +58,17 @@ export default class City {
             roles: mapOf(c.roles),
             zones: mapOf(c.zones)
         }
+
+        // Para el modo instanciado: un color por instancia en vez de un material por rol/zona.
+        // THREE.Color convierte el hex (sRGB) al espacio lineal en el que calculan los shaders.
+        const colorsOf = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, new THREE.Color(v)]))
+        this.colors = { roles: colorsOf(c.roles), zones: colorsOf(c.zones) }
     }
 
     #materialFor = (mass, spec) =>
         this.colorMode === 'masas' ? this.materials.roles[mass.role] : this.materials.zones[spec.zone]
+
+    #colorFor = (mass, spec) => (this.colorMode === 'masas' ? this.colors.roles[mass.role] : this.colors.zones[spec.zone])
 
     /** Cámara hero (la del camera match) como datos para el planner. */
     #heroCamera() {
@@ -91,18 +105,23 @@ export default class City {
         this.group = new THREE.Group()
         this.group.name = 'Ciudad'
 
-        this.street = new Street(this.layout, this.materials, blockVisible)
+        this.street = new Street(this.layout, this.materials, blockVisible, this.instanced)
         this.group.add(this.street.group)
 
         this.avenue = new Avenue(this.layout, this.materials)
         this.group.add(this.avenue.group)
 
         const visible = this.layout.buildings.filter(isVisible)
-        this.buildings = visible.map((spec) => {
-            const building = new Building(spec, this.#materialFor)
-            this.group.add(building.group)
-            return building
-        })
+        if (this.instanced) {
+            this.instances = new BuildingInstances(visible, this.#colorFor)
+            this.group.add(this.instances.mesh)
+        } else {
+            this.buildings = visible.map((spec) => {
+                const building = new Building(spec, this.#materialFor)
+                this.group.add(building.group)
+                return building
+            })
+        }
 
         this.scene.add(this.group)
 
@@ -120,6 +139,7 @@ export default class City {
     /** Cambia el material de cada masa según el modo ('masas' o 'zonas'). */
     setColorMode(mode) {
         this.colorMode = mode
+        this.instances?.setColors(this.#colorFor)
         for (const building of this.buildings) {
             building.group.children.forEach((mesh, i) => {
                 mesh.material = this.#materialFor(building.spec.masses[i], building.spec)
@@ -130,7 +150,9 @@ export default class City {
     #clear() {
         this.street?.dispose()
         this.avenue?.dispose()
+        this.instances?.dispose()
         this.group?.removeFromParent()
+        this.instances = null
         this.buildings = []
     }
 
@@ -151,6 +173,7 @@ export default class City {
             .add(this, 'colorMode', ['masas', 'zonas'])
             .name('Colorear por')
             .onChange((mode) => this.setColorMode(mode))
+        folder.add(this, 'instanced').name('Instanciado (Fase 3)').onChange(rebuild)
         folder.add(p.cameraCulling, 'enabled').name('Solo lo que ve la cámara hero').onChange(rebuild)
         folder.add(p.cameraCulling, 'fovScale', 1, 2, 0.05).name('Margen del encuadre').onFinishChange(rebuild)
 

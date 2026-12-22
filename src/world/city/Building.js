@@ -6,7 +6,8 @@ import { rectWidth, rectDepth, rectCenter } from '../../utils/rect.js'
  *
  * Todas las masas de todos los edificios COMPARTEN una única geometría
  * 1×1×1 con el pivote en la base; cada mesh se diferencia por position y scale.
- * (En la Fase 3 esto se convierte en InstancedMesh: un draw call por material.)
+ * Desde la Fase 3 se usa solo con `?instancing=0`, como referencia para comparar:
+ * por defecto las masas se dibujan con BuildingInstances (un InstancedMesh).
  */
 export default class Building {
     static #geometry = null

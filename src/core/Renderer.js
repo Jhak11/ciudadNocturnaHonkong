@@ -53,10 +53,50 @@ export default class Renderer {
      */
     #setDebug() {
         this.stats = { drawCalls: 0, triangles: 0 }
+        this.benchmarkResult = { cpu: '—', total: '—' }
         const folder = this.debug.folder('Render')
         if (!folder) return
         folder.add(this.stats, 'drawCalls').name('Draw calls').disable().listen()
         folder.add(this.stats, 'triangles').name('Triángulos').disable().listen()
+        folder.add({ run: () => this.benchmark() }, 'run').name('Medir 200 frames')
+        folder.add(this.benchmarkResult, 'cpu').name('CPU ms/frame').disable().listen()
+        folder.add(this.benchmarkResult, 'total').name('Total ms/frame').disable().listen()
+    }
+
+    /**
+     * Benchmark (Fase 3): renderiza `frames` veces seguidas, fuera del bucle normal,
+     * para medir sin el límite de los 60 Hz del monitor.
+     *
+     *   cpu   → tiempo de las llamadas a render(): recorrer la escena, culling, y emitir
+     *           cada draw call con su cambio de estado. Crece con el número de draw calls.
+     *   total → además espera a que la GPU termine (gl.finish()). Si total ≫ cpu, el cuello
+     *           de botella es la GPU (píxeles, triángulos); si se parecen, es la CPU.
+     *
+     * WebGL es asíncrono: render() solo encola comandos. Sin gl.finish() no sabríamos
+     * cuándo ha terminado la GPU.
+     */
+    benchmark(frames = 200) {
+        const gl = this.instance.getContext()
+        const camera = this.camera.instance
+        this.instance.render(this.scene, camera) // calentamiento: compila shaders y sube búferes
+        gl.finish()
+
+        const start = performance.now()
+        for (let i = 0; i < frames; i++) this.instance.render(this.scene, camera)
+        const cpuEnd = performance.now()
+        gl.finish()
+        const end = performance.now()
+
+        const result = {
+            cpu: (cpuEnd - start) / frames,
+            total: (end - start) / frames,
+            drawCalls: this.instance.info.render.calls,
+            triangles: this.instance.info.render.triangles
+        }
+        this.benchmarkResult.cpu = result.cpu.toFixed(2)
+        this.benchmarkResult.total = result.total.toFixed(2)
+        console.table(result)
+        return result
     }
 
     update() {
