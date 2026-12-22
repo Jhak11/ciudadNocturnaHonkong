@@ -66,7 +66,7 @@ export default class Engine {
 
     update() {
         this.debug.begin()
-        this.camera.update()
+        this.camera.update(this.time.delta)
         this.world.update(this.time.delta, this.time.elapsed)
         this.renderer.update()
         this.debug.end()

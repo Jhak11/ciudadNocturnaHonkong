@@ -1,10 +1,15 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import Engine from './Engine.js'
+import FlyNavigation from './FlyNavigation.js'
 import config from '../config/config.js'
 
 /**
- * CameraManager — cámara en perspectiva + controles orbitales.
+ * CameraManager — cámara en perspectiva + dos modos de navegación.
+ *
+ *   'orbita' → OrbitControls: girar alrededor de un punto (encuadres y presets)
+ *   'vuelo'  → FlyNavigation: recorrer toda la escena a velocidad constante (WASD + ratón)
+ * Se cambia con la tecla F, desde la GUI o con `?nav=vuelo`.
  *
  * PerspectiveCamera(fov, aspect, near, far) define un "frustum"
  * (pirámide truncada): solo lo que está dentro se dibuja.
@@ -22,10 +27,67 @@ export default class CameraManager {
 
         this.#setInstance()
         this.#setControls()
+        this.#setFly()
         // ?preset=aerea en la URL permite abrir directamente otro encuadre
         this.initialPreset = new URLSearchParams(window.location.search).get('preset') ?? config.camera.defaultPreset
         this.applyPreset(this.initialPreset)
         this.#setDebug()
+        if (new URLSearchParams(window.location.search).get('nav') === 'vuelo') this.setMode('vuelo')
+    }
+
+    #setFly() {
+        this.mode = 'orbita'
+        this.fly = new FlyNavigation(this.instance, this.canvas)
+        this.fly.addEventListener('speed', () => this.#updateHud())
+        this.fly.controls.addEventListener('lock', () => this.#updateHud())
+        this.fly.controls.addEventListener('unlock', () => this.#updateHud())
+
+        this.onKeyDown = (event) => {
+            const tag = event.target?.tagName
+            if (event.code !== 'KeyF' || tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return
+            this.setMode(this.mode === 'vuelo' ? 'orbita' : 'vuelo')
+        }
+        window.addEventListener('keydown', this.onKeyDown)
+
+        // Ayuda en pantalla del modo vuelo
+        this.hud = document.createElement('div')
+        Object.assign(this.hud.style, {
+            position: 'fixed', left: '12px', bottom: '12px', padding: '8px 12px', display: 'none',
+            font: '12px/1.5 system-ui, sans-serif', color: '#e8e8f0', background: 'rgba(10, 12, 20, 0.7)',
+            borderRadius: '6px', pointerEvents: 'none', whiteSpace: 'pre'
+        })
+        document.body.appendChild(this.hud)
+    }
+
+    #updateHud() {
+        this.hud.style.display = this.mode === 'vuelo' ? 'block' : 'none'
+        const locked = this.fly.controls.isLocked
+        this.hud.textContent =
+            `Vuelo libre · ${Math.round(this.fly.speed)} m/s   (F: volver a órbita)\n` +
+            (locked
+                ? 'Ratón: mirar · WASD: moverse · E/Espacio: subir · Q/C: bajar · Shift: ×4 · Rueda: velocidad · Esc: soltar ratón'
+                : 'Haz clic en la escena para capturar el ratón')
+        this.modeController?.updateDisplay()
+    }
+
+    /**
+     * Cambia de modo. Al volver a órbita, el nuevo punto objetivo se pone 100 m delante de
+     * la cámara: así la vista no salta al target antiguo.
+     */
+    setMode(mode) {
+        if (mode === this.mode) return
+        this.mode = mode
+        if (mode === 'vuelo') {
+            this.controls.enabled = false
+            this.fly.enable()
+        } else {
+            this.fly.disable()
+            const forward = this.instance.getWorldDirection(new THREE.Vector3())
+            this.controls.target.copy(this.instance.position).addScaledVector(forward, 100)
+            this.controls.enabled = true
+            this.controls.update()
+        }
+        this.#updateHud()
     }
 
     #setInstance() {
@@ -52,6 +114,7 @@ export default class CameraManager {
         if (!preset) return console.warn(`CameraManager: preset "${name}" no existe`)
         this.instance.position.set(...preset.position)
         this.controls.target.set(...preset.target)
+        this.instance.lookAt(this.controls.target) // también orienta la cámara en modo vuelo
         this.instance.fov = preset.fov ?? config.camera.fov
         this.instance.updateProjectionMatrix()
         this.controls.update()
@@ -61,6 +124,15 @@ export default class CameraManager {
     #setDebug() {
         const folder = this.debug.folder('Cámara')
         if (!folder) return
+
+        this.modeController = folder
+            .add(this, 'mode', { 'Órbita': 'orbita', 'Vuelo libre (F)': 'vuelo' })
+            .name('Navegación')
+            .onChange((mode) => {
+                this.mode = mode === 'vuelo' ? 'orbita' : 'vuelo' // setMode compara con el modo actual
+                this.setMode(mode)
+            })
+        folder.add(this.fly, 'speed', 2, 1500, 1).name('Velocidad de vuelo (m/s)').listen()
 
         const params = { preset: this.initialPreset }
         this.presetController = folder
@@ -77,7 +149,10 @@ export default class CameraManager {
     /** Imprime en consola la posición actual, lista para pegar como preset. */
     logPosition() {
         const r = (v) => v.toArray().map((n) => +n.toFixed(1))
-        console.log(`{ position: [${r(this.instance.position)}], target: [${r(this.controls.target)}] }`)
+        const target = this.mode === 'vuelo'
+            ? this.instance.position.clone().add(this.instance.getWorldDirection(new THREE.Vector3()).multiplyScalar(100))
+            : this.controls.target
+        console.log(`{ position: [${r(this.instance.position)}], target: [${r(target)}] }`)
     }
 
     resize() {
@@ -86,11 +161,15 @@ export default class CameraManager {
         this.instance.updateProjectionMatrix()
     }
 
-    update() {
-        this.controls.update()
+    update(delta) {
+        if (this.mode === 'vuelo') this.fly.update(delta)
+        else this.controls.update()
     }
 
     dispose() {
+        window.removeEventListener('keydown', this.onKeyDown)
+        this.hud.remove()
+        this.fly.dispose()
         this.controls.dispose()
     }
 }
