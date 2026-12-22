@@ -44,7 +44,7 @@ export default class City extends THREE.EventDispatcher {
         this.colorMode = 'masas'
         const url = new URLSearchParams(window.location.search)
         this.instanced = url.get('instancing') !== '0'
-        if (url.get('culling') === '0') this.params.cameraCulling.enabled = false // ciudad completa (pruebas de carga)
+        if (url.has('culling')) this.params.cameraCulling.enabled = url.get('culling') === '1' // 1: solo lo que ve la cámara hero
         this.stats = { hero: 0, mid: 0, skyline: 0, masas: 0, descartados: 0 }
 
         this.#createMaterials()

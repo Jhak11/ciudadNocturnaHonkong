@@ -20,7 +20,7 @@ Parámetros de URL:
 - `?refimg=greybox|color|original` — qué referencia superponer (por defecto `greybox`)
 - `?proxies=0` — oculta los proxies del robot y la criatura
 - `?instancing=0` — un mesh por masa, en vez de un `InstancedMesh` (comparación de la Fase 3)
-- `?culling=0` — genera la ciudad completa, no solo lo que ve la cámara hero
+- `?culling=1` — genera solo lo que ve la cámara hero (por defecto se genera la ciudad completa, para poder recorrerla)
 - `?look=noche|greybox` — aspecto nocturno (por defecto) o el greybox de la Fase 2
 - `?windowDebug=1|2|3|4` — vistas de depuración del shader de ventanas: celdas, máscara, encendidas, filtrado lejano
 - `?nav=vuelo` — empieza en vuelo libre (también con la tecla **F** o **Cámara → Navegación**)

@@ -89,11 +89,12 @@ export default class World {
      * (normalmente lo hace update() en cada frame) y se ocultan el suelo y los proxies:
      * el suelo no se refleja a sí mismo, y los proxies se verían reflejados desde otro punto.
      */
-    #captureReflections() {
+    #captureReflections(position) {
         const params = this.looks?.[this.lookName]?.reflections
         if (!this.reflections) return
         if (!params) return this.city.setEnvironment(null)
-        this.reflections.position.set(...params.position)
+        this.reflections.position.set(...(position ?? params.position))
+        this.lastCapture = this.engine.time.elapsed
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
         const envMap = this.reflections.capture([...this.city.groundObjects, ...this.proxies.map((p) => p.group)])
@@ -114,6 +115,20 @@ export default class World {
         if (!this.isBuilt) return
         this.environment.update(delta, elapsed)
         this.city.update(elapsed)
+        this.#followReflections(elapsed)
+    }
+
+    /**
+     * El reflejo es el visto desde un punto: si la cámara se aleja más de `followDistance`, se vuelve
+     * a capturar a nivel de calle bajo ella. Como mucho cada 2 s (son 6 renders de la escena).
+     */
+    #followReflections(elapsed) {
+        const params = this.looks?.[this.lookName]?.reflections
+        if (!params?.followDistance || elapsed - (this.lastCapture ?? 0) < 2) return
+        const camera = this.engine.camera.instance.position
+        const from = this.reflections.position
+        if (Math.hypot(camera.x - from.x, camera.z - from.z) < params.followDistance) return
+        this.#captureReflections([camera.x, params.position[1], camera.z])
     }
 
     dispose() {

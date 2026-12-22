@@ -113,7 +113,7 @@ const config = {
             windows: true, // Fase 5
             // Fase 6: calle mojada y reflejo de la ciudad capturado desde la avenida
             wetness: 1,
-            reflections: { position: [0, 2.5, -45], intensity: 1 },
+            reflections: { position: [0, 2.5, -45], intensity: 1, followDistance: 150 },
             signs: true, // Fase 7
             // Albedos de las superficies (el color propio, sin luz)
             surfaces: {

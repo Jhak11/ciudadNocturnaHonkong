@@ -241,8 +241,10 @@ const cityPlan = {
         }
     },
 
-    // Camera-first: solo se construye lo que ve la cámara hero (con margen)
-    cameraCulling: { enabled: true, fovScale: 1.2 }
+    // Recorte en la generación: construir solo lo que ve la cámara hero. Desactivado: el escenario
+    // se recorre en vuelo libre y desde otras vistas. La ciudad completa cuesta poco gracias al
+    // instanciado (mismas draw calls, +30 % de triángulos). `?culling=1` lo activa para comparar.
+    cameraCulling: { enabled: false, fovScale: 1.2 }
 }
 
 export default cityPlan
