@@ -367,6 +367,17 @@ Plan: `docs/PLAN_DETALLES.md`. Mismo patrón que la ciudad: **datos → planner 
   al ancho de cada local (la matriz lleva escala, no solo giro). Los `shopNames` se convierten en
   letreros lightbox de Signage (Fase 7). Mismo ID + semilla = mismo resultado.
 
+- **Rejilla de ventanas compartida** (`layout/WindowTypology.js`): la tipología de cada masa y su
+  rejilla (módulos, pisos, base) se calculan en un solo sitio, igual que en el shader. City la usa
+  para los atributos del shader; DressingPlanner, para poner los aires **bajo el alféizar** (o, en
+  las pareadas, en el muro entre dos habitaciones) y los locales **bajo cada par de ventanas**. Los
+  aires se descartan si caen sobre un letrero de la misma cara.
+- **Tipología 4, ventanas pareadas** (podio de H01, `mass.windows: 'paired'`): dos ventanas por
+  módulo con la misma luz (una habitación), revestimiento en bandas de 0.7 m, planta baja de
+  `ground` m sin ventanas del shader y pisos de alto exacto (lo que sobra arriba es el antepecho del
+  rótulo de cornisa). El saliente (`ledge`) es una losa y un antepecho escalados por instancia.
+- **Farola de doble brazo** en la mediana con valla (`lampDouble`): dos cabezas, dos luces candidatas.
+
 **Reutilizar.** Los vehículos (D3) son otro tipo en `PropLibrary` y otra regla en el planner; la
 rejilla ya evita que caigan sobre los pasos o los pies del Kaiju. `SignalMaterial` sirve para
 cualquier luz con estados en el tiempo (balizas de obra, luces de evacuación).

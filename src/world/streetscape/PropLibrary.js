@@ -20,6 +20,7 @@ export default class PropLibrary {
         this.#createMaterials()
         this.types = {
             lamp: this.#lamp(),
+            lampDouble: this.#lamp(true),
             railing: this.#railing(),
             bollard: this.#bollard(),
             bin: this.#bin(),
@@ -37,8 +38,9 @@ export default class PropLibrary {
             tram: this.#tram(),
             // Planta baja, fachada y azotea (sprint D4)
             pier: this.#pier(),
+            slab: [PropLibrary.#part('losa', PropLibrary.#box(1, 1, 1, 0, 0.5, 0.5), this.materials.ledge, true)], // 1 × 1 × 1 hacia +Z, se escala
             shutter: this.#shutter(),
-            shopfront: this.#unitPanel('escaparate', this.materials.glow),
+            shopfront: this.#unitPanel('escaparate', this.materials.shopfront),
             signBand: this.#signBand(),
             awning: this.#awning(),
             acUnit: this.#acUnit(),
@@ -82,8 +84,11 @@ export default class PropLibrary {
             lights: new THREE.MeshBasicMaterial({ vertexColors: true }),
             // Planta baja: paneles que emiten (color × brillo por instancia) y materiales de fachada
             glow: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
+            // Escaparate: interior pintado (luz de techo, estanterías, marco); color × brillo por instancia
+            shopfront: new THREE.MeshBasicMaterial({ map: PropLibrary.#shopTexture() }),
             shutter: new THREE.MeshStandardMaterial({ map: PropLibrary.#shutterTexture(), roughness: 0.55, metalness: 0.6 }),
             pier: std('#5a5752', 0.85),
+            ledge: std('#b3ab9e', 0.8),
             awning: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.7, side: THREE.DoubleSide }),
             acUnit: new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.6, metalness: 0.2 }),
             roofMetal: std('#6d6f72', 0.6, 0.6),
@@ -92,6 +97,40 @@ export default class PropLibrary {
         }
         // Rugosidad en seco: con la lluvia baja (setLook)
         for (const mat of Object.values(this.materials)) if (mat.isMeshStandardMaterial) mat.userData.dryRoughness = mat.roughness
+    }
+
+    /**
+     * Interior de un escaparate visto desde la calle: más luz arriba (fluorescentes del techo),
+     * suelo en penumbra, siluetas de estanterías y el marco con un montante. Sin esto, un panel
+     * emisivo uniforme se lee como una pared blanca.
+     */
+    static #shopTexture() {
+        const canvas = document.createElement('canvas')
+        canvas.width = 128
+        canvas.height = 128
+        const ctx = canvas.getContext('2d')
+        const light = ctx.createLinearGradient(0, 0, 0, 128)
+        light.addColorStop(0, '#ffffff')
+        light.addColorStop(0.55, '#b8b8b8')
+        light.addColorStop(1, '#4a4a4a')
+        ctx.fillStyle = light
+        ctx.fillRect(0, 0, 128, 128)
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.9)' // tubos del techo
+        for (let x = 10; x < 128; x += 30) ctx.fillRect(x, 6, 18, 3)
+        ctx.fillStyle = 'rgba(30, 26, 22, 0.55)' // estanterías y mostrador
+        ctx.fillRect(8, 46, 22, 70)
+        ctx.fillRect(98, 40, 22, 76)
+        ctx.fillRect(44, 82, 40, 34)
+        ctx.fillStyle = 'rgba(30, 26, 22, 0.3)'
+        for (let y = 56; y < 112; y += 14) { ctx.fillRect(8, y, 22, 2); ctx.fillRect(98, y, 22, 2) }
+        ctx.strokeStyle = '#1c1c1e' // marco y montante
+        ctx.lineWidth = 6
+        ctx.strokeRect(0, 0, 128, 128)
+        ctx.fillStyle = '#1c1c1e'
+        ctx.fillRect(62, 0, 4, 128)
+        const texture = new THREE.CanvasTexture(canvas)
+        texture.colorSpace = THREE.SRGBColorSpace
+        return texture
     }
 
     /** Persiana metálica: lamas horizontales con algo de suciedad abajo. */
@@ -223,14 +262,15 @@ export default class PropLibrary {
 
     // ── Tipos ─────────────────────────────────────────────────────────
 
-    /** Farola de la Fase 4: poste + brazo (proyecta sombra) y cabeza emisiva. */
-    #lamp() {
+    /** Farola de la Fase 4: poste + brazo (proyecta sombra) y cabeza emisiva. `double`: un brazo a cada lado. */
+    #lamp(double = false) {
         const L = m.props.lamp
+        const sides = double ? [1, -1] : [1]
         const body = PropLibrary.#merge([
             PropLibrary.#cylinder(0.1, 0.14, L.height, 6, 0, L.height / 2),
-            PropLibrary.#box(L.arm, 0.12, 0.12, L.arm / 2, L.height - 0.1)
+            ...sides.map((s) => PropLibrary.#box(L.arm, 0.12, 0.12, (s * L.arm) / 2, L.height - 0.1))
         ])
-        const head = PropLibrary.#box(0.9, 0.18, 0.4, L.arm - 0.3, L.height - 0.25)
+        const head = PropLibrary.#merge(sides.map((s) => PropLibrary.#box(0.9, 0.18, 0.4, s * (L.arm - 0.3), L.height - 0.25)))
         return [PropLibrary.#part('poste', body, this.city.lampPost, true), PropLibrary.#part('cabeza', head, this.city.lampHead, true)]
     }
 

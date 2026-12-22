@@ -74,7 +74,7 @@ export default class BuildingInstances {
             if (!w) return // ceros: alto de piso 0 → el shader no dibuja ventanas
             const seed = (index * 7919) % 997 // entera (ver `flat` en el shader); la misma para todas las masas del edificio
             windowData.set([w.floor, w.bay, w.lit, seed], i * 4)
-            style.set([w.width, w.height, w.type, w.storefront ? 1 : 0], i * 4)
+            style.set([w.width, w.height, w.type, w.type === 4 ? w.ground : w.storefront ? 1 : 0], i * 4) // w: escaparate (0/1) o, en pareadas, alto de la planta baja
         })
         this.geometry.setAttribute('aWindow', new THREE.InstancedBufferAttribute(windowData, 4))
         this.geometry.setAttribute('aWindowStyle', new THREE.InstancedBufferAttribute(style, 4))

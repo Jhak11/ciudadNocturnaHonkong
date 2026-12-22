@@ -28,7 +28,9 @@ const config = {
             planta: { position: [-40, 1400, -300], target: [-40, 0, -301], fov: 45 },
             peaton: { position: [-26, 1.7, 2], target: [-10, 20, -80], fov: 60 },
             avenida: { position: [0, 7, -95], target: [0, 5, -500], fov: 50 }, // a ras de calle, delante del robot
-            suelo: { position: [8, 1.8, 20], target: [2, 0, 8], fov: 55 } // calzada de cerca: charcos, grano y ondas de lluvia
+            suelo: { position: [8, 1.8, 20], target: [2, 0, 8], fov: 55 }, // calzada de cerca: charcos, grano y ondas de lluvia
+            // Fachada de H01 hacia la avenida (planta baja, saliente, ventanas pareadas, rótulos)
+            esquina: { position: [4, 7, 4], target: [-32, 9, -32], fov: 50 }
         },
         defaultPreset: 'hero'
     },
@@ -190,6 +192,8 @@ const config = {
          * docs/METODOLOGIA_VENTANAS.md. floor y bay en metros; width y height como fracción
          * del módulo y del piso; lit = proporción de ventanas encendidas.
          *   type: 0 residencial · 1 balcones corridos · 2 oficinas en franja · 3 muro cortina
+         *         4 pareadas (dos ventanas por habitación; `ground`: alto de la planta baja sin
+         *           ventanas del shader, la viste DressingPlanner; asignación por masa: `mass.windows`)
          * Asignación: podio → commercial; corona → sin ventanas; torre → `windows` del edificio
          * hero o, si no, residential (fachada clara) u office/curtain (fachada oscura).
          */
@@ -198,7 +202,8 @@ const config = {
             balcony: { type: 1, floor: 3.3, bay: 3.2, width: 0.32, height: 0.26, lit: 0.05 },
             office: { type: 2, floor: 3.4, bay: 3.0, width: 0.9, height: 0.5, lit: 0.25 },
             curtain: { type: 3, floor: 3.8, bay: 1.6, width: 0.94, height: 0.88, lit: 0.15 },
-            commercial: { type: 0, floor: 4.5, bay: 4.0, width: 0.55, height: 0.4, lit: 0.12, storefront: true }
+            commercial: { type: 0, floor: 4.5, bay: 4.0, width: 0.55, height: 0.4, lit: 0.12, storefront: true },
+            paired: { type: 4, floor: 4.2, bay: 4.45, width: 0.6, height: 0.42, lit: 0.22, ground: 5 } // podio de H01
         }
     }
 }

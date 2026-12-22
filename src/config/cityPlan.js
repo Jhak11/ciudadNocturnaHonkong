@@ -73,7 +73,8 @@ const cityPlan = {
                 windows: 'office', // ventanas en franja, plantas encendidas
                 masses: [
                     // Esquinas medidas: frente-izq. (-50.7, -13), esquina avenida (-31.5, -20.8), fondo (-34.3, -58.3)
-                    { role: 'podium', rect: [-50.7, -58, -31.8, -13.5], height: 21 }, // techo medido: 21.2 m
+                    // Podio: planta baja de 5 m + 3 pisos de ventanas pareadas + antepecho con el rótulo de cornisa
+                    { role: 'podium', rect: [-50.7, -58, -31.8, -13.5], height: 21, windows: 'paired' }, // techo medido: 21.2 m
                     { role: 'tower', rect: [-50.7, -45, -41, -14.5], height: 15 * m.floor.residential }, // techo medido: 67.5 m
                     { role: 'crown', rect: [-48.5, -33, -43, -24], height: 9 } // corona medida: 75.7 m
                 ]
@@ -166,8 +167,11 @@ const cityPlan = {
     //   roof: ['waterTank', 'antennas', 'dish']
     // Ejemplo: 'AD-03': { facade: '#7c8a96', windows: 'office' }
     buildingOverrides: {
-        // La cara +z del podio de H01 ya tiene sus rótulos medidos (signs); se viste la de la avenida
-        H01: { groundFloor: 'shops', faces: ['+x'], shopNames: ['大昌藥行', '金記燒臘', '利興五金'], acUnits: 0.3, acFaces: ['+x', '+z'], roof: ['waterTank'] },
+        // H01: la cara +z ya tiene sus rótulos medidos (signs): ahí solo escaparates (signFaces)
+        H01: {
+            groundFloor: 'shops', faces: ['+x', '+z'], signFaces: ['+x'], mullion: true, ledge: { depth: 1.3 },
+            shopNames: ['大昌藥行', '金記燒臘', '利興五金', '永發時裝'], acUnits: 0.45, acFaces: ['+x', '+z'], roof: ['waterTank']
+        },
         H02: { groundFloor: 'restaurant', faces: ['-z'], shopNames: ['新記粥麵'], awning: { color: '#b8322a', depth: 1.6 }, acUnits: 0.5, acFaces: ['-z', '+x'], roof: ['antennas'] },
         H03: { groundFloor: 'shutters', faces: ['-z'], acUnits: 0.35, roof: ['waterTank', 'dish'] },
         H04: { groundFloor: 'shops', faces: ['+x', '-z'], shopNames: ['興隆士多', '永安電器'], awning: { color: '#2f6f8f', depth: 1.2 }, roof: ['antennas'] },
@@ -222,6 +226,9 @@ const cityPlan = {
           position: [-29.6, 24, -17], size: [6.1, 2.9], facing: 'z', intensity: 3.5, flicker: 'broken',
           light: { color: '#3a8cff', intensity: 90, distance: 22, offset: 2 } },
         // Fachada del podio (z = -13.5): dos carteles y los rótulos de las tiendas
+        // Rótulo de cornisa del podio, en el antepecho sobre el tercer piso (cara de la avenida)
+        { name: 'Cornisa H01', kind: 'lightbox', text: '嘉利大廈', color: '#2a2a2a', background: '#e9e4d8',
+          position: [-31.7, 19.3, -24], size: [13, 2.4], facing: 'x', intensity: 1.2 },
         { name: 'Cartel 1', kind: 'poster', text: '新品上市', background: '#f2d18c', color: '#8a4a2a',
           position: [-43.2, 11.9, -13.4], size: [7.2, 7.2], facing: 'z', intensity: 1.4 },
         { name: 'Cartel 2', kind: 'poster', text: '美味人生', background: '#f5c36e', color: '#6b2f24',

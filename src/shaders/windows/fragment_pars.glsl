@@ -50,8 +50,17 @@ Facade computeFacade() {
     float faceWidth = alongZ ? vFacadeSize.z : vFacadeSize.x;
     float u = (alongZ ? vFacadePosition.z : vFacadePosition.x) + faceWidth * 0.5;
     float bays = max(1.0, floor(faceWidth / vWindow.y + 0.5));
-    float floors = max(1.0, floor(vFacadeSize.y / floorHeight + 0.5));
-    vec2 cell = vec2(u / faceWidth * bays, vFacadePosition.y / vFacadeSize.y * floors);
+    float type = vWindowStyle.z;
+    // Tipología 4 (pareadas): la planta baja (vWindowStyle.w, en m) no lleva ventanas del shader
+    // (la visten los escaparates de DressingPlanner) y los pisos tienen su alto EXACTO: lo que sobra
+    // arriba es el antepecho del rótulo de cornisa
+    bool paired = type > 3.5;
+    float ground = paired ? vWindowStyle.w : 0.0;
+    float floors = paired ? max(1.0, floor((vFacadeSize.y - ground) / floorHeight + 0.01))
+                          : max(1.0, floor(vFacadeSize.y / floorHeight + 0.5));
+    vec2 cell = paired ? vec2(u / faceWidth * bays, (vFacadePosition.y - ground) / floorHeight)
+                       : vec2(u / faceWidth * bays, vFacadePosition.y / vFacadeSize.y * floors);
+    bool outside = paired && (cell.y < 0.0 || cell.y >= floors);
     vec2 id = floor(cell);
     vec2 f = fract(cell);
     F.cell = cell;
@@ -63,7 +72,6 @@ Facade computeFacade() {
     float far = smoothstep(0.35, 0.8, max(aa.x, aa.y));
     F.far = far;
 
-    float type = vWindowStyle.z;
     vec2 size = vWindowStyle.xy;
     float faceSalt = dot(normal, vec3(17.0, 0.0, 59.0)) + vWindow.w; // cada cara, su azar
 
@@ -84,9 +92,22 @@ Facade computeFacade() {
     } else if (type < 2.5) {      // 2 · oficinas: ventanas en franja
         mask = windowBox(f, vec2(0.5, 0.55), size * 0.5, aa);
         coverage = size.x * size.y;
-    } else {                      // 3 · muro cortina: casi todo vidrio, montantes finos
+    } else if (type < 3.5) {      // 3 · muro cortina: casi todo vidrio, montantes finos
         mask = windowBox(f, vec2(0.5), size * 0.5, aa);
         coverage = size.x * size.y;
+    } else {                      // 4 · pareadas: dos ventanas por habitación (misma celda, misma luz)
+        float gap = 0.07;                     // montante entre las dos (fracción del módulo)
+        float w = (size.x - gap) * 0.5;       // ancho de cada ventana
+        float offset = (gap + w) * 0.5;
+        mask = windowBox(f, vec2(0.5 - offset, 0.5), vec2(w * 0.5, size.y * 0.5), aa)
+             + windowBox(f, vec2(0.5 + offset, 0.5), vec2(w * 0.5, size.y * 0.5), aa);
+        coverage = 2.0 * w * size.y;
+        // Revestimiento en bandas horizontales de 0.7 m; de lejos, su valor medio
+        float s = vFacadePosition.y / 0.7;
+        float sw = fwidth(s);
+        shade = mix(mix(0.86, 1.06, smoothstep(0.5 - sw, 0.5 + sw, fract(s))), 0.96, smoothstep(0.3, 0.6, sw));
+        shadeMean = 0.96;
+        if (outside) { mask = 0.0; coverage = 0.0; }
     }
 
     // 4 · ¿Encendida? Cada ventana tira su dado (hash de su celda). El dado se vuelve a tirar
@@ -98,7 +119,7 @@ Facade computeFacade() {
     float litRatio = clamp(vWindow.z * uWindowLitScale, 0.0, 1.0);
 
     // Escaparates: la planta baja de un podio comercial, casi siempre encendida
-    bool storefront = vWindowStyle.w > 0.5 && id.y < 0.5;
+    bool storefront = !paired && vWindowStyle.w > 0.5 && id.y < 0.5;
     if (storefront) {
         mask = windowBox(f, vec2(0.5, 0.4), vec2(0.46, 0.34), aa);
         coverage = 0.92 * 0.68;

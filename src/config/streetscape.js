@@ -26,6 +26,7 @@ const streetscape = {
     // Huella de cada tipo en la rejilla de ocupación [ancho x, fondo z] en metros (antes de girar)
     footprints: {
         lamp: [0.4, 0.4],
+        lampDouble: [0.4, 0.4],
         bollard: [0.3, 0.3],
         bin: [0.6, 0.6],
         bench: [1.9, 0.6],

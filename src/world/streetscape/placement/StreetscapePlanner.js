@@ -60,7 +60,7 @@ export default class StreetscapePlanner {
         this.#compositions()
         this.#bins()
         this.#vehicles()
-        const dressing = new DressingPlanner(this.layout.buildings, this.data.dressing, this.m, this.plan.seed).generate()
+        const dressing = new DressingPlanner(this.layout.buildings, this.data.dressing, this.m, this.plan.seed, this.plan.signs).generate()
         this.placements.push(...dressing.placements)
         return {
             signs: dressing.signs,
@@ -277,8 +277,11 @@ export default class StreetscapePlanner {
             for (const [z0, z1] of s.rowsWithin(a.z0, a.z1)) {
                 for (let z = z1 - L.spacing / 2; z > z0; z -= L.spacing) {
                     const rotY = side > 0 ? 0 : Math.PI
-                    if (!this.#place('lamp', x, s.strips[strip].y, z, rotY, LAYER.FEET | LAYER.CROSSWALK | LAYER.PROP, { side })) continue
+                    // En la mediana con valla, farola de doble brazo: ilumina las dos calzadas
+                    const double = strip === 'MV'
+                    if (!this.#place(double ? 'lampDouble' : 'lamp', x, s.strips[strip].y, z, rotY, LAYER.FEET | LAYER.CROSSWALK | LAYER.PROP, { side })) continue
                     this.lamps.push([x + side * L.arm, L.height - 0.3, z])
+                    if (double) this.lamps.push([x - side * L.arm, L.height - 0.3, z])
                 }
             }
         }

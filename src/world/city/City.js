@@ -8,6 +8,7 @@ import PropLibrary from '../streetscape/PropLibrary.js'
 import Signage from './Signage.js'
 import Building from './Building.js'
 import BuildingInstances from './BuildingInstances.js'
+import WindowTypology from './layout/WindowTypology.js'
 import WindowMaterial from '../../materials/WindowMaterial.js'
 import WetAsphaltMaterial from '../../materials/WetAsphaltMaterial.js'
 import config from '../../config/config.js'
@@ -123,14 +124,7 @@ export default class City extends THREE.EventDispatcher {
     }
 
     /** Tipología de ventanas de una masa (config.facades.windows), o null si no tiene. */
-    #windowsFor = (mass, spec) => {
-        const w = config.facades.windows
-        if (mass.role === 'crown' || mass.role === 'spire') return null
-        if (mass.role === 'podium') return w.commercial
-        if (spec.windows) return w[spec.windows]
-        if (spec.zone === 'hero' || !this.#isOffice(spec)) return w.residential
-        return City.#hash(spec.name + 'w') < 0.5 ? w.office : w.curtain
-    }
+    #windowsFor = (mass, spec) => WindowTypology.of(mass, spec)
 
     #facade(mass, spec) {
         const hex = this.#facadeHex(mass, spec)
