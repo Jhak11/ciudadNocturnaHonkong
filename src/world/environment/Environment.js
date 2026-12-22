@@ -29,7 +29,7 @@ export default class Environment {
         this.rain = new Rain()
         this.scene.add(this.rain.group)
         this.sea = new Sea()
-        this.scene.add(this.sea.mesh)
+        this.scene.add(this.sea.group)
         this.searchlights = new Searchlights()
         this.scene.add(this.searchlights.group)
     }
@@ -68,7 +68,7 @@ export default class Environment {
         folder.add(this.fog, 'density', 0, 0.005, 0.00005).name('Niebla · densidad')
         folder.addColor(this.fog, 'color').name('Niebla · color')
         this.lighting.setDebug(folder)
-        this.sea.setDebug(folder.addFolder('Mar (greybox)').close())
+        this.sea.setDebug(folder.addFolder('Mar').close())
         this.rain.setDebug(folder.addFolder('Lluvia (Fase 9)').close())
         const atmosphere = folder.addFolder('Cielo y reflectores (Fase 10)').close()
         this.sky.setDebug(atmosphere)
@@ -80,6 +80,7 @@ export default class Environment {
         this.lighting.update(this.camera.instance)
         this.rain.update(this.camera.instance, elapsed, this.engine.sizes.height)
         this.searchlights.update(delta, elapsed)
+        this.sea.update(this.camera.instance, elapsed, this.engine.sizes)
     }
 
     dispose() {

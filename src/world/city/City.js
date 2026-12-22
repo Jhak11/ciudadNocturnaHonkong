@@ -89,6 +89,7 @@ export default class City extends THREE.EventDispatcher {
             quay: wet(c.quay, { wet: 0.9, puddles: 0.3 }),
             seawall: standard(c.seawall),
             hill: standard(c.hill, 1),
+            grass: standard(c.grass, 1),
             edgeLight: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb76a').multiplyScalar(1.6) }),
             rock: standard(c.rock, 1),
             pier: standard(c.pier),
@@ -382,6 +383,7 @@ export default class City extends THREE.EventDispatcher {
         this.windowMaterial.update(elapsed)
         Signage.update(elapsed)
         WetAsphaltMaterial.shared.uTime.value = elapsed
+        this.streetscape.update(this.engine.camera.instance)
         this.propLibrary.update(elapsed) // ciclo de los semáforos
     }
 

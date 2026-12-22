@@ -44,6 +44,8 @@ const measurements = {
     },
     wheel: { radius: 27, hub: 32, cabins: 24 }, // noria del paseo
     boat: { length: 12, beam: 3.8 },
+    tree: { height: 7.5, crown: 2.9 },
+    stall: { width: 5, depth: 3, height: 2.7 }, // puesto del mercado nocturno
     lighthouse: { radius: 3, height: 24 },
     palm: { height: 8.5, crown: 2.8 },
     lifebuoy: { radius: 0.38, at: 1.2 },

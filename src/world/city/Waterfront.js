@@ -19,20 +19,21 @@ import m from '../../config/measurements.js'
 export default class Waterfront {
     /**
      * @param {object} coast      resultado de CoastLine
-     * @param {object} materials  { promenade, quay, seawall, rock, hill, pier, pierShed, edgeLight }
+     * @param {object} materials  { promenade, quay, seawall, rock, hill, grass, pier, pierShed, edgeLight }
      */
     constructor(coast, materials) {
         this.group = new THREE.Group()
         this.group.name = 'Frente marítimo'
         this.geometries = []
         this.random = new Random(coast.runs.length)
-        this.parts = { promenade: [], quay: [], hill: [], edgeLight: [], seawall: [], rock: [], pier: [], pierShed: [] }
+        this.parts = { promenade: [], quay: [], hill: [], grass: [], edgeLight: [], seawall: [], rock: [], pier: [], pierShed: [] }
 
         for (const run of coast.runs) run.edge === 'rocks' ? this.#buildRocks(run.points) : this.#buildPaved(run)
         for (const points of coast.parapet) this.#buildParapet(points)
         for (const pier of coast.piers) this.#buildPier(pier)
         for (const breakwater of coast.breakwaters) this.#buildBreakwater(breakwater)
         for (const island of coast.islands) this.#buildHill(this.parts.rock, island, m.coast.seaLevel - 1)
+        for (const { rect } of coast.lawns) this.#box(this.parts.grass, rect, 0, m.curb + 0.1)
         for (const hill of coast.hills) this.#buildHill(this.parts.hill, hill, -1)
         const { radius, height } = m.lighthouse
         this.#add(this.parts.pierShed, new THREE.CylinderGeometry(radius * 0.65, radius, height, 14).translate(coast.lighthouse[0], height / 2, coast.lighthouse[1]))

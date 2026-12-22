@@ -51,9 +51,12 @@ export default class PropLibrary {
             // Litoral y puerto
             palm: this.#palm(),
             lifebuoy: this.#lifebuoy(),
+            tree: this.#tree(),
+            stall: this.#stall(),
+            stool: this.#stool(),
             mooring: this.#mooring(),
             fender: [PropLibrary.#part('defensa', PropLibrary.#box(0.9, 2.2, 0.7, 0, -1), this.materials.tyre)],
-            lantern: [PropLibrary.#part('luz', new THREE.SphereGeometry(0.35, 10, 8), this.materials.glow, false, 'color')],
+            lantern: [PropLibrary.#part('luz', new THREE.OctahedronGeometry(0.35, 1), this.materials.glow, false, 'color')],
             lightPool: [PropLibrary.#part('mancha', new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2).translate(0, 0.04, 0), this.materials.lightPool, false, 'color')],
             container: this.#container(),
             crane: this.#crane(),
@@ -91,9 +94,10 @@ export default class PropLibrary {
             }),
             lens: new SignalMaterial(),
             // Litoral y puerto
-            trunk: std('#6a5844', 0.95),
-            frond: new THREE.MeshStandardMaterial({ color: '#35502f', roughness: 0.9, side: THREE.DoubleSide }),
-            lifebuoy: std('#e2542a', 0.6),
+            // Partes mate de varios colores en UN draw call: el color va por vértice (#tone)
+            matte: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, metalness: 0.1 }),
+            foliage: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide }),
+            container: new THREE.MeshStandardMaterial({ map: PropLibrary.#containerTexture(), roughness: 0.65, metalness: 0.2 }),
             concrete: std('#8a8982', 0.95),
             containerPaint: std('#ffffff', 0.65, 0.2),
             // Mancha de luz: aditiva, y con la niebla de los neones (se apaga en vez de teñir)
@@ -175,6 +179,27 @@ export default class PropLibrary {
         ctx.fillRect(0, 0, 64, 256)
         const texture = new THREE.CanvasTexture(canvas)
         texture.colorSpace = THREE.SRGBColorSpace
+        return texture
+    }
+
+    /** Chapa ondulada con marco: el relieve del contenedor sin gastar triángulos. */
+    static #containerTexture() {
+        const canvas = document.createElement('canvas')
+        canvas.width = 256
+        canvas.height = 64
+        const ctx = canvas.getContext('2d')
+        for (let x = 0; x < 256; x += 8) {
+            ctx.fillStyle = '#ffffff'
+            ctx.fillRect(x, 0, 5, 64)
+            ctx.fillStyle = '#9c9c9c'
+            ctx.fillRect(x + 5, 0, 3, 64)
+        }
+        ctx.strokeStyle = '#7d7d7d'
+        ctx.lineWidth = 6
+        ctx.strokeRect(0, 0, 256, 64)
+        const texture = new THREE.CanvasTexture(canvas)
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = 4
         return texture
     }
 
@@ -270,6 +295,11 @@ export default class PropLibrary {
         const n = g2.attributes.position.count
         g2.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [r, g, b]).flat(), 3))
         return g2
+    }
+
+    /** Como #paint, con un color hex: para las partes con el material `matte` o `foliage`. */
+    static #tone(geometry, hex) {
+        return PropLibrary.#paint(geometry, new THREE.Color(hex).toArray())
     }
 
     /** Estrecha la parte de arriba de una caja a lo largo de z (cabina inclinada). */
@@ -597,16 +627,56 @@ export default class PropLibrary {
             fronds.push(leaf.rotateY((i / 8) * Math.PI * 2 + (i % 2) * 0.2).translate(0, h, 0))
         }
         return [
-            PropLibrary.#part('tronco', PropLibrary.#cylinder(0.13, 0.22, h, 7, 0, h / 2), this.materials.trunk),
-            PropLibrary.#part('hojas', PropLibrary.#merge(fronds), this.materials.frond)
+            PropLibrary.#part('palmera', PropLibrary.#merge([
+                PropLibrary.#tone(PropLibrary.#cylinder(0.13, 0.22, h, 6, 0, h / 2), '#6a5844'),
+                ...fronds.map((g) => PropLibrary.#tone(g, '#35502f'))
+            ]), this.materials.foliage)
         ]
+    }
+
+    /** Dodecaedro con normales de esfera: se sombrea redondo con solo 36 triángulos. */
+    static #blob(radius) {
+        const geometry = new THREE.DodecahedronGeometry(radius, 0)
+        const normal = geometry.getAttribute('position').clone()
+        geometry.setAttribute('normal', normal)
+        geometry.normalizeNormals()
+        return geometry
+    }
+
+    /** Árbol de copa ancha: tres dodecaedros de follaje sobre el tronco. */
+    #tree() {
+        const { height: h, crown: r } = m.tree
+        const blobs = [[0, h * 0.72, 0, 1, '#31462a'], [r * 0.55, h * 0.6, r * 0.25, 0.72, '#2a3d25'], [-r * 0.5, h * 0.63, -r * 0.35, 0.68, '#384e2e']]
+        return [
+            PropLibrary.#part('árbol', PropLibrary.#merge([
+                PropLibrary.#tone(PropLibrary.#cylinder(0.14, 0.26, h * 0.6, 5, 0, h * 0.3), '#4a3d30'),
+                ...blobs.map(([x, y, z, s, hex]) => PropLibrary.#tone(PropLibrary.#blob(r * s).scale(1, 0.78, 1).translate(x, y, z), hex))
+            ]), this.materials.matte)
+        ]
+    }
+
+    /** Puesto del mercado: mostrador, postes, género expuesto y toldo a dos aguas (color por instancia). */
+    #stall() {
+        const { width: w, depth: d, height: h } = m.stall
+        const frame = [PropLibrary.#tone(PropLibrary.#box(w - 0.4, 0.9, 0.9, 0, 0.45, d / 2 - 0.6), '#5a4636'), PropLibrary.#tone(PropLibrary.#box(w - 0.2, h - 0.3, 0.08, 0, (h - 0.3) / 2, -d / 2), '#6c6a64')]
+        for (const x of [-w / 2 + 0.1, w / 2 - 0.1]) for (const z of [-d / 2, d / 2]) frame.push(PropLibrary.#tone(PropLibrary.#box(0.08, h, 0.08, x, h / 2, z), '#8b8d90'))
+        ;['#c2452e', '#d79a2b', '#6d9440', '#c9bfa8'].forEach((hex, i) => frame.push(PropLibrary.#tone(PropLibrary.#box(0.95, 0.22, 0.7, -w / 2 + 0.95 + i * 1.05, 1, d / 2 - 0.6), hex)))
+        const roof = [1, -1].map((s) => new THREE.PlaneGeometry(w + 0.6, d * 0.68).rotateX(-Math.PI / 2 + s * 0.38).translate(0, h + 0.28, s * d * 0.3))
+        return [
+            PropLibrary.#part('puesto', PropLibrary.#merge(frame), this.materials.matte),
+            PropLibrary.#part('toldo', PropLibrary.#merge(roof), this.materials.awning, false, 'color')
+        ]
+    }
+
+    #stool() {
+        return [PropLibrary.#part('taburete', PropLibrary.#cylinder(0.17, 0.2, 0.45, 7, 0, 0.23), this.materials.paint, false, 'color')]
     }
 
     #lifebuoy() {
         const { radius, at } = m.lifebuoy
         const ring = new THREE.TorusGeometry(radius, 0.09, 6, 14).translate(0, at, 0.1)
         const post = PropLibrary.#merge([PropLibrary.#box(0.1, at + 0.6, 0.1, 0, (at + 0.6) / 2), PropLibrary.#box(0.95, 0.95, 0.04, 0, at, 0.03)])
-        return [PropLibrary.#part('aro', ring, this.materials.lifebuoy), PropLibrary.#part('poste', post, this.materials.keepLeft)]
+        return [PropLibrary.#part('salvavidas', PropLibrary.#merge([PropLibrary.#tone(ring, '#e2542a'), PropLibrary.#tone(post, '#d6d4cc')]), this.materials.matte)]
     }
 
     /** Noray: donde se amarran los cabos de los barcos. */
@@ -615,13 +685,10 @@ export default class PropLibrary {
         return [PropLibrary.#part('cuerpo', body, this.materials.bollard)]
     }
 
-    /** Contenedor de 40 pies a lo largo de X, con las costillas y el marco en relieve. */
+    /** Contenedor de 40 pies a lo largo de X: 12 triángulos; la ondulación va en la textura. */
     #container() {
         const { length: l, height: h, width: w } = m.port.container
-        const pieces = [PropLibrary.#box(l - 0.1, h - 0.1, w - 0.1, 0, h / 2)]
-        for (const x of [-l / 2 + 0.08, l / 2 - 0.08]) pieces.push(PropLibrary.#box(0.16, h, w, x, h / 2))
-        for (const y of [0.08, h - 0.08]) pieces.push(PropLibrary.#box(l, 0.16, w, 0, y))
-        return [PropLibrary.#part('chapa', PropLibrary.#merge(pieces), this.materials.containerPaint, false, 'color')]
+        return [PropLibrary.#part('chapa', PropLibrary.#box(l, h, w, 0, h / 2), this.materials.container, false, 'color')]
     }
 
     /**
@@ -644,17 +711,13 @@ export default class PropLibrary {
         for (let z = back + 2; z < tip; z += 7) steel.push(PropLibrary.#box(5.2, 0.5, 0.5, 0, h + 0.8, z))
         steel.push(PropLibrary.#box(w * 0.5, 1, 1, 0, apex, -3))
 
-        const house = PropLibrary.#merge([
-            PropLibrary.#box(6.5, 4, 9, 0, h + 4.2, -g - 2), // sala de máquinas
-            PropLibrary.#box(2.4, 2.4, 2.6, 0, h - 1.6, 9) // cabina del operador, colgada de la pluma
-        ])
-        const floods = PropLibrary.#merge([-1, 1].flatMap((s) => [4, 18, 32, -g + 3].map((z) => PropLibrary.#paint(PropLibrary.#box(1, 0.25, 0.7, s * 2.6, h + 0.15, z), [3.2, 3.5, 4]))))
-        const beacons = PropLibrary.#merge([[apex + 0.9, -3], [h + 2.5, tip]].map(([y, z]) => new THREE.SphereGeometry(0.45, 8, 6).translate(0, y, z)))
+        steel.push(PropLibrary.#box(6.5, 4, 9, 0, h + 4.2, -g - 2)) // sala de máquinas
+        steel.push(PropLibrary.#box(2.4, 2.4, 2.6, 0, h - 1.6, 9)) // cabina del operador, colgada de la pluma
+        const floods = [-1, 1].flatMap((s) => [4, 18, 32, -g + 3].map((z) => PropLibrary.#paint(PropLibrary.#box(1, 0.25, 0.7, s * 2.6, h + 0.15, z), [3.2, 3.5, 4])))
+        const beacons = [[apex + 0.9, -3], [h + 2.5, tip]].map(([y, z]) => PropLibrary.#paint(new THREE.OctahedronGeometry(0.45, 1).translate(0, y, z), [6, 0.2, 0.15]))
         return [
             PropLibrary.#part('acero', PropLibrary.#merge(steel), this.materials.containerPaint, false, 'color'),
-            PropLibrary.#part('caseta', house, this.materials.keepLeft),
-            PropLibrary.#part('proyectores', floods, this.materials.lights),
-            PropLibrary.#part('balizas', beacons, this.materials.warning)
+            PropLibrary.#part('luces', PropLibrary.#merge([...floods, ...beacons]), this.materials.lights)
         ]
     }
 
@@ -681,9 +744,11 @@ export default class PropLibrary {
         windows.push(PropLibrary.#paint(PropLibrary.#box(6.1, 1, b, x + 3, f + decks * 3 + 1.5), [0.5, 0.75, 0.9]))
         return [
             PropLibrary.#part('casco', slab(0, 0.8, f), this.materials.containerPaint, false, 'color'),
-            PropLibrary.#part('obra viva', slab(0.3, -1, 0.8), this.materials.lifebuoy),
-            PropLibrary.#part('puente', PropLibrary.#merge(bridge), this.materials.keepLeft),
-            PropLibrary.#part('chimenea', PropLibrary.#box(3, 21, 5, x - 8, f + 10.5), this.materials.trim),
+            PropLibrary.#part('puente', PropLibrary.#merge([
+                PropLibrary.#tone(slab(0.3, -1, 0.8), '#e2542a'), // obra viva
+                ...bridge.map((g) => PropLibrary.#tone(g, '#d6d4cc')),
+                PropLibrary.#tone(PropLibrary.#box(3, 21, 5, x - 8, f + 10.5), '#2a2c2f') // chimenea
+            ]), this.materials.matte),
             PropLibrary.#part('luces', PropLibrary.#merge(windows), this.materials.lights)
         ]
     }
@@ -698,8 +763,7 @@ export default class PropLibrary {
         const windows = PropLibrary.#paint(PropLibrary.#box(b * 0.63, 0.5, l * 0.24, 0, 2.6, -l * 0.16), [0.9, 0.65, 0.35])
         return [
             PropLibrary.#part('casco', hull, this.materials.containerPaint, false, 'color'),
-            PropLibrary.#part('caseta', cabin, this.materials.keepLeft),
-            PropLibrary.#part('mástil', mast, this.materials.roofMetal),
+            PropLibrary.#part('caseta', PropLibrary.#merge([PropLibrary.#tone(cabin, '#d6d4cc'), PropLibrary.#tone(mast, '#6d6f72')]), this.materials.matte),
             PropLibrary.#part('ventanas', windows, this.materials.lights)
         ]
     }
@@ -732,8 +796,7 @@ export default class PropLibrary {
         }
         steel.push(new THREE.CylinderGeometry(1.5, 1.5, 6.4, 16).rotateX(Math.PI / 2).translate(0, h, 0), PropLibrary.#box(30, 0.8, 13, 0, 0.4))
         return [
-            PropLibrary.#part('estructura', PropLibrary.#merge(steel), this.materials.keepLeft),
-            PropLibrary.#part('cabinas', PropLibrary.#merge(cabs), this.materials.glass),
+            PropLibrary.#part('estructura', PropLibrary.#merge([...steel.map((g) => PropLibrary.#tone(g, '#d6d4cc')), ...cabs.map((g) => PropLibrary.#tone(g, '#1a222b'))]), this.materials.matte),
             PropLibrary.#part('luces', PropLibrary.#merge(lights), this.materials.lights)
         ]
     }

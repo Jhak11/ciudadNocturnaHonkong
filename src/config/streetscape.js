@@ -162,6 +162,15 @@ const streetscape = {
             flood: '#dfe9ff', // proyectores fríos: contrastan con las farolas cálidas del paseo
             floodGlow: 0.2
         },
+        park: { lampSpacing: 22, treeScale: [0.75, 1.35] },
+        market: {
+            spacing: 6.6, gap: 0.12, // gap: proporción de puestos que faltan
+            awnings: ['#b8322a', '#2f6f8f', '#c8a23a', '#3d7a52', '#d9d2c0', '#a8456b'],
+            glows: ['#ffd9a0', '#ffe8c4', '#ffc98a', '#fff0d8'],
+            signs: ['#d6303c', '#f2b21e', '#2fbf8f', '#e0457a', '#2f7fd6'],
+            pool: { radius: 6, glow: 0.3 },
+            lanternColors: ['#ff5a2a', '#ffb347', '#ff3d3d']
+        },
         shelter: { hulls: ['#d9d4c6', '#7c2f2a', '#2c4a63', '#3d5a45', '#b98b3a'], lamps: ['#ffc27a', '#ffe2b8', '#ff8a5a'] },
         wheel: { pool: 34, color: '#7fb4ff', glow: 0.18 },
         // Rojo a babor y verde a estribor al entrar. El rojo necesita más brillo: el umbral del

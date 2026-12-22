@@ -2,7 +2,8 @@ import Random from '../../../utils/Random.js'
 import { sampleAlong } from '../../../utils/polyline.js'
 
 /**
- * WaterfrontPlanner — DÓNDE va cada detalle del litoral: paseo, muelles, puerto, noria, refugio y rompeolas.
+ * WaterfrontPlanner — DÓNDE va cada detalle del litoral: paseo, muelles, puerto, noria, refugio, parque,
+ * mercado y rompeolas.
  *
  * Mismo contrato que StreetscapePlanner (datos → datos, sin Three.js): sus `placements`, `lamps`,
  * `signs` y `markings` se suman a los de la avenida. Así el litoral hereda sin código nuevo las
@@ -41,6 +42,8 @@ export default class WaterfrontPlanner {
         this.coast.piers.forEach((pier) => this.#pier(pier))
         this.coast.ports.forEach((port) => this.#port(port))
         this.#shelter()
+        this.coast.lawns.forEach((lawn) => this.#lawn(lawn))
+        this.#market()
         this.#landmarks()
         this.coast.breakwaters.forEach((b) => this.#breakwater(b))
         const { placements, lamps, signs, markings } = this
@@ -246,6 +249,53 @@ export default class WaterfrontPlanner {
             this.#put('boat', x, y, z, r.range(-0.25, 0.25) + (r.chance(0.3) ? Math.PI : 0), { scale: [scale, scale, scale], color: r.pick(hulls) })
             this.#lantern(x, y + 5.3 * scale, z, r.pick(lamps), r.range(2, 5), 0.55)
         }
+    }
+
+    /** Árboles repartidos al azar sin pisarse (dardos con distancia mínima) y farolas en el parque. */
+    #lawn({ rect: [x0, z0, x1, z1], trees }) {
+        const r = this.random
+        const { treeScale, lampSpacing } = this.data.park
+        const y = this.m.curb + 0.1
+        const placed = []
+        for (let tries = 0; placed.length < trees && tries < trees * 12; tries++) {
+            const [x, z] = [r.range(x0 + 3, x1 - 3), r.range(z0 + 3, z1 - 3)]
+            if (placed.some((p) => Math.hypot(p[0] - x, p[1] - z) < 6.5)) continue
+            placed.push([x, z])
+            this.#put('tree', x, y, z, r.range(0, 6.28), { scale: this.#uniform(...treeScale) })
+        }
+        if (x1 - x0 > 60) return // las arboledas grandes quedan a oscuras
+        for (let x = x0 + lampSpacing / 2; x < x1; x += lampSpacing) this.#lampAt(x, z1 + 1.2, Math.PI / 2, false)
+        for (let x = x0 + lampSpacing; x < x1; x += lampSpacing) this.#put('bench', x, 0, z1 + 1.4, 0)
+    }
+
+    /** Mercado nocturno: dos hileras de puestos enfrentadas, con taburetes y guirnaldas de farolillos. */
+    #market() {
+        const { x: [x0, x1], rows } = this.coast.market
+        const d = this.data.market
+        const { width, depth, height } = this.m.stall
+        const r = this.random
+        for (const { z, facing } of rows) {
+            const rotY = facing > 0 ? 0 : Math.PI
+            for (let x = x0 + d.spacing / 2; x < x1; x += d.spacing) {
+                if (r.chance(d.gap)) continue
+                const front = z + facing * (depth / 2)
+                this.#put('stall', x, 0, z, rotY, { color: r.pick(d.awnings) })
+                this.#put('shopfront', x, 1.1, z - facing * (depth / 2 - 0.1), rotY, { scale: [width - 0.6, 1.3, 1], color: r.pick(d.glows), glow: r.range(1.2, 2) })
+                this.#put('signBand', x, height - 0.05, front + facing * 0.15, rotY, { scale: [width * r.range(0.5, 0.95), 0.5, 1], color: r.pick(d.signs), glow: 1.7 })
+                this.#put('lightPool', x, 0, front + facing * 1.2, 0, { scale: [d.pool.radius, 1, d.pool.radius], color: d.glows[0], glow: d.pool.glow })
+                for (let i = 0; i < r.int(0, 4); i++) this.#put('stool', x + r.range(-2, 2), 0, front + facing * r.range(0.9, 2.2), 0, { color: r.pick(d.awnings) })
+            }
+        }
+        // Farolillos sobre el pasillo, en catenaria
+        const [za, zb] = rows.map((row) => row.z)
+        for (let x = x0 + 5; x < x1; x += d.spacing * 1.5) {
+            for (let i = 1; i < 6; i++) {
+                const t = i / 6
+                this.#lantern(x, height + 1.5 - 4 * t * (1 - t) * 0.8, za + (zb - za) * t, d.lanternColors[i % 3], 3.2, 0.5)
+            }
+        }
+        // Dos farolas por tramo: aportan luz REAL al pasillo cuando la cámara se acerca
+        for (let x = x0 + 14; x < x1; x += 34) this.#lampAt(x, (za + zb) / 2, 0, true)
     }
 
     #landmarks() {

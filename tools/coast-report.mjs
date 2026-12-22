@@ -10,11 +10,12 @@ import cityPlan from '../src/config/cityPlan.js'
 import config from '../src/config/config.js'
 import m from '../src/config/measurements.js'
 import CityPlanner from '../src/world/city/layout/CityPlanner.js'
+import { rectsOverlap } from '../src/utils/rect.js'
 import { arcLengths, pointInPolygon, subdivide } from '../src/utils/polyline.js'
 
 const hero = config.camera.presets.hero
 const layout = new CityPlanner(cityPlan, { position: hero.position, target: hero.target, fov: hero.fov, aspect: 16 / 9 }).generate()
-const { land, runs, parapet, piers, breakwaters, islands, hills, ports, shelter, wheel, lighthouse } = layout.coast
+const { land, runs, parapet, piers, breakwaters, islands, hills, ports, shelter, wheel, lighthouse, lawns, market } = layout.coast
 
 const isLand = (p) => pointInPolygon(p, land)
 // Contorno del rectángulo cada 5 m: detecta también una orilla que lo cruce entre esquinas
@@ -52,6 +53,12 @@ for (const p of ports) check(outline(p.yard).every(isLand), 'un patio de contene
 // Mar en un solo lado: toda la orilla queda al sur de la última calle transversal
 check(Math.min(...runs.flatMap((r) => r.points.map((p) => p[1]))) > 140, 'el mar rodea la ciudad')
 check(!outline(shelter.rect).some(isLand), 'el refugio de barcos toca tierra')
+const zones = [...lawns.map((l) => l.rect), [market.x[0], market.rows[0].z - 2, market.x[1], market.rows[1].z + 2]]
+zones.forEach((rect, i) => {
+    check(outline(rect).every(isLand), `zona verde o mercado ${i} toca el agua`)
+    check(!layout.blocks.some((b) => rectsOverlap(b.rect, rect)), `zona verde o mercado ${i} pisa una manzana`)
+    for (const [x, z] of outline(rect)) if (urban.some((p) => Math.hypot(p[0] - x, p[1] - z) < m.coast.promenade)) { errors.push(`zona verde o mercado ${i} invade el paseo`); break }
+})
 check(isLand(wheel) && isLand(lighthouse), 'la noria o el faro están en el agua')
 
 for (const r of runs) console.log(`${r.name.padEnd(16)} ${r.edge.padEnd(10)} ${arcLengths(r.points).at(-1).toFixed(0)} m`)

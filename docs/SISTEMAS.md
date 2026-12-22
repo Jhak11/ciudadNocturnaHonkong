@@ -154,6 +154,10 @@ en el polígono que recorta el asfalto y en tramos con un tipo de borde; `Waterf
 `[[desplazamiento, y], …]` por cada tramo. `Sea` es un plano mayor que `camera.far`. Detalle en
 [METODOLOGIA_GREYBOX_MAR.md](METODOLOGIA_GREYBOX_MAR.md).
 
+**Mar.** `Sea` elige entre un plano (greybox) y `sea/Ocean`, un `Reflector` con malla y shader propios.
+Se ajusta en `config.looks.noche.sea` y en la GUI (*Entorno → Mar*); `?sea=0` lo desactiva para comparar.
+Por qué está hecho así: [METODOLOGIA_MAR.md](METODOLOGIA_MAR.md).
+
 **Reutilizar.** Para mover la costa basta con cambiar puntos y ejecutar `node tools/coast-report.mjs`.
 Un borde nuevo (playa, dique) es otro perfil para `#sweep`. Los detalles salen de `WaterfrontPlanner`, que
 escribe en las mismas listas que la avenida: cualquier zona nueva que haga lo mismo hereda luces reales, lluvia,

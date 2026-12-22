@@ -62,10 +62,24 @@ aporta solo un 21 %.
 
 - `node tools/coast-report.mjs`: ciudad, puerto, noria y faro en tierra; muelles, barcos e islas en el agua;
   colinas que no pisan manzanas; mar en un solo lado.
-- Vistas: `mar`, `malecon`, `contraplano`, `puerto`, `refugio`, `paseo`, `aerea` y `planta`.
+- Vistas: `mar`, `malecon`, `contraplano`, `puerto`, `refugio`, `paseo`, `mercado`, `aerea` y `planta`.
 
-## 5. Pendiente
+## 5. Ensenada
 
-- Mar: oleaje, reflejos de las luces y espuma junto a los bordes.
-- Franja entre la calle costera y las manzanas junto a la ensenada, hoy asfalto libre.
+La franja entre las manzanas y el paseo del este se llena con usos distintos a los del oeste: parque de
+cuatro parterres, mercado nocturno de dos hileras y arboledas al pie de las colinas. Los datos están en
+`cityPlan.coast.lawns` y `coast.market`; `coast-report` comprueba que no pisan agua, manzanas ni paseo.
+
+## 6. Optimización con InstancedMesh
+
+- **Menos partes por objeto.** Cada parte de un tipo es un draw call. Las partes mate se funden en una con el
+  color en los vértices (palmera, salvavidas, grúa, buque, barco, noria).
+- **Relieve en la textura.** El contenedor pasa de 84 a 12 triángulos; la ondulación va dibujada.
+- **Sectores de 300 m y distancia de dibujo.** Un `InstancedMesh` se dibuja entero o nada. Partido en
+  sectores, los detalles pequeños lejanos no se dibujan (`DRAW_DISTANCE` en `Streetscape.js`).
+
+El mar ya realista se explica en [METODOLOGIA_MAR.md](METODOLOGIA_MAR.md).
+
+## 7. Pendiente
+
 - Noria giratoria, tráfico de barcos y huella del Kaiju al salir del agua.

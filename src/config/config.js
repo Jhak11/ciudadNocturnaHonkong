@@ -37,6 +37,7 @@ const config = {
             contraplano: { position: [70, 150, -230], target: [-15, 20, 130], fov: 50 }, // robot y criatura con el mar detrás
             puerto: { position: [-395, 30, 330], target: [-600, 14, 235], fov: 55 }, // oeste: grúas y buque
             refugio: { position: [800, 38, 345], target: [430, 14, 225], fov: 55 }, // este: barcos, noria y ciudad
+            mercado: { position: [553, 2.6, 158.6], target: [640, 2.6, 155.5], fov: 60 }, // mercado nocturno de la ensenada
             paseo: { position: [140, 2.6, 255], target: [290, 16, 285], fov: 60 } // a pie, hacia la noria
         },
         defaultPreset: 'hero'
@@ -70,6 +71,7 @@ const config = {
         promenade: '#8f8b80',
         quay: '#7c7d7b',
         hill: '#66705f',
+        grass: '#6f8560',
         seawall: '#6d6a63',
         rock: '#585b57',
         pier: '#77705f',
@@ -106,6 +108,7 @@ const config = {
             bloom: null,
             rain: null,
             searchlights: null,
+            sea: null, // plano de color
             signs: false,
             streetscape: false, // Fase 11: mobiliario y semáforos (las barandillas se ven siempre)
             surfaces: {}, // los colores de config.greybox
@@ -145,6 +148,28 @@ const config = {
             // y el ancho subpíxel las harían invisibles: mejor concentrar las gotas cerca).
             // Una gota media cae a ~9 m/s; con una exposición de ~1/20 s deja una estría de ~0.45 m.
             // Brillo: ambiente (cielo y ciudad) + luz dispersada de las lámparas cercanas
+            // Mar (docs/METODOLOGIA_MAR.md). angle: hacia dónde avanza la ola (90 = +Z, −90 = hacia la
+            // ciudad); length y amplitude en metros. Las largas solo se notan fuera del rompeolas
+            sea: {
+                waves: [
+                    { angle: -78, length: 74, amplitude: 0.62 },
+                    { angle: -112, length: 47, amplitude: 0.36 },
+                    { angle: -52, length: 29, amplitude: 0.2 },
+                    { angle: -128, length: 17, amplitude: 0.11 },
+                    { angle: -28, length: 10.5, amplitude: 0.065 },
+                    { angle: -96, length: 6.7, amplitude: 0.04 }
+                ],
+                swell: 1,
+                chop: 0.11, // pendiente media del rizado: viento flojo de tormenta
+                distortion: 0.6,
+                reflectance: 1.25,
+                lights: 3, // refuerzo de ventanas, farolas y neones en el reflejo
+                reflectionScale: 0.5, // fracción de la resolución de pantalla
+                foam: 1,
+                deep: '#070d12',
+                scatter: '#16282d',
+                foamColor: '#6c6d74' // iluminada solo por el resplandor del cielo
+            },
             // Fase 10: techo de nubes iluminado desde abajo por la ciudad (contaminación lumínica)
             clouds: {
                 cover: 0.62,
@@ -197,6 +222,7 @@ const config = {
                 promenade: '#5f5b54',
                 quay: '#4b4a47',
                 hill: '#20261f',
+                grass: '#27331f',
                 seawall: '#45433f',
                 rock: '#2b2d2c',
                 pier: '#4a453c',

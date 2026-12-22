@@ -1,38 +1,67 @@
 import * as THREE from 'three'
+import Ocean from './sea/Ocean.js'
 import config from '../../config/config.js'
 import m from '../../config/measurements.js'
 
 /**
- * Sea — el mar (greybox): un plano opaco a la cota del agua.
+ * Sea — el mar, con dos versiones según el look (docs/METODOLOGIA_MAR.md):
  *
- * Es mayor que el alcance de la cámara (`camera.far`), así que su borde nunca se ve: el horizonte
- * lo cierran la distancia y la niebla. Pasa por debajo de la tierra, que lo tapa; la forma de la
- * costa la da el recorte del asfalto (city/layout/CoastLine), no el agua.
- * El oleaje y los reflejos llegarán después, sustituyendo este material.
+ *   look.sea = {…}  → Ocean: olas, reflejo de la ciudad, Fresnel y espuma
+ *   look.sea = null → un plano de color (greybox, o `?sea=0` para comparar)
+ *
+ * El plano es mayor que `camera.far` y pasa por debajo de la tierra, que lo tapa; la forma de la
+ * costa la da el recorte del asfalto (city/layout/CoastLine).
  */
 export default class Sea {
     constructor() {
+        this.group = new THREE.Group()
+        this.group.name = 'Mar'
         const size = config.camera.far * 3
-        this.geometry = new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2)
-        this.material = new THREE.MeshStandardMaterial({ color: config.greybox.sea, roughness: 0.6 })
-        this.mesh = new THREE.Mesh(this.geometry, this.material)
-        this.mesh.name = 'Mar'
-        this.mesh.position.y = m.coast.seaLevel
+        this.flat = new THREE.Mesh(
+            new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2),
+            new THREE.MeshStandardMaterial({ color: config.greybox.sea, roughness: 0.6 })
+        )
+        this.flat.position.y = m.coast.seaLevel
+        this.ocean = new Ocean()
+        this.group.add(this.flat)
+    }
+
+    /** @param {object} coast  layout.coast  @param {THREE.Object3D[]} reflectionHide  lo que no se refleja */
+    setCoast(coast, reflectionHide) {
+        this.ocean.setCoast(coast)
+        this.ocean.reflectionHide = reflectionHide
     }
 
     setLook(look) {
-        this.material.color.set(look.surfaces?.sea ?? config.greybox.sea)
+        this.params = look.sea ?? null
+        this.group.clear()
+        this.group.add(this.params ? this.ocean.mesh : this.flat)
+        if (this.params) this.ocean.setLook(this.params, Boolean(look.rain))
+        else this.flat.material.color.set(look.surfaces?.sea ?? config.greybox.sea)
+    }
+
+    update(camera, elapsed, sizes) {
+        if (this.params) this.ocean.update(camera, elapsed, sizes)
     }
 
     setDebug(folder) {
-        folder.add(this.mesh, 'visible').name('Visible')
-        folder.addColor(this.material, 'color').name('Color')
-        folder.add(this.material, 'roughness', 0, 1, 0.01).name('Rugosidad')
+        const u = this.ocean.uniforms
+        folder.add(this.group, 'visible').name('Visible')
+        folder.add(u.uSwell, 'value', 0, 3, 0.01).name('Oleaje')
+        folder.add(u.uChop, 'value', 0, 0.4, 0.005).name('Rizado')
+        folder.add(u.uDistortion, 'value', 0, 1.5, 0.01).name('Columnas de luz')
+        folder.add(u.uReflectance, 'value', 0, 2, 0.01).name('Reflejo')
+        folder.add(u.uLights, 'value', 0, 6, 0.05).name('Refuerzo de luces')
+        folder.add(u.uFoam, 'value', 0, 2, 0.01).name('Espuma')
+        folder.addColor(u.uDeep, 'value').name('Agua profunda')
+        folder.addColor(u.uScatter, 'value').name('Agua en crestas')
+        folder.add(this.ocean, 'reflectionScale', 0.15, 1, 0.05).name('Resolución del reflejo')
     }
 
     dispose() {
-        this.mesh.removeFromParent()
-        this.geometry.dispose()
-        this.material.dispose()
+        this.group.removeFromParent()
+        this.flat.geometry.dispose()
+        this.flat.material.dispose()
+        this.ocean.dispose()
     }
 }

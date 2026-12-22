@@ -37,7 +37,9 @@ export default class World {
         // Los drones de los reflectores siguen a las entidades (también si se mueven desde la GUI)
         this.environment.searchlights.setTargets(this.city.params.entities)
         this.environment.searchlights.setBuildings(this.city.layout.buildings) // cortan la luz; los drones los sobrevuelan
+        this.#setSeaCoast()
         this.city.addEventListener('build', ({ lamps }) => {
+            this.#setSeaCoast()
             this.environment.lighting.setLamps(lamps)
             this.environment.searchlights.setTargets(this.city.params.entities)
             this.environment.searchlights.setBuildings(this.city.layout.buildings)
@@ -71,8 +73,8 @@ export default class World {
         const url = new URLSearchParams(window.location.search)
         const requested = url.get('look')
         this.lookName = this.looks[requested] ? requested : this.looks.default
-        // Apagar efectos sueltos (comparar coste o aspecto): ?rain=0, ?searchlights=0, ?clouds=0, ?bloom=0
-        for (const effect of ['rain', 'searchlights', 'clouds', 'bloom'])
+        // Apagar efectos sueltos (comparar coste o aspecto): ?rain=0, ?searchlights=0, ?clouds=0, ?bloom=0, ?sea=0
+        for (const effect of ['rain', 'searchlights', 'clouds', 'bloom', 'sea'])
             if (url.get(effect) === '0') Object.values(this.looks).forEach((look) => typeof look === 'object' && (look[effect] = null))
         this.reflections = new Reflections(this.engine.renderer.instance, this.scene)
         this.#setDebug()
@@ -80,6 +82,12 @@ export default class World {
         this.applyLook(this.lookName)
 
         this.isBuilt = true
+    }
+
+    /** El mar necesita la forma de la costa y saber qué no merece reflejarse. */
+    #setSeaCoast() {
+        const { props, railings } = this.city.streetscape.layers
+        this.environment.sea.setCoast(this.city.layout.coast, [this.environment.rain.group, railings, props, this.city.streetscape.markings])
     }
 
     /** La lluvia se ilumina con las luces reales: farolas (siguen a la cámara) y letreros grandes. */
@@ -117,7 +125,7 @@ export default class World {
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
         // Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo
-        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.mesh, this.environment.rain.group, this.environment.searchlights.group, ...this.proxies.map((p) => p.group)])
+        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.group, this.environment.rain.group, this.environment.searchlights.group, ...this.proxies.map((p) => p.group)])
         this.city.setEnvironment(envMap, params.intensity)
     }
 

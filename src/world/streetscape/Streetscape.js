@@ -24,8 +24,23 @@ import m from '../../config/measurements.js'
  *
  * Overlays de depuración: ?sections=1 (secciones y franjas) · ?ids=1 (IDs de los edificios).
  */
+/** Elementos del litoral que emiten luz y deben verse reflejados en el mar. */
+const GLOW = new Set(['lantern', 'shopfront', 'mast', 'lampDouble', 'signBand'])
+
 /** Capa de cada tipo; los que no aparecen van a `props`. */
 const LAYER_OF = { lamp: 'lamps', lightPool: 'lamps', railing: 'railings', crane: 'volumes', container: 'volumes', ship: 'volumes', boat: 'volumes', wheel: 'volumes', tetrapod: 'volumes' }
+
+/**
+ * Detalles pequeños: a más de N metros miden uno o dos píxeles y no se dibujan. En el litoral, además,
+ * se parten en sectores para que el corte (y el frustum culling) actúe por trozos.
+ */
+const DRAW_DISTANCE = {
+    tree: 900,
+    bench: 320, bin: 280, planter: 350, lifebuoy: 280, mooring: 280, fender: 380, bollard: 260, railing: 520, pier: 700,
+    signalPole: 350, vehicleHead: 420, pedHead: 300, keepLeft: 300, acUnit: 380, dish: 380, antenna: 600, shutter: 450, awning: 450,
+    car: 450, taxi: 450, van: 450, bus: 650, tram: 650, waterTank: 600, stall: 450, stool: 220
+}
+const SECTOR = 300 // m
 
 export default class Streetscape {
     /**
@@ -38,11 +53,12 @@ export default class Streetscape {
         this.library = library
         this.group = new THREE.Group()
         this.group.name = 'Mobiliario urbano'
-        this.layers = { lamps: new THREE.Group(), railings: new THREE.Group(), props: new THREE.Group(), volumes: new THREE.Group() }
+        this.layers = { lamps: new THREE.Group(), railings: new THREE.Group(), props: new THREE.Group(), volumes: new THREE.Group(), glow: new THREE.Group() }
         this.layers.lamps.name = 'Farolas'
         this.layers.railings.name = 'Barandillas'
         this.layers.props.name = 'Mobiliario y señales'
         this.layers.volumes.name = 'Volúmenes del puerto'
+        this.layers.glow.name = 'Luces del litoral' // capa propia: el mar las refleja; el resto de detalles, no
         this.group.add(...Object.values(this.layers))
 
         this.result = new StreetscapePlanner(layout, plan, streetscapeData, m).generate()
@@ -61,7 +77,10 @@ export default class Streetscape {
     // ── Instancias ────────────────────────────────────────────────────
 
     #buildInstances() {
-        const byType = Map.groupBy(this.result.placements, (p) => p.type)
+        // Un InstancedMesh se dibuja entero o nada (Three.js solo comprueba su esfera envolvente). Si el
+        // litoral compartiera mesh con la avenida, se dibujaría también al mirar hacia la ciudad
+        const keyOf = (p) => (p.label !== 'Litoral' ? p.type : DRAW_DISTANCE[p.type] ? `${p.type}|${Math.floor(p.x / SECTOR)}` : `${p.type}|litoral`)
+        const groups = Map.groupBy(this.result.placements, keyOf)
         const matrix = new THREE.Matrix4()
         const position = new THREE.Vector3()
         const rotation = new THREE.Quaternion()
@@ -69,15 +88,17 @@ export default class Streetscape {
         const up = new THREE.Vector3(0, 1, 0)
         const color = new THREE.Color()
         this.meshes = []
-        for (const [type, list] of byType) {
+        this.distant = [] // meshes con distancia máxima de dibujo
+        for (const [key, list] of groups) {
+            const { type } = list[0]
             const parts = this.library.types[type]
             if (!parts) continue
-            const layer = this.layers[LAYER_OF[type] ?? 'props']
+            const layer = this.layers[(key.includes('|') && GLOW.has(type) ? 'glow' : LAYER_OF[type]) ?? 'props']
             // Semáforos: grupo y desfase por instancia para el shader de las lentes
             const signal = list[0].data?.group !== undefined
             for (const part of parts) {
                 const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length)
-                mesh.name = `${type} · ${part.name}`
+                mesh.name = `${key} · ${part.name}`
                 mesh.castShadow = part.castShadow
                 mesh.receiveShadow = true
                 list.forEach((p, i) => {
@@ -100,6 +121,7 @@ export default class Streetscape {
                 mesh.computeBoundingSphere()
                 layer.add(mesh)
                 this.meshes.push(mesh)
+                if (DRAW_DISTANCE[type]) this.distant.push({ mesh, limit: DRAW_DISTANCE[type] })
             }
         }
     }
@@ -128,11 +150,16 @@ export default class Streetscape {
         return group
     }
 
+    /** Oculta los sectores lejanos de detalles pequeños (distancia a su esfera envolvente). */
+    update(camera) {
+        for (const { mesh, limit } of this.distant) mesh.visible = mesh.boundingSphere.distanceToPoint(camera.position) < limit
+    }
+
     // ── Look ──────────────────────────────────────────────────────────
 
     setLook(look) {
         this.layers.lamps.visible = Boolean(look.streetLights)
-        this.layers.props.visible = Boolean(look.streetscape)
+        this.layers.props.visible = this.layers.glow.visible = Boolean(look.streetscape)
         this.library.setLook(look)
     }
 

@@ -154,6 +154,7 @@ Proyecto3DPacificRim/
 ├── PROYECTO.md                 # Este documento
 ├── docs/
 │   ├── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
+│   ├── METODOLOGIA_MAR.md         # Mar realista: olas, reflejo, Fresnel, espuma y coste
 │   ├── METODOLOGIA_GREYBOX_MAR.md # Mar y litoral: costa asimétrica, volúmenes, detalle e iluminación
 │   ├── RENDIMIENTO.md          # Fase 3: draw calls, instanciado, medición y contrapartidas
 │   ├── METODOLOGIA_ILUMINACION.md # Fase 4: guion de luz, flujo lineal, capas, validación por regiones
@@ -201,7 +202,8 @@ Proyecto3DPacificRim/
     │   │   ├── Sky.js          # Cúpula con gradiente (colores por vértice; en la Fase 10, shader con nubes)
     │   │   ├── Reflections.js  # Environment map de la ciudad: CubeCamera + PMREMGenerator (Fase 6)
     │   │   ├── Rain.js         # Partículas de lluvia animadas en GPU
-    │   │   ├── Sea.js          # Superficie del mar (greybox)
+    │   │   ├── Sea.js          # Mar: plano (greybox) u océano (noche)
+    │   │   ├── sea/            # Ocean (reflejo y malla), WaveSpectrum (rizado), CoastMap (distancia a la orilla)
     │   │   └── Searchlights.js # Haces de reflector barriendo el cielo (Fase 10)
     │   │
     │   ├── city/
