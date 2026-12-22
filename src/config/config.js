@@ -54,6 +54,7 @@ const config = {
         rail: '#9aa0a8',
         tramStop: '#c9c2b0',
         roadLine: '#d8d8d8',
+        crosswalk: '#d8d8d8', // amarillo en el look nocturno (como en la referencia)
         // Modo "masas": un tono por tipo de masa (regla de las 3 masas)
         roles: { podium: '#c4b48a', body: '#9297a0', tower: '#9297a0', crown: '#62676f', spire: '#62676f' },
         // Modo "zonas": un tono por zona de profundidad
@@ -81,6 +82,9 @@ const config = {
             streetLights: null,
             cityColors: 'masas',
             windows: false,
+            wetness: 0,
+            reflections: null,
+            signs: false,
             surfaces: {}, // los colores de config.greybox
             scaleReferences: true
         },
@@ -107,15 +111,21 @@ const config = {
             streetLights: { color: '#ffd2a6', intensity: 260, distance: 55, count: 8, focusDistance: 95 }, // foco: 95 m delante de la cámara
             cityColors: 'realista',
             windows: true, // Fase 5
+            // Fase 6: calle mojada y reflejo de la ciudad capturado desde la avenida
+            wetness: 1,
+            reflections: { position: [0, 2.5, -45], intensity: 1 },
+            signs: true, // Fase 7
             // Albedos de las superficies (el color propio, sin luz)
             surfaces: {
-                ground: '#4a4743',
+                ground: '#3a3835',
                 sidewalk: '#6b665e',
                 median: '#77736c',
                 tramLane: '#403d39',
                 trackBed: '#2c2a28',
                 railing: '#2a2c2f',
-                tramStop: '#b9b2a2'
+                tramStop: '#b9b2a2',
+                roadLine: '#cfcbc2',
+                crosswalk: '#d9b04a'
             },
             scaleReferences: false
         }

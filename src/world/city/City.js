@@ -4,9 +4,11 @@ import CityPlanner from './layout/CityPlanner.js'
 import Street from './Street.js'
 import Avenue from './Avenue.js'
 import StreetProps from './StreetProps.js'
+import Signage from './Signage.js'
 import Building from './Building.js'
 import BuildingInstances from './BuildingInstances.js'
 import WindowMaterial from '../../materials/WindowMaterial.js'
+import WetAsphaltMaterial from '../../materials/WetAsphaltMaterial.js'
 import config from '../../config/config.js'
 import cityPlan from '../../config/cityPlan.js'
 
@@ -58,16 +60,21 @@ export default class City extends THREE.EventDispatcher {
         const standard = (color, roughness = 0.9) => new THREE.MeshStandardMaterial({ color, roughness })
         const mapOf = (colors) => Object.fromEntries(Object.entries(colors).map(([k, v]) => [k, standard(v)]))
 
+        // Superficies del suelo (Fase 6): mojadas por la lluvia, cada una en distinto grado.
+        // wet = cuánto se moja; puddles = proporción con charcos (la calzada acumula más que la acera)
+        const wet = (color, wetness, roughness = 0.9) => new WetAsphaltMaterial({ color, roughness }, wetness)
         this.materials = {
-            ground: standard(c.ground),
-            sidewalk: standard(c.sidewalk),
-            median: standard(c.median),
-            tramLane: standard(c.tramLane),
-            trackBed: standard(c.trackBed),
+            ground: wet(c.ground, { wet: 1, puddles: 0.35 }),
+            sidewalk: wet(c.sidewalk, { wet: 0.7, puddles: 0.15 }),
+            median: wet(c.median, { wet: 0.6 }),
+            tramLane: wet(c.tramLane, { wet: 1, puddles: 0.35 }),
+            trackBed: wet(c.trackBed, { wet: 0.8, puddles: 0.3 }),
             railing: standard(c.railing),
             rail: new THREE.MeshStandardMaterial({ color: c.rail, roughness: 0.4, metalness: 0.8 }),
             tramStop: standard(c.tramStop),
-            roadLine: new THREE.MeshBasicMaterial({ color: c.roadLine }),
+            // Marcas viales: pintura iluminada por las farolas (antes, MeshBasic: brillaba sola)
+            roadLine: wet(c.roadLine, { wet: 0.8, puddles: 0.35 }, 0.6),
+            crosswalk: wet(c.crosswalk, { wet: 0.8, puddles: 0.35 }, 0.6),
             lampPost: new THREE.MeshStandardMaterial({ color: '#3a3d42', roughness: 0.6, metalness: 0.5 }),
             // Emisiva: color > 1 en espacio lineal (HDR). Brilla sin recibir luz.
             lampHead: new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffc27a').multiplyScalar(4) }),
@@ -141,9 +148,35 @@ export default class City extends THREE.EventDispatcher {
         this.look = look
         for (const [key, hex] of Object.entries(this.surfaceDefaults)) this.materials[key].color.set(look.surfaces?.[key] ?? hex)
         this.props.group.visible = Boolean(look.streetLights)
+        if (this.signage) this.signage.group.visible = Boolean(look.signs)
         this.windowMaterial.windowsEnabled = look.windows
+        WetAsphaltMaterial.shared.uWetness.value = look.wetness ?? 0
         this.setColorMode(look.cityColors)
         this.debugColorMode?.updateDisplay()
+    }
+
+    /** Materiales que reflejan el environment map (Fase 6). */
+    get reflectiveMaterials() {
+        const m = this.materials
+        return [m.ground, m.sidewalk, m.median, m.tramLane, m.trackBed, m.roadLine, m.crosswalk, m.rail]
+    }
+
+    /**
+     * Asigna el environment map de Reflections. Activar/quitar un envMap cambia el código del
+     * shader (#define USE_ENVMAP): por eso needsUpdate.
+     */
+    setEnvironment(envMap, intensity = 1) {
+        for (const material of this.reflectiveMaterials) {
+            const changed = Boolean(material.envMap) !== Boolean(envMap)
+            material.envMap = envMap
+            material.envMapIntensity = intensity
+            if (changed) material.needsUpdate = true
+        }
+    }
+
+    /** Lo que no debe salir en la captura del reflejo: el propio suelo. */
+    get groundObjects() {
+        return [this.street.group, this.avenue.group]
     }
 
     // ── Construcción ──────────────────────────────────────────────────
@@ -208,6 +241,12 @@ export default class City extends THREE.EventDispatcher {
             object.receiveShadow = true
             if (!flat.has(object.parent)) object.castShadow = true
         })
+        // (los letreros se añaden después: ni proyectan ni reciben sombra)
+
+        // Letreros (Fase 7): después de los edificios; no proyectan sombra (emiten luz)
+        this.signage = new Signage(this.params.signs)
+        this.signage.group.visible = Boolean(this.look?.signs ?? true)
+        this.group.add(this.signage.group)
 
         this.scene.add(this.group)
 
@@ -239,6 +278,7 @@ export default class City extends THREE.EventDispatcher {
         this.street?.dispose()
         this.avenue?.dispose()
         this.props?.dispose()
+        this.signage?.dispose()
         this.instances?.dispose()
         this.group?.removeFromParent()
         this.instances = null
@@ -277,6 +317,13 @@ export default class City extends THREE.EventDispatcher {
         sky.add(p.skyline.height, '1', 100, 600, 1).name('Altura máx.').onFinishChange(rebuild)
 
         this.windowMaterial.setDebug(folder.addFolder('Ventanas (Fase 5)').close())
+        const wetFolder = folder.addFolder('Calle mojada (Fase 6)').close()
+        WetAsphaltMaterial.setDebug(wetFolder)
+        const env = { intensity: 1 }
+        wetFolder
+            .add(env, 'intensity', 0, 3, 0.01)
+            .name('Intensidad del reflejo')
+            .onChange((v) => this.reflectiveMaterials.forEach((m) => (m.envMapIntensity = v)))
 
         const info = folder.addFolder('Conteo')
         for (const key of Object.keys(this.stats)) info.add(this.stats, key).disable().listen()
@@ -284,6 +331,7 @@ export default class City extends THREE.EventDispatcher {
 
     update(elapsed) {
         this.windowMaterial.update(elapsed)
+        Signage.update(elapsed)
     }
 
     dispose() {

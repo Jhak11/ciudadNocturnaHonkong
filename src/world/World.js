@@ -3,6 +3,7 @@ import Environment from './environment/Environment.js'
 import City from './city/City.js'
 import EntityProxy from './entities/EntityProxy.js'
 import ScaleReferences from './helpers/ScaleReferences.js'
+import Reflections from './environment/Reflections.js'
 import config from '../config/config.js'
 
 /**
@@ -14,6 +15,8 @@ import config from '../config/config.js'
  * Fase 2 (greybox): entorno neutro + ciudad en 3 zonas + proxies + referencias de escala.
  * Fase 4: "looks" (config.looks): greybox o noche, aplicados a renderer, entorno y ciudad.
  *         `?look=greybox` conserva el aspecto de la Fase 2.
+ * Fase 6: el environment map (Reflections) se captura con la ciudad ya construida y
+ *         se vuelve a capturar al reconstruirla o al cambiar de look.
  */
 export default class World {
     constructor() {
@@ -31,7 +34,10 @@ export default class World {
         this.city = new City()
         // Las farolas las crea la ciudad y las luces reales las gestiona el entorno
         this.environment.lighting.setLamps(this.city.props.lamps)
-        this.city.addEventListener('build', ({ lamps }) => this.environment.lighting.setLamps(lamps))
+        this.city.addEventListener('build', ({ lamps }) => {
+            this.environment.lighting.setLamps(lamps)
+            this.#captureReflections()
+        })
 
         // Proxies de los modelos de Blender. Al moverlos desde la GUI, la ciudad
         // se regenera para despejar su nuevo espacio (clearance).
@@ -56,6 +62,7 @@ export default class World {
         this.looks = structuredClone(config.looks)
         const requested = new URLSearchParams(window.location.search).get('look')
         this.lookName = this.looks[requested] ? requested : this.looks.default
+        this.reflections = new Reflections(this.engine.renderer.instance, this.scene)
         this.#setDebug()
         this.applyLook(this.lookName)
 
@@ -74,6 +81,23 @@ export default class World {
         this.scene.traverse((object) => {
             if (object.material) [].concat(object.material).forEach((m) => (m.needsUpdate = true))
         })
+        this.#captureReflections()
+    }
+
+    /**
+     * Captura el reflejo de la ciudad. Antes se colocan las luces reales donde estarán
+     * (normalmente lo hace update() en cada frame) y se ocultan el suelo y los proxies:
+     * el suelo no se refleja a sí mismo, y los proxies se verían reflejados desde otro punto.
+     */
+    #captureReflections() {
+        const params = this.looks?.[this.lookName]?.reflections
+        if (!this.reflections) return
+        if (!params) return this.city.setEnvironment(null)
+        this.reflections.position.set(...params.position)
+        this.reflections.cubeCamera.position.copy(this.reflections.position)
+        this.environment.lighting.update(this.engine.camera.instance)
+        const envMap = this.reflections.capture([...this.city.groundObjects, ...this.proxies.map((p) => p.group)])
+        this.city.setEnvironment(envMap, params.intensity)
     }
 
     #setDebug() {
@@ -94,6 +118,7 @@ export default class World {
 
     dispose() {
         if (!this.isBuilt) return
+        this.reflections.dispose()
         this.scaleReferences.dispose()
         this.proxies.forEach((p) => p.dispose())
         this.city.dispose()

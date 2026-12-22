@@ -23,6 +23,7 @@ Parámetros de URL:
 - `?culling=0` — genera la ciudad completa, no solo lo que ve la cámara hero
 - `?look=noche|greybox` — aspecto nocturno (por defecto) o el greybox de la Fase 2
 - `?windowDebug=1|2|3|4` — vistas de depuración del shader de ventanas: celdas, máscara, encendidas, filtrado lejano
+- `?nav=vuelo` — empieza en vuelo libre (también con la tecla **F** o **Cámara → Navegación**)
 - `?bench` — mide 200 frames al cargar (también con el botón **Render → Medir 200 frames** de la GUI)
 
 Herramientas (Node):
@@ -31,6 +32,11 @@ Herramientas (Node):
 - `python tools/compare-regions.py captura.png [--stat mean]` — luminancia por regiones frente a la referencia a color (requiere Pillow; `mean` incluye las ventanas)
 
 ## Controles
+Órbita (por defecto):
 - Clic izquierdo + arrastrar: rotar
-- Rueda: zoom
+- Rueda: zoom (se frena al acercarse al objetivo: el dolly avanza una fracción de la distancia)
 - Clic derecho + arrastrar: desplazar
+
+Vuelo libre (tecla **F**; clic para capturar el ratón, Esc para soltarlo):
+- Ratón: mirar · W/A/S/D o flechas: moverse · E/Espacio: subir · Q/C: bajar
+- Shift: ×4 · Rueda: velocidad (2–1500 m/s, constante a cualquier distancia)

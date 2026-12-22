@@ -37,8 +37,9 @@ export default class Renderer {
         // Los shaders trabajan en espacio lineal; al final se convierte a sRGB para el monitor.
         this.instance.outputColorSpace = THREE.SRGBColorSpace
         this.instance.setClearColor(config.renderer.clearColor)
-        // PCFSoft: filtra varias muestras del shadow map → bordes de sombra suaves
-        this.instance.shadowMap.type = THREE.PCFSoftShadowMap
+        // PCF: filtra varias muestras del shadow map → bordes de sombra suaves.
+        // (En r188 PCFSoftShadowMap se eliminó: PCFShadowMap ya hace el filtrado suave.)
+        this.instance.shadowMap.type = THREE.PCFShadowMap
         this.resize()
     }
 

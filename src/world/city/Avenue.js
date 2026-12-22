@@ -17,7 +17,7 @@ import m from '../../config/measurements.js'
 export default class Avenue {
     /**
      * @param {object} layout     resultado de CityPlanner (avenue, rows)
-     * @param {object} materials  { median, railing, rail, trackBed, tramLane, tramStop, roadLine }
+     * @param {object} materials  { median, railing, rail, trackBed, tramLane, tramStop, roadLine, crosswalk }
      */
     constructor(layout, materials) {
         this.avenue = layout.avenue
@@ -28,7 +28,7 @@ export default class Avenue {
         this.geometries = []
 
         // Listas de geometrías por material; al final se fusionan
-        this.parts = { median: [], railing: [], rail: [], trackBed: [], tramLane: [], tramStop: [], roadLine: [] }
+        this.parts = { median: [], railing: [], rail: [], trackBed: [], tramLane: [], tramStop: [], roadLine: [], crosswalk: [] }
 
         for (const band of this.avenue.bands) this.#buildBand(band)
         if (this.avenue.railingLeft) this.#buildLeftRailing()
@@ -112,7 +112,7 @@ export default class Avenue {
 
     /** Paso de cebra: franjas de 0.5 m cada 1 m, de bordillo a bordillo. */
     #buildCrosswalk({ z, width }) {
-        for (let x = this.avenue.x0 + 0.5; x < this.avenue.x1; x += 1) this.#flat(this.parts.roadLine, x, 0.03, z, 0.5, width)
+        for (let x = this.avenue.x0 + 0.5; x < this.avenue.x1; x += 1) this.#flat(this.parts.crosswalk, x, 0.03, z, 0.5, width)
     }
 
     /** Fusiona cada lista en una geometría y crea un mesh por material. */

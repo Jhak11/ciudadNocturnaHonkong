@@ -79,7 +79,7 @@ hex sRGB ──THREE.Color──► lineal ──shaders: suma de luces (HDR, pu
 |------|-------------------------------------------|------------|
 | 1 · Cielo y niebla | Cénit `#05060a`, franja media `#232533` en la elevación 0.30, horizonte `#5c555c`; niebla `#4c4752`, densidad 0.0012 | Regiones del cielo |
 | 2 · Ambiente | Hemisférica: cielo `#6f7685`, suelo `#615544`, 0.7 | Caras en sombra (torres) |
-| 3 · Clave | Direccional `#b8c2e8`, 0.6; sombras en 320 m alrededor del área hero, mapa de 2048 px (16 cm por texel), PCF suave | Volumen y contacto con el suelo |
+| 3 · Clave | Direccional `#b8c2e8`, 0.6; sombras en 320 m alrededor del área hero, mapa de 2048 px (16 cm por texel), filtrado PCF (`PCFShadowMap`; en r188 `PCFSoftShadowMap` ya no existe) | Volumen y contacto con el suelo |
 | 4 · Farolas | Una cada 32 m en las dos aceras y en la mediana con valla; 8 luces reales `#ffd2a6`, 260 cd, alcance 55 m | Podio, edificio bajo, calzada cercana |
 
 **Elevación del gradiente del cielo.** Las paradas se calculan a partir de los píxeles de la referencia.

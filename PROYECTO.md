@@ -182,7 +182,8 @@ Proyecto3DPacificRim/
     │   ├── Engine.js           # Singleton orquestador: crea todo, escucha tick/resize, destroy()
     │   ├── Sizes.js            # Ancho, alto, pixelRatio; emite 'resize'
     │   ├── Time.js             # Delta y tiempo transcurrido; emite 'tick'
-    │   ├── CameraManager.js    # PerspectiveCamera + OrbitControls; actualiza aspect en resize
+    │   ├── CameraManager.js    # PerspectiveCamera + OrbitControls / vuelo libre (tecla F); actualiza aspect en resize
+    │   ├── FlyNavigation.js    # Vuelo libre: PointerLockControls + WASD a velocidad constante (m/s)
     │   ├── Renderer.js         # WebGLRenderer: colorSpace, toneMapping, sombras, pixelRatio
     │   └── Resources.js        # Carga texturas/GLTF/Draco según sources.js; emite 'progress' y 'ready'
     │
@@ -196,6 +197,7 @@ Proyecto3DPacificRim/
     │   │   ├── Environment.js  # Orquesta el entorno: cielo, niebla, luces, lluvia, reflectores
     │   │   ├── Lighting.js     # Luz hemisférica, direccional (luna), puntuales de calle
     │   │   ├── Sky.js          # Cúpula con gradiente (colores por vértice; en la Fase 10, shader con nubes)
+    │   │   ├── Reflections.js  # Environment map de la ciudad: CubeCamera + PMREMGenerator (Fase 6)
     │   │   ├── Rain.js         # Partículas de lluvia animadas en GPU
     │   │   └── Searchlights.js # Haces de luz volumétricos falsos (opcional)
     │   │
@@ -212,7 +214,8 @@ Proyecto3DPacificRim/
     │   │   │   ├── MidgroundZone.js   # Zona media: lotes y alturas procedurales
     │   │   │   ├── SkylineZone.js     # Horizonte: siluetas dentro del cono de la cámara
     │   │   │   └── BuildingMassing.js # Regla de las 3 masas: podio → torre → coronación
-    │   │   ├── NeonSign.js     # Letrero emisivo (plano/tubo + CanvasTexture)
+    │   │   ├── NeonSign.js     # Letrero emisivo (plano + CanvasTexture)
+    │   │   ├── Signage.js      # Letreros de cityPlan.signs + PointLights de los grandes (Fase 7)
     │   │   └── StreetProps.js  # Farolas instanciadas (Fase 4); semáforos, coches lejanos (opcional)
     │   │
     │   ├── entities/           # Modelos importados de Blender (y sus volúmenes provisionales)
@@ -236,7 +239,8 @@ Proyecto3DPacificRim/
     │   │   └── noise.glsl      # value noise, Perlin, fBm
     │   ├── windows/   # trozos que se insertan en el shader estándar: vertex_pars/main,
     │   │              # fragment_pars (computeFacade), albedo, roughness, emissive, debug
-    │   ├── asphalt/   { vertex.glsl, fragment.glsl }
+    │   ├── asphalt/   # vertex_pars/main, fragment_pars, albedo, roughness, normal (Fase 6)
+    │   ├── neon/      # fragment_pars (parpadeo), flicker, fog_additive (Fase 7)
     │   ├── rain/      { vertex.glsl, fragment.glsl }
     │   ├── sky/       { vertex.glsl, fragment.glsl }
     │   └── beam/      { vertex.glsl, fragment.glsl }
@@ -345,13 +349,15 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 ### Fase 6 · Asfalto mojado y reflejos
 - **Hacer**: `WetAsphaltMaterial`: rugosidad baja, *roughness map* con ruido para charcos, *normal map* sutil; aceras y marcas viales; `PMREMGenerator`/environment map para reflejos aproximados. Opcional: `Reflector` en charcos.
 - **Aprender**: reflexión especular y rugosidad, mapas de normales y espacio tangente, *environment maps*, por qué los reflejos reales son caros.
-- **Entregable**: el suelo refleja las luces de forma creíble.
+- **Hecho**: `WetAsphaltMaterial` (albedo, rugosidad y grano según la humedad; charcos fBm en coordenadas de mundo, por superficie); `Reflections` (CubeCamera + PMREMGenerator desde la avenida, solo en los materiales mojados); pasos de cebra amarillos. Ver [docs/METODOLOGIA_ASFALTO.md](docs/METODOLOGIA_ASFALTO.md).
+- **Entregable**: el suelo refleja las luces de forma creíble. ✅ calzada lejana 0.31 → 0.49; greybox idéntico a la Fase 4.
 - **Preguntas**: ¿Qué diferencia hay entre reflejar un *envMap* y renderizar la escena reflejada?
 
 ### Fase 7 · Neón y letreros
 - **Hacer**: `NeonSign` + `NeonMaterial` (emisivo, parpadeo con `sin(time)` y ruido); texto con `CanvasTexture`; colocar letreros en fachadas del edificio de esquina; luces puntuales pocas y estratégicas.
 - **Aprender**: emisión vs. iluminación, texturas dinámicas desde canvas, animación por *uniforms*.
-- **Entregable**: letreros rojo/verde/cian con parpadeo.
+- **Hecho**: `NeonMaterial` (HDR, parpadeo por carácter, aditivo con niebla propia), `NeonSign` (CanvasTexture: caja de luz, tubo, emblema, cartel), `Signage` con 12 letreros medidos en la referencia y 4 PointLights estratégicas. Ver [docs/METODOLOGIA_NEON.md](docs/METODOLOGIA_NEON.md).
+- **Entregable**: letreros rojo/verde/cian con parpadeo. ✅ podio 0.74 → dentro de ±33 %.
 - **Preguntas**: ¿Un material emisivo ilumina a los objetos cercanos? ¿Por qué no?
 
 ### Fase 8 · Post-procesado: Bloom

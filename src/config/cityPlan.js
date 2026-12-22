@@ -174,6 +174,50 @@ const cityPlan = {
         angleMargin: 8 // grados extra a cada lado del FOV horizontal
     },
 
+    // ── Letreros (Fase 7) ────────────────────────────────────────────
+    // Posición = rayo de la cámara hero por el píxel del letrero ∩ plano de su fachada.
+    // facing: hacia dónde mira el letrero. kind: lightbox | neon | emblem | poster.
+    // Texto genérico (sin marcas reales). light: PointLight de su color (solo los grandes).
+    signs: [
+        // Azotea del edificio de esquina: banda roja de un banco (píxeles 625–675 × 125–135)
+        { name: 'Banco (azotea)', kind: 'lightbox', text: '恒信銀行', color: '#ffffff', background: '#d01a22',
+          position: [-45.2, 68.2, -14.3], size: [8, 3.1], facing: 'z', intensity: 2.2,
+          light: { color: '#ff2a2a', intensity: 160, distance: 30, offset: 4 } },
+        { name: 'Caja dorada (azotea)', kind: 'neon', text: '金', color: '#ffb21e',
+          position: [-39.9, 68.5, -14.3], size: [2.4, 3.4], facing: 'z', flicker: 'buzz' },
+        // Azotea del podio: emblema amarillo y rótulo azul (en pie sobre el techo, z = -17)
+        { name: 'Emblema', kind: 'emblem', text: '萬', color: '#ffd21a',
+          position: [-36, 25.1, -17], size: [4.3, 4.3], facing: 'z', intensity: 3.5, flicker: 'buzz',
+          light: { color: '#ffc21a', intensity: 90, distance: 22, offset: 2 } },
+        { name: 'Rótulo azul', kind: 'neon', text: '龍鳳樓', color: '#3aa0ff', frame: true,
+          position: [-29.6, 24, -17], size: [6.1, 2.9], facing: 'z', intensity: 3.5, flicker: 'broken',
+          light: { color: '#3a8cff', intensity: 90, distance: 22, offset: 2 } },
+        // Fachada del podio (z = -13.5): dos carteles y los rótulos de las tiendas
+        { name: 'Cartel 1', kind: 'poster', text: '新品上市', background: '#f2d18c', color: '#8a4a2a',
+          position: [-43.2, 11.9, -13.4], size: [7.2, 7.2], facing: 'z', intensity: 1.4 },
+        { name: 'Cartel 2', kind: 'poster', text: '美味人生', background: '#f5c36e', color: '#6b2f24',
+          position: [-35.8, 12.3, -13.4], size: [6.7, 7], facing: 'z', intensity: 1.4 },
+        { name: 'Tienda 1', kind: 'lightbox', text: '金福珠寶', color: '#ffffff', background: '#e0457a',
+          position: [-43.3, 3.4, -13.4], size: [5.8, 1.4], facing: 'z', intensity: 1.8 },
+        { name: 'Tienda 2', kind: 'lightbox', text: '好味茶餐廳', color: '#ffffff', background: '#e0457a',
+          position: [-36.4, 4, -13.4], size: [5.4, 1.3], facing: 'z', intensity: 1.8 },
+        // Lado de la avenida: caja de luz vertical blanca (en bandera, perpendicular a la fachada)
+        { name: 'Caja vertical blanca', kind: 'lightbox', text: '藥房', color: '#c0262a', background: '#f4f1ea',
+          position: [-30.6, 13.9, -56.6], size: [5.2, 15.3], facing: 'z', intensity: 1.6,
+          light: { color: '#fff1dc', intensity: 90, distance: 22, offset: 2 } },
+        // Torres medias (manzana 4). Sus posiciones salen de trazar el rayo del píxel de la referencia
+        // contra las cajas que genera CityPlanner (mismo seed → mismas torres):
+        // vertical verde en bandera en la esquina de la avenida del lote 2,1
+        { name: 'Vertical verde', kind: 'lightbox', text: '大華酒店', color: '#eaffea', background: '#0b6e22',
+          position: [-30.6, 52, -95.5], size: [3.6, 30], facing: 'z', intensity: 1.3, flicker: 'buzz' },
+        // neón rosa sobre la azotea del lote 1,1 (techo 78.2 m)
+        { name: 'Azotea rosa', kind: 'neon', text: '回', color: '#ff3d7f', frame: true,
+          position: [-64.3, 82.2, -95.5], size: [7, 7], facing: 'z', intensity: 4, flicker: 'broken' },
+        // franja magenta en la fachada del lote 2,1
+        { name: 'Franja magenta', kind: 'neon', text: '夜總會', color: '#ff40e0',
+          position: [-42, 40, -94.4], size: [7, 1.6], facing: 'z', intensity: 4, flicker: 'buzz' }
+    ],
+
     // ── Proxies de los modelos de Blender (paso 6) ───────────────────
     // rotationY en grados; el frente del proxy mira hacia +Z local.
     entities: {
