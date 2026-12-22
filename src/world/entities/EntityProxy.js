@@ -45,6 +45,8 @@ export default class EntityProxy {
         const mesh = new THREE.Mesh(geometry, this.material)
         mesh.position.set(x, y, z)
         mesh.layers.enable(Layers.entityShadow) // proyecta sombra con los focos de los drones
+        // y la RECIBE: sin esto el foco ilumina el cuerpo aunque un edificio lo tape
+        mesh.receiveShadow = true
         return mesh
     }
 

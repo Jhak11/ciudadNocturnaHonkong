@@ -78,7 +78,7 @@ export default class Drone {
         this.spot.name = 'Foco del dron'
         this.spot.castShadow = true
         this.spot.shadow.mapSize.set(1024, 1024) // el cono es estrecho: 1024 texels cubren ~20 m
-        this.spot.shadow.camera.near = 20
+        this.spot.shadow.camera.near = 1 // las azoteas que sobrevuela pueden estar a ~10 m de la lente
         this.spot.shadow.camera.far = s.distance
         this.spot.shadow.camera.layers.set(Layers.entityShadow) // solo las entidades proyectan
         this.spot.shadow.bias = -0.0004 // como la luz clave (Lighting.js)
