@@ -30,6 +30,11 @@ const DEG = Math.PI / 180
  *           uniforme conserva la apertura). El shader mide el degradado en metros desde la fuente.
  *   - foco: proyecta sombra, pero su cámara de sombra solo ve la capa Layers.entityShadow: el shadow
  *           map dibuja solo al Jaeger y al Kaiju (barato) y la calle de detrás queda en sombra.
+ *   - edificios (Obstacles): el haz se corta con un cálculo rayo–caja analítico; la sombra la hace un
+ *           mesh simplificado de cajas en la misma capa (Searchlights).
+ *
+ * EVASIÓN: el dron no baja de (techo más alto bajo él y en los próximos 6 s de su órbita) +
+ * clearance. La altitud se amortigua igual que la mira: sube con suavidad antes de llegar a la torre.
  */
 export default class Drone {
     /**
@@ -110,10 +115,17 @@ export default class Drone {
      */
     update(delta, elapsed, center, targets) {
         const phase = this.def.phase
-        // 1 · Órbita
+        // 1 · Órbita, con altitud que evita los edificios
         const angle = phase + (this.spin * TAU * elapsed) / this.period
         const bob = 2 * Math.sin((TAU * elapsed) / 11 + phase)
-        this.body.position.set(center.x + this.radius * Math.cos(angle), this.altitude + bob, center.z + this.radius * Math.sin(angle))
+        const x = center.x + this.radius * Math.cos(angle)
+        const z = center.z + this.radius * Math.sin(angle)
+        const wanted = this.#safeAltitude(center, elapsed)
+        if (this.flightAltitude === undefined) this.flightAltitude = wanted
+        // Sube con el doble de reacción que baja: llega a tiempo sobre la torre y desciende sin prisa
+        const tau = this.params.smoothing * (wanted > this.flightAltitude ? 0.5 : 1)
+        this.flightAltitude += (wanted - this.flightAltitude) * (1 - Math.exp(-delta / tau))
+        this.body.position.set(x, this.flightAltitude + bob, z)
 
         // 2 · Actitud: rumbo tangente, morro abajo 4°, inclinado 8° hacia el centro de la curva
         const vx = -Math.sin(angle) * this.spin
@@ -162,9 +174,22 @@ export default class Drone {
         this.strobe.visible = (elapsed + phase) % 1 < 0.08
     }
 
+    /** Altitud mínima segura: techo más alto bajo el dron ahora y dentro de 2, 4 y 6 s, + clearance. */
+    #safeAltitude(center, elapsed) {
+        if (!this.obstacles) return this.altitude
+        const radius = 9 // envergadura (3 m) + 6 m de margen
+        let roof = 0
+        for (const ahead of [0, 2, 4, 6]) {
+            const a = this.def.phase + (this.spin * TAU * (elapsed + ahead)) / this.period
+            roof = Math.max(roof, this.obstacles.heightAround(center.x + this.radius * Math.cos(a), center.z + this.radius * Math.sin(a), radius))
+        }
+        return Math.max(this.altitude, roof + (this.params.clearance ?? 12))
+    }
+
     /** Distancia de la lente al primer obstáculo en la dirección del haz: entidades visibles o suelo. */
     #hitDistance() {
         let nearest = this.direction.y < -1e-3 ? this.#lens.y / -this.direction.y : Infinity // plano y = 0
+        if (this.obstacles) nearest = this.obstacles.rayHit(this.#lens, this.direction, nearest) // edificios
         this.raycaster.set(this.#lens, this.direction)
         this.raycaster.far = Math.min(nearest, this.params.beam.length)
         const visible = (o) => {

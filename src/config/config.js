@@ -161,6 +161,8 @@ const config = {
                 wander: { amplitude: 5, period: 23 }, // deriva lenta del punto de mira (m, s)
                 smoothing: 1.2, // s: constante de tiempo del amortiguado (más = más estable)
                 swapPeriod: 40, // s: el dron 'swap' alterna de entidad
+                obstacleZone: [-160, -240, 140, 230], // [x0, z0, x1, z1]: edificios que cortan la luz y que los drones sobrevuelan
+                clearance: 12, // m sobre el techo más alto bajo el dron
                 beam: { spread: 2.6, length: 420, color: '#d8ecff', intensity: 0.35 },
                 spot: { intensity: 40000, angle: 4.5, penumbra: 0.6, distance: 320, color: '#e6f0ff' }, // cd, grados, m
                 drones: [

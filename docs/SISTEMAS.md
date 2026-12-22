@@ -347,7 +347,14 @@ charcos (`rippleSlope` en `shaders/asphalt/fragment_pars.glsl`) son un patrón r
   el plano del suelo) da el primer impacto y el cono, de largo 1, se escala *uniformemente* hasta ahí
   (conserva la apertura; el shader mide el degradado en metros desde la fuente). Los focos proyectan
   sombra, pero su cámara de sombra solo ve la capa `Layers.entityShadow` (`src/world/Layers.js`):
-  cada shadow map dibuja solo al Jaeger y al Kaiju. Nota: en Chrome headless con SwiftShader los haces y los focos
+  cada shadow map dibuja solo al Jaeger y al Kaiju. **Edificios** (`drones/Obstacles.js`): las ~260
+  masas de la zona de los drones como cajas; el haz se corta con un rayo–caja analítico (método de
+  las *slabs*) y la sombra la hace un mesh simplificado de esas cajas (~2.100 triángulos) que vive
+  SOLO en la capa `entityShadow`: ni la cámara, ni el reflejo, ni la luz clave lo dibujan. Coste
+  estimado: ~0.2 ms de CPU por frame y 3 shadow maps diminutos (frente a ~110.000 triángulos por
+  foco si se usara la ciudad real). Los drones no bajan de techo + `clearance`: consultan un campo
+  de alturas (celdas de 5 m) bajo ellos y en los próximos 6 s de órbita, con la altitud amortiguada.
+  Nota: en Chrome headless con SwiftShader los haces y los focos
   no se ven; hay que comprobarlos en un navegador con GPU.
 
 **Reutilizar.** Un look "amanecer" o "despejado" es otro objeto `clouds` en el config. El

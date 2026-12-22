@@ -36,9 +36,11 @@ export default class World {
         this.environment.lighting.setLamps(this.city.streetscape.lamps)
         // Los drones de los reflectores siguen a las entidades (también si se mueven desde la GUI)
         this.environment.searchlights.setTargets(this.city.params.entities)
+        this.environment.searchlights.setBuildings(this.city.layout.buildings) // cortan la luz; los drones los sobrevuelan
         this.city.addEventListener('build', ({ lamps }) => {
             this.environment.lighting.setLamps(lamps)
             this.environment.searchlights.setTargets(this.city.params.entities)
+            this.environment.searchlights.setBuildings(this.city.layout.buildings)
             this.#setRainLights()
             this.#captureReflections()
         })

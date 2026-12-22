@@ -1,6 +1,9 @@
 import * as THREE from 'three'
 import Drone from './drones/Drone.js'
 import DroneModel from './drones/DroneModel.js'
+import Obstacles from './drones/Obstacles.js'
+import Layers from '../Layers.js'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 
 /**
  * Searchlights — reflectores sobre la pelea, llevados por drones (Fase 10, revisión).
@@ -31,6 +34,7 @@ export default class Searchlights {
         params.drones.forEach((def, i) => {
             const drone = new Drone(def, params, i, params.drones.length)
             drone.occluders = this.occluders ?? []
+            drone.obstacles = this.obstacles
             this.group.add(drone.group)
             this.drones.push(drone)
         })
@@ -48,6 +52,35 @@ export default class Searchlights {
         }
         this.center.y = 0
     }
+
+    /**
+     * Edificios de la zona: cortan los haces (Obstacles, analítico), hacen sombra con los focos
+     * (mesh simplificado de cajas, SOLO en la capa entityShadow: ni la cámara principal ni el reflejo
+     * ni la luz clave lo ven) y los drones vuelan por encima.
+     */
+    setBuildings(buildings) {
+        const zone = this.params?.obstacleZone ?? [-160, -240, 140, 230]
+        this.obstacles = new Obstacles(buildings, zone)
+        for (const drone of this.drones) drone.obstacles = this.obstacles
+
+        this.shadowMesh?.geometry.dispose()
+        this.shadowMesh?.removeFromParent()
+        const inset = 0.3 // metido hacia dentro: la cara iluminada no se sombrea a sí misma
+        const boxes = this.obstacles.boxes.map(([x0, y0, z0, x1, y1, z1]) =>
+            new THREE.BoxGeometry(x1 - x0 - 2 * inset, y1 - y0 - inset, z1 - z0 - 2 * inset).translate((x0 + x1) / 2, (y0 + y1 - inset) / 2, (z0 + z1) / 2)
+        )
+        if (!boxes.length) return
+        this.shadowMesh = new THREE.Mesh(mergeGeometries(boxes), Searchlights.#shadowMaterial)
+        boxes.forEach((g) => g.dispose())
+        this.shadowMesh.name = 'Sombra de los edificios (solo focos)'
+        this.shadowMesh.layers.set(Layers.entityShadow)
+        this.shadowMesh.castShadow = true
+        this.shadowMesh.matrixAutoUpdate = false
+        this.group.add(this.shadowMesh)
+    }
+
+    // Solo se usa su profundidad (shadow map): el material más barato
+    static #shadowMaterial = new THREE.MeshBasicMaterial({ colorWrite: false })
 
     /** Objetos que cortan los haces (los proxies, luego los .glb). Se leen vivos: si se mueven, sigue valiendo. */
     setOccluders(objects) {
