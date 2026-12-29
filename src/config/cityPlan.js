@@ -355,7 +355,8 @@ const cityPlan = {
             ],
             model: {
                 source: 'jaegerModel', // config/sources.js
-                clips: { walk: 'Caminar' },
+                clips: { walk: 'Caminar', fight1: 'Pelea1', fight2: 'Pelea2', fight3: 'Pelea3' },
+                parts: { sword: 'L_Sword' }, // oculta hasta que la pelea la saca
                 hide: ['PlasmaCannon'], // superpuesto al antebrazo derecho: son piezas intercambiables
                 feet: ['Puppet_L_Foot', 'Puppet_R_Foot'],
                 footRadius: 7,
@@ -390,7 +391,7 @@ const cityPlan = {
             footprint: [[-34, -65, 34, -32], [-16, -13, 16, 13]], // manos y patas traseras
             model: {
                 source: 'kaijuModel',
-                clips: { idle: 'Reposo' }, // sin clip de caminar: en el combate no se mueve del sitio
+                clips: { idle: 'Reposo', fight1: 'Pelea1', fight2: 'Pelea2', fight3: 'Pelea3' }, // sin clip de caminar: en el combate no se mueve del sitio
                 feet: ['L_Foot', 'R_Foot', 'L_Hand', 'R_Hand'],
                 footRadius: 6,
                 tilt: 0, // inclinar un cuerpo tan largo hundiría las manos en el suelo

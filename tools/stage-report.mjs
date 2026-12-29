@@ -33,6 +33,14 @@ function overlapsVolume(boxes, height, x, z) {
     return found
 }
 
+// Pelea: cajas ya colocadas en la escena, unión de los 24 s. Tolerancia: la punta de la cola pasa a ras de un edificio
+const fight = JSON.parse(readFileSync(new URL('./data/fight-volume.json', import.meta.url)))
+for (const [name, boxes] of Object.entries(fight)) {
+    const names = Object.entries(overlapsVolume(boxes.map(([x0, y0, z0, x1, y1, z1]) => [-x1, y0, -z1, -x0, y1, -z0]), 1, 0, 0)).filter(([, d]) => d > 0.5)
+    if (names.length) process.exitCode = 1
+    console.log(`pelea, ${name}: ${names.length ? 'ROZA ' + names.map(([n, d]) => `${n} (${d.toFixed(1)} m)`).join(', ') : 'cabe'}`)
+}
+
 /** Edificios que toca en (x, z) y cuántos metros se mete en cada uno. */
 function overlaps({ envelope, height }, x, z) {
     const found = {}

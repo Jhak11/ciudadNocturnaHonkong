@@ -440,7 +440,10 @@ cubo animado de prueba; ya no hace falta, porque se prueba con el propio Jaeger.
 - Sin clip de caminar: en el combate espera en su sitio y es el Jaeger quien da cuatro pasos hacia él.
 - `clearingAt`: el hueco sin edificios no se mueve con el personaje, para no rebarajar la ciudad.
 - `tools/stage-report.mjs` lo comprueba con cajas (`tools/data/kaiju-volume.json`), no por alturas: es más largo que alto.
-- Quedan sus clips `Caminar` y `Golpe`.
+- Queda su clip `Caminar`.
+
+**12e · Pelea (hecha; falta la cámara de cine)**
+- 3 estados y 3 golpes de cada uno, coordinados. Ver [docs/PLAN_PELEA.md](docs/PLAN_PELEA.md).
 
 - **Aprender**: formato glTF/GLB, compresión Draco, jerarquías importadas, *skinning* y clips de animación, flujo Blender → web (escala, ejes, *apply transforms*, materiales PBR).
 - **Entregable**: el Jaeger animado y con sombras en el sitio de su volumen.

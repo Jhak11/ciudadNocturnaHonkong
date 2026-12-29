@@ -6,6 +6,8 @@ import ScaleReferences from './helpers/ScaleReferences.js'
 import Reflections from './environment/Reflections.js'
 import Atmosphere from './Atmosphere.js'
 import WalkMap from './WalkMap.js'
+import fight from '../config/fight.js'
+import Sparks from './effects/Sparks.js'
 import Combat from './entities/Combat.js'
 import Entrance from './entities/Entrance.js'
 import GreyboxCurtain from '../postprocessing/GreyboxCurtain.js'
@@ -88,6 +90,8 @@ export default class World {
         this.atmosphere = new Atmosphere(this)
         // Al asentarse el clima o el apagón, el suelo mojado debe reflejar la escena nueva
         this.atmosphere.addEventListener('settled', () => this.#captureReflections(this.reflections.position.toArray()))
+        this.sparks = new Sparks(fight.sparks)
+        this.scene.add(this.sparks.mesh)
         this.combat = new Combat(this)
         this.entrance = new Entrance(this, this.entities.find((e) => e.params.entrance))
         this.effects = { reflections: true, bloom: true }
@@ -194,6 +198,7 @@ export default class World {
         if (!this.isBuilt) return
         this.atmosphere.update(delta)
         this.combat.update(delta)
+        this.sparks.update(delta)
         this.entrance.update(delta)
         for (const entity of this.entities) entity.update(delta, elapsed)
         this.environment.update(delta, elapsed)

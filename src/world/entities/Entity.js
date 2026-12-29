@@ -13,7 +13,7 @@ import Layers from '../Layers.js'
  *          │  Lanzar rayos contra una malla con huesos obliga a deformarla en la CPU en cada rayo.
  *          └─ model: escalado a `params.height`, con los pies en y = 0
  *
- * Dos clips: `idle`, en bucle mientras `idling`, y `walk`.
+ * Clips: `idle`, en bucle mientras `idling`; `walk`; y los que pida `setPose` por su nombre (la pelea).
  * El de caminar no avanza con el reloj sino con los PASOS dados: así el pie queda clavado en el
  * suelo aunque el cuerpo acelere o frene.
  */
@@ -31,6 +31,8 @@ export default class Entity {
         this.group = this.proxy.group
         this.materials = []
         this.idling = false
+        this.idleRate = 1 // velocidad del reposo
+        this.power = 1 // 0…1: energía del motor
         if (gltf) this.#setModel(gltf, params.model)
         this.setGreybox(false)
     }
@@ -65,6 +67,11 @@ export default class Entity {
         this.group.updateMatrixWorld(true)
         this.ankle = this.footBones.length ? this.footBones[0].getWorldPosition(new THREE.Vector3()).y : 0
 
+        // Piezas que aparecen y desaparecen: { nombre: texto que contiene el nombre de su malla }
+        this.parts = Object.entries(options.parts ?? {}).map(([part, text]) => [part, scene.getObjectByProperty('name', this.#findName(scene, text))])
+        this.parts = Object.fromEntries(this.parts.filter(([, mesh]) => mesh))
+        for (const part of Object.keys(this.parts)) this.setPart(part, false)
+
         if (options.motor) this.#setMotor(scene, options.motor)
 
         this.mixer = new THREE.AnimationMixer(scene)
@@ -84,6 +91,22 @@ export default class Entity {
         // Con el reposo en pausa se queda en su primer fotograma, no en la pose con la que se modeló
         this.actions.idle?.setEffectiveWeight(1)
         this.mixer.update(0)
+    }
+
+    #findName(scene, text) {
+        let name = null
+        scene.traverse((object) => (name ??= object.isMesh && object.name.includes(text) ? object.name : null))
+        return name
+    }
+
+    setPart(part, on) {
+        if (this.parts?.[part]) this.parts[part].visible = on
+    }
+
+    /** Dónde está un hueso ahora, en la escena. Sin modelo, el centro del cuerpo. */
+    bonePosition(name, target = new THREE.Vector3()) {
+        const bone = this.model?.getObjectByName(name)
+        return bone ? bone.getWorldPosition(target) : target.copy(this.group.position).setY(this.params.height * 0.6)
     }
 
     /**
@@ -106,7 +129,7 @@ export default class Entity {
         const toBone = (v) => bone.parent.worldToLocal(this.model.localToWorld(v))
         const center = toBone(new THREE.Vector3(...motor.center))
         const axis = toBone(new THREE.Vector3(...motor.center).add(new THREE.Vector3(...motor.axis))).sub(center).normalize()
-        this.motor = { ...motor, bone, center, axis, angle: 0, arm: bone.position.clone().sub(center), rest: bone.quaternion.clone(), turn: new THREE.Quaternion() }
+        this.motor = { ...motor, material, bone, center, axis, angle: 0, arm: bone.position.clone().sub(center), rest: bone.quaternion.clone(), turn: new THREE.Quaternion() }
 
         // La luz cuelga de la escena, no del personaje: se le oculta al capturar reflejos, y cambiar el
         // número de luces visibles recompila los materiales
@@ -119,12 +142,12 @@ export default class Entity {
     update(delta, elapsed) {
         const { idle } = this.actions ?? {}
         if (idle && this.idling) {
-            idle.time = (idle.time + delta) % idle.getClip().duration
+            idle.time = (idle.time + delta * this.idleRate) % idle.getClip().duration
             this.mixer.update(0)
         }
         if (!this.motor) return
-        const { bone, center, axis, arm, rest, turn, speed, light } = this.motor
-        this.motor.angle = (this.motor.angle + speed * delta) % (Math.PI * 2)
+        const { bone, center, axis, arm, rest, turn, speed, light, material, glow } = this.motor
+        this.motor.angle = (this.motor.angle + speed * delta * this.power) % (Math.PI * 2)
         turn.setFromAxisAngle(axis, this.motor.angle)
         bone.quaternion.copy(turn).multiply(rest)
         bone.position.copy(arm).applyQuaternion(turn).add(center)
@@ -134,7 +157,8 @@ export default class Entity {
         chest.updateWorldMatrix(true, false)
         this.light.position.copy(this.lightInChest).applyMatrix4(chest.matrixWorld)
         const on = this.group.visible && !this.greybox
-        this.light.intensity = on ? light.intensity * (1 + 0.12 * Math.sin(elapsed * 2.6)) : 0
+        material.emissiveIntensity = glow * this.power
+        this.light.intensity = on ? light.intensity * this.power * (1 + 0.12 * Math.sin(elapsed * 2.6)) : 0
     }
 
     #setMesh(mesh, { surface = {} }) {
@@ -168,17 +192,23 @@ export default class Entity {
      * @param {number} pose.gait    0 parado … 1 caminando: mezcla el clip con la pose de reposo
      * @param {number} pose.attack  0…1
      * @param {number} pose.hurt    0…1
+     * @param {object} [pose.clip]  { name, time, weight }: tapa a los demás según su peso
      */
     setPose(pose) {
         this.proxy.setPose(pose)
         if (!this.model) return
         EntityProxy.lean(this.model, pose.attack, pose.hurt, this.params.model.tilt)
-        const { walk, idle } = this.actions
-        if (!walk) return
-        const { duration } = walk.getClip()
-        walk.time = THREE.MathUtils.euclideanModulo(pose.phase / 2, 1) * duration // un ciclo = dos pasos
-        walk.setEffectiveWeight(pose.gait)
-        idle?.setEffectiveWeight(1 - pose.gait)
+        const { walk, idle, ...others } = this.actions
+        const gait = walk ? pose.gait : 0
+        const rest = 1 - (pose.clip && others[pose.clip.name] ? pose.clip.weight : 0)
+        if (walk) walk.time = THREE.MathUtils.euclideanModulo(pose.phase / 2, 1) * walk.getClip().duration // un ciclo = dos pasos
+        walk?.setEffectiveWeight(gait * rest)
+        idle?.setEffectiveWeight((1 - gait) * rest)
+        for (const [name, action] of Object.entries(others)) {
+            const on = name === pose.clip?.name
+            if (on) action.time = Math.min(pose.clip.time, action.getClip().duration)
+            action.setEffectiveWeight(on ? pose.clip.weight : 0)
+        }
         this.mixer.update(0)
     }
 

@@ -49,7 +49,7 @@ export default class Experience {
                 combat.toggle(on)
                 if (on) state.set('idle', true)
                 this.sound.setSiren(on)
-                ui.toast(on ? 'Gipsy Danger ataca: evacúen la avenida' : 'Gipsy Danger se retira', on ? { label: 'Ver', run: () => camera.travelTo('combate') } : null)
+                ui.toast(on ? 'Gipsy Danger ataca: evacúen la avenida' : combat.finished ? 'El Kaiju queda herido: Gipsy Danger vuelve a su puesto' : 'Gipsy Danger se retira', on ? { label: 'Ver', run: () => camera.travelTo('combate') } : null)
             },
             idle: (on) => engine.world.setIdle(on),
             entrance: (on) => {
@@ -105,10 +105,13 @@ export default class Experience {
             if (arrived) ui.toast('Gipsy Danger, en posición', { label: 'Parar música', run: () => this.sound.stopMusic() })
             else this.sound.stopMusic()
         })
-        combat.addEventListener('hit', ({ position }) => {
-            camera.addTrauma(this.#felt(position, 0.85))
-            this.sound.hit(position)
+        combat.addEventListener('hit', ({ position, force, bolt }) => {
+            camera.addTrauma(this.#felt(position, 0.85 * force))
+            this.sound.hit(position, force)
+            if (bolt) atmosphere.strike()
         })
+        combat.addEventListener('roar', ({ position, force }) => this.sound.roar(position, force))
+        combat.addEventListener('finish', () => state.set('combat', false))
         this.picker.addEventListener('hover', ({ drone }) => ui.setLabel(drone && { title: drone.group.name, action: 'Clic para seguirlo' }))
         this.picker.addEventListener('drone', ({ drone }) => this.#follow(drone))
         this.picker.addEventListener('focus', ({ point, size }) => camera.focus(point, size))

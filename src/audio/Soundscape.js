@@ -199,12 +199,51 @@ export default class Soundscape {
         this.#burst({ chain: [['lowpass', 420]], level: 0.7 * force, decay: 0.6, output: this.#temporary(position, 45, 2) })
     }
 
-    hit(position) {
+    hit(position, force = 1) {
         if (!this.enabled) return
-        this.#thump(position, 90, 22, 2, 1)
+        this.#thump(position, 90, 22, 2 * force, 1)
         const metal = this.#temporary(position, 60, 3)
-        this.#burst({ buffer: this.white, chain: [['bandpass', 700, 6]], level: 1.4, decay: 0.9, output: metal })
-        this.#burst({ buffer: this.white, chain: [['bandpass', 1730, 12]], level: 0.9, decay: 1.3, output: metal })
+        this.#burst({ buffer: this.white, chain: [['bandpass', 700, 6]], level: 1.4 * force, decay: 0.9, output: metal })
+        this.#burst({ buffer: this.white, chain: [['bandpass', 1730, 12]], level: 0.9 * force, decay: 1.3, output: metal })
+    }
+
+    /** Rugido: dos sierras graves desafinadas cuya nota sube y cae, con temblor, y aire. */
+    roar(position, force = 1) {
+        if (!this.enabled) return
+        const t = this.context.currentTime
+        const length = 1.1 + 0.5 * force
+        const output = this.#temporary(position, 55, length + 1)
+        const gain = this.#gain(0, output)
+        gain.gain.setValueAtTime(0.0001, t)
+        gain.gain.exponentialRampToValueAtTime(0.55 * force, t + 0.18)
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
+        const filter = this.context.createBiquadFilter()
+        filter.type = 'lowpass'
+        filter.Q.value = 4
+        filter.frequency.setValueAtTime(260, t)
+        filter.frequency.exponentialRampToValueAtTime(900, t + 0.3)
+        filter.frequency.exponentialRampToValueAtTime(180, t + length)
+        filter.connect(gain)
+        const throat = this.context.createOscillator() // garganta: modula la nota
+        throat.frequency.value = 23
+        const depth = this.context.createGain()
+        depth.gain.value = 14
+        throat.connect(depth)
+        const voices = [62, 93.5].map((note) => {
+            const osc = this.context.createOscillator()
+            osc.type = 'sawtooth'
+            osc.frequency.setValueAtTime(note * 0.8, t)
+            osc.frequency.exponentialRampToValueAtTime(note * 1.5, t + 0.25)
+            osc.frequency.exponentialRampToValueAtTime(note * 0.6, t + length)
+            depth.connect(osc.frequency)
+            osc.connect(filter)
+            return osc
+        })
+        for (const osc of [throat, ...voices]) {
+            osc.start(t)
+            osc.stop(t + length)
+        }
+        this.#burst({ buffer: this.white, chain: [['bandpass', 520, 1.2]], level: 0.3 * force, attack: 0.15, decay: length, output })
     }
 
     #temporary(position, reference, seconds) {

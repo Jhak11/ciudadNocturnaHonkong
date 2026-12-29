@@ -48,7 +48,7 @@ La barra inferior y el panel **Ambiente** lo hacen todo con el ratón; `?` abre 
 | G | Comparar greybox y noche con una cortina deslizante |
 | J | Ver caminar al Jaeger desde el fondo de la avenida hasta su sitio, con música |
 | I | Animar o congelar al Kaiju (reposo); se activa solo con J y con K |
-| R · B · K · M | Relámpago · apagón · combate · sonido |
+| R · B · K · M | Relámpago · apagón · combate (pelea de 24 s y retirada; otra vez K la cancela) · sonido |
 | H · ? · Esc | Ocultar interfaz · ayuda · soltar el ratón o salir |
 
 Órbita (por defecto):
