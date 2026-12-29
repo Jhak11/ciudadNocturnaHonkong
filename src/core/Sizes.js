@@ -14,6 +14,7 @@ import { EventDispatcher } from 'three'
 export default class Sizes extends EventDispatcher {
     constructor() {
         super()
+        this.quality = { maxPixelRatio: 2, scale: 1 }
         this.#measure()
 
         this.onResize = () => {
@@ -27,7 +28,13 @@ export default class Sizes extends EventDispatcher {
         this.width = window.innerWidth
         this.height = window.innerHeight
         this.aspect = this.width / this.height
-        this.pixelRatio = Math.min(window.devicePixelRatio, 2)
+        this.pixelRatio = Math.min(window.devicePixelRatio, this.quality.maxPixelRatio) * this.quality.scale
+    }
+
+    /** @param {{ maxPixelRatio: number, scale: number }} quality  config/quality.js */
+    setQuality(quality) {
+        this.quality = quality
+        this.onResize()
     }
 
     dispose() {

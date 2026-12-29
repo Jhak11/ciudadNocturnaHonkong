@@ -49,6 +49,12 @@ export default class Reflections {
         return this.envMap
     }
 
+    /** Reflejo negro del mismo tamaño que el real: ocupa su sitio mientras se compilan los materiales. */
+    blank() {
+        this.target = this.pmrem.fromCubemap(this.cubeTarget.texture)
+        return (this.envMap = this.target.texture)
+    }
+
     dispose() {
         this.target?.dispose()
         this.cubeTarget.dispose()

@@ -58,6 +58,15 @@ export default class PostProcessing {
         this.composer.setSize(this.sizes.width, this.sizes.height)
     }
 
+    /** Muestras de MSAA. Los targets se liberan: Three.js los vuelve a crear con el valor nuevo. */
+    setSamples(samples) {
+        for (const target of [this.composer.renderTarget1, this.composer.renderTarget2]) {
+            if (target.samples === samples) continue
+            target.samples = samples
+            target.dispose()
+        }
+    }
+
     render() {
         this.composer.render()
     }

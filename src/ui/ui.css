@@ -60,6 +60,7 @@
 .ui-panel h2 { margin: 14px 0 6px; font-size: 13px; font-weight: 500; color: var(--suave); }
 .ui-panel h2:first-child { margin-top: 0; }
 .ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.ui-grid.is-three { grid-template-columns: repeat(3, 1fr); }
 .ui-grid button { background: rgba(233, 228, 218, 0.07); }
 .ui-panel input { width: 100%; accent-color: var(--ambar); }
 

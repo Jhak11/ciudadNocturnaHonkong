@@ -1,5 +1,6 @@
 import './ui.css'
 import data from '../config/interaction.js'
+import { levels } from '../config/quality.js'
 
 /** Crea un elemento: h('button', { class: 'x', onclick }, 'texto', hijo…) */
 const h = (tag, props = {}, ...children) => {
@@ -62,6 +63,7 @@ export default class UI {
 
     #panel() {
         this.weatherButtons = Object.entries(data.weather).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('weather', name) }, label))
+        this.qualityButtons = Object.entries(levels).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('quality', name) }, label))
         this.blackoutButton = h('button', { onclick: () => this.state.toggle('blackout') }, 'Apagón', key('B'))
         this.combatButton = h('button', { onclick: () => this.state.toggle('combat') }, 'Combate', key('K'))
         this.entranceButton = h('button', { onclick: () => this.state.toggle('entrance') }, 'Ver caminar', key('J'))
@@ -79,6 +81,8 @@ export default class UI {
             h('div', { class: 'ui-grid' }, h('button', { onclick: () => this.actions.bolt() }, 'Relámpago', key('R')), this.blackoutButton, this.combatButton, this.entranceButton, this.idleButton),
             h('h2', { id: 'ui-without' }, 'Ver sin…'),
             h('div', { class: 'ui-grid', role: 'group', 'aria-labelledby': 'ui-without' }, ...this.effectButtons),
+            h('h2', { id: 'ui-quality' }, 'Calidad gráfica'),
+            h('div', { class: 'ui-grid is-three', role: 'group', 'aria-labelledby': 'ui-quality' }, ...this.qualityButtons),
             h('h2', {}, h('label', { for: 'ui-volume' }, 'Volumen de ambiente y efectos')),
             this.volume,
             h('h2', {}, h('label', { for: 'ui-music' }, 'Volumen de la música')),
@@ -164,6 +168,7 @@ export default class UI {
         this.handle.setAttribute('aria-valuenow', Math.round(s.split * 100))
         this.buttons.panel.setAttribute('aria-expanded', String(s.panel))
         this.weatherButtons.forEach((b) => press(b, b.dataset.name === s.weather))
+        this.qualityButtons.forEach((b) => press(b, b.dataset.name === s.quality))
         this.viewButtons.forEach((b) => press(b, b.dataset.name === s.view))
         this.modeButtons.forEach((b) => press(b, b.dataset.name === s.mode))
         press(this.blackoutButton, s.blackout)

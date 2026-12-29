@@ -4,6 +4,7 @@ import Shortcuts from './Shortcuts.js'
 import Soundscape from '../audio/Soundscape.js'
 import UI from '../ui/UI.js'
 import data from '../config/interaction.js'
+import { levels, saveQuality, savedQuality } from '../config/quality.js'
 
 /**
  * Experience — conecta a la persona con la escena.
@@ -16,7 +17,7 @@ export default class Experience {
     constructor(engine) {
         this.engine = engine
         this.camera = engine.camera
-        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
+        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', quality: savedQuality(), blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
         this.ui = new UI(this.state, {
             travel: (preset) => this.camera.travelTo(preset),
             mode: (mode) => this.#setMode(mode),
@@ -39,6 +40,11 @@ export default class Experience {
             weather: (name) => {
                 atmosphere.setWeather(name)
                 ui.toast(`Clima: ${data.weather[name].label}`)
+            },
+            quality: (name) => {
+                engine.world.setQuality(levels[name])
+                saveQuality(name)
+                ui.toast(`Calidad gráfica: ${levels[name].label.toLowerCase()}`)
             },
             blackout: (on) => {
                 atmosphere.setBlackout(on)
@@ -137,6 +143,7 @@ export default class Experience {
                 else if (state.get('panel')) state.set('panel', false)
             }
         })
+        if (state.get('quality') !== 'alta') engine.world.setQuality(levels[state.get('quality')])
         this.#warmUp()
         state.set('mode', camera.mode)
         state.set('view', camera.view)

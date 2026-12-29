@@ -12,6 +12,7 @@ import Combat from './entities/Combat.js'
 import Entrance from './entities/Entrance.js'
 import GreyboxCurtain from '../postprocessing/GreyboxCurtain.js'
 import config from '../config/config.js'
+import { levels } from '../config/quality.js'
 
 /**
  * World — compone todo lo que vive en la escena.
@@ -32,6 +33,7 @@ export default class World {
         this.resources = this.engine.resources
         this.debug = this.engine.debug
         this.isBuilt = false
+        this.quality = levels.alta
 
         this.resources.addEventListener('ready', () => this.#build())
     }
@@ -120,6 +122,39 @@ export default class World {
         }
     }
 
+    /** Nivel gráfico (config/quality.js). Nada de esto recompila. */
+    setQuality(quality) {
+        this.quality = quality
+        this.engine.renderer.postProcessing.setSamples(quality.samples)
+        this.environment.sea.ocean.setQuality(quality)
+        this.engine.sizes.setQuality(quality)
+        this.#applyShadowQuality()
+    }
+
+    /**
+     * Una luz que deja de dar sombra cambia el código de todos los materiales, y recompilarlos congela la
+     * página (hasta 46 s la primera vez). Por eso aquí la luz conserva su sombra, pero con intensidad 0 y
+     * sin volver a dibujar su mapa: se ahorra la pasada y no se recompila nada.
+     */
+    #applyShadowQuality() {
+        const { shadowMap, droneShadows } = this.quality
+        const { lighting, searchlights } = this.environment
+        const { shadow } = lighting.key
+        const size = shadowMap || 512
+        if (shadow.mapSize.x !== size) {
+            shadow.mapSize.set(size, size)
+            shadow.dispose()
+            shadow.map = null // se crea de nuevo con su tamaño
+        }
+        const toggle = (target, on) => {
+            target.intensity = on ? 1 : 0
+            target.autoUpdate = on
+            target.needsUpdate = true // al menos una vez: el mapa tiene que existir
+        }
+        toggle(shadow, shadowMap > 0)
+        for (const { spot } of searchlights.drones) toggle(spot.shadow, droneShadows)
+    }
+
     /** Pone en marcha o congela los clips de reposo. */
     setIdle(on) {
         for (const entity of this.entities) entity.idling = on
@@ -149,6 +184,7 @@ export default class World {
         this.lookName = name
         this.engine.renderer.setLook({ ...look.renderer, bloom: look.bloom })
         this.environment.setLook(look)
+        this.#applyShadowQuality() // el look vuelve a crear los drones y a encender las sombras
         this.city.setLook(look)
         this.scaleReferences.group.visible = look.scaleReferences
         this.entities.forEach((entity) => entity.setGreybox(name === 'greybox'))
@@ -174,9 +210,26 @@ export default class World {
         this.lastCapture = this.engine.time.elapsed
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
+        if (!this.reflections.envMap) this.#precompile(params.intensity)
         // Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo
         const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.group, this.environment.rain.group, this.environment.searchlights.group, ...this.entities.map((e) => e.group)])
         this.#setEnvironmentMap(envMap, this.effects.reflections ? params.intensity : 0)
+    }
+
+    /**
+     * Antes de la primera captura. Compilar es casi toda la espera de la carga, y así se hace mejor:
+     *   - con un reflejo negro ya puesto: tener o no environment map cambia el shader, y sin él cada
+     *     material se compilaría dos veces (una para la captura y otra para la escena)
+     *   - todos a la vez: `compile` los encarga sin esperar y el navegador los reparte entre hilos;
+     *     dibujando, se compilarían de uno en uno
+     */
+    #precompile(intensity) {
+        this.#setEnvironmentMap(this.reflections.blank(), intensity)
+        const { renderer, camera } = this.engine
+        // Mismo destino que la escena: sin tone mapping y en lineal (también cambia el shader)
+        if (renderer.postProcessing.enabled) renderer.instance.setRenderTarget(renderer.postProcessing.composer.renderTarget1)
+        renderer.instance.compile(this.scene, camera.instance)
+        renderer.instance.setRenderTarget(null)
     }
 
     #setEnvironmentMap(envMap, intensity) {

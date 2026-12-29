@@ -26,6 +26,7 @@ export default class Ocean {
         this.corner = new THREE.Vector3()
         this.reflectionHide = []
         this.reflectionScale = 0.5
+        this.quality = 1 // fracción de reflectionScale (config/quality.js)
         this.reflecting = true
 
         const uniforms = {
@@ -147,6 +148,14 @@ export default class Ocean {
         this.uniforms.uReflectance.value = on ? this.reflectance : 0
     }
 
+    setQuality({ reflection, samples }) {
+        this.quality = reflection
+        const target = this.mesh.getRenderTarget()
+        if (target.samples === samples) return
+        target.samples = samples
+        target.dispose()
+    }
+
     #isSeaInView(camera) {
         camera.updateMatrixWorld()
         let south = camera.position.z > this.northEdge
@@ -168,8 +177,8 @@ export default class Ocean {
         this.uniforms.uFocal.value.set(camera.projectionMatrix.elements[0], camera.projectionMatrix.elements[5])
 
         const target = this.mesh.getRenderTarget()
-        const w = Math.max(16, Math.round(sizes.width * this.reflectionScale))
-        const h = Math.max(16, Math.round(sizes.height * this.reflectionScale))
+        const w = Math.max(16, Math.round(sizes.width * this.reflectionScale * this.quality))
+        const h = Math.max(16, Math.round(sizes.height * this.reflectionScale * this.quality))
         if (target.width !== w || target.height !== h) {
             target.setSize(w, h)
             this.uniforms.uReflectSize.value.set(w, h)
