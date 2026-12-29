@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guía de estudio del código · Ciudad nocturna</title>
+<style>
+:root {
+    --bg: #f6f7f9; --card: #ffffff; --ink: #1b2027; --soft: #56606d; --line: #d9dee5; --code: #eef1f5;
+    --core: #2559a8; --world: #26704a; --inter: #a84a17; --gpu: #74399a; --data: #5a6572;
+    color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+        --bg: #14171c; --card: #1c2027; --ink: #e4e8ee; --soft: #a0abb8; --line: #333a45; --code: #252a33;
+        --core: #86b2f5; --world: #7ccb9d; --inter: #f0a273; --gpu: #cb9bec; --data: #a9b4c1;
+        color-scheme: dark;
+    }
+}
+:root[data-theme="dark"] {
+    --bg: #14171c; --card: #1c2027; --ink: #e4e8ee; --soft: #a0abb8; --line: #333a45; --code: #252a33;
+    --core: #86b2f5; --world: #7ccb9d; --inter: #f0a273; --gpu: #cb9bec; --data: #a9b4c1;
+    color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; scroll-padding-top: 1.5rem; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 1rem/1.65 "Segoe UI", system-ui, sans-serif; }
+.page { display: grid; grid-template-columns: 17rem minmax(0, 1fr); max-width: 84rem; margin: 0 auto; }
+nav.toc { position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 1.5rem 1rem; border-right: 1px solid var(--line); font-size: .92rem; }
+nav.toc p { margin: 0 0 .75rem; color: var(--soft); font-size: .85rem; }
+nav.toc ol { list-style: none; margin: 0; padding: 0; }
+nav.toc li { display: flex; align-items: baseline; gap: .5rem; padding: .18rem 0; }
+nav.toc a { color: var(--ink); text-decoration: none; }
+nav.toc a:hover { text-decoration: underline; }
+nav.toc a.now { font-weight: 650; color: var(--core); }
+nav.toc input { flex: none; margin: 0; accent-color: var(--world); }
+main { padding: 2.5rem clamp(1rem, 4vw, 3.5rem) 6rem; min-width: 0; }
+main > section { margin-top: 4rem; }
+p, ul, ol, dl { max-width: 72ch; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.5rem); line-height: 1.15; margin: 0 0 .75rem; text-wrap: balance; }
+h2 { font-size: 1.65rem; line-height: 1.2; margin: 0 0 1rem; padding-bottom: .5rem; border-bottom: 2px solid var(--ink); text-wrap: balance; }
+h3 { font-size: 1.18rem; margin: 2.2rem 0 .5rem; }
+h4 { font-size: 1rem; margin: 0 0 .35rem; }
+a { color: var(--core); }
+button, select { font: inherit; font-size: .9rem; padding: .35rem .75rem; border: 1px solid var(--line); border-radius: 6px; background: var(--card); color: var(--ink); cursor: pointer; }
+button:hover { border-color: var(--soft); }
+button[aria-selected="true"], button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+:focus-visible { outline: 2px solid var(--core); outline-offset: 2px; }
+code { font-family: "Cascadia Code", Consolas, monospace; font-size: .88em; background: var(--code); padding: .1em .3em; border-radius: 4px; overflow-wrap: anywhere; }
+pre { background: var(--code); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1rem; overflow-x: auto; font-size: .86rem; line-height: 1.55; max-width: 60rem; }
+pre code { background: none; padding: 0; font-size: 1em; overflow-wrap: normal; }
+.scroll { overflow-x: auto; max-width: 62rem; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; font-size: .93rem; background: var(--card); }
+th, td { text-align: left; vertical-align: top; padding: .5rem .7rem; border: 1px solid var(--line); }
+th { background: var(--code); font-weight: 600; }
+td:first-child code { white-space: nowrap; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.soft { color: var(--soft); }
+.note { max-width: 62rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: .9rem 1.1rem; margin: 1.2rem 0; }
+.note > :first-child { margin-top: 0; } .note > :last-child { margin-bottom: 0; }
+
+/* Etiqueta de capa: el color siempre significa lo mismo en toda la guía */
+.t { display: inline-block; font: 600 .82rem/1.5 "Cascadia Code", Consolas, monospace; padding: 0 .45em; border-radius: 4px; border: 1px solid currentColor; white-space: nowrap; }
+.core { color: var(--core); } .world { color: var(--world); } .inter { color: var(--inter); } .gpu { color: var(--gpu); } .data { color: var(--data); }
+.legend { display: flex; flex-wrap: wrap; gap: .5rem 1.1rem; padding: 0; margin: 1rem 0; list-style: none; max-width: none; font-size: .92rem; }
+
+/* Mapa de capas */
+.layers { max-width: 62rem; display: grid; gap: .3rem; margin: 1.2rem 0; }
+.layer { background: var(--card); border: 2px solid var(--c); border-radius: 8px; padding: .7rem .9rem; }
+.layer b { color: var(--c); }
+.layer p { margin: .15rem 0 .5rem; font-size: .92rem; color: var(--soft); max-width: none; }
+.layer div { display: flex; flex-wrap: wrap; gap: .35rem; }
+.layer div span { font: .82rem/1.5 "Cascadia Code", Consolas, monospace; background: var(--code); padding: .1rem .5rem; border-radius: 4px; }
+.link { text-align: center; font-size: .87rem; color: var(--soft); }
+
+/* Árboles */
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; max-width: 62rem; }
+.tree ul { margin-left: .55rem; padding-left: 1.1rem; border-left: 1px solid var(--line); }
+.tree li { padding: .16rem 0; }
+.tree .t { margin-right: .35rem; }
+
+/* Flujos */
+.tabs { display: flex; flex-wrap: wrap; gap: .4rem; margin: 1rem 0; }
+.flow { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1.1rem 1.3rem; max-width: 62rem; margin-bottom: 1rem; }
+.flow h3 { margin-top: 0; }
+.flow ol { padding-left: 1.6rem; max-width: 80ch; }
+.flow li { padding: .3rem 0; }
+
+.classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; max-width: 62rem; }
+.classes article { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem 1.1rem; }
+.classes p { margin: .5rem 0 0; font-size: .95rem; }
+.classes .file { font-size: .82rem; color: var(--soft); overflow-wrap: anywhere; }
+
+details { max-width: 62rem; background: var(--card); border: 1px solid var(--line); border-radius: 8px; margin: .5rem 0; padding: .6rem 1rem; }
+summary { cursor: pointer; font-weight: 600; }
+details p { margin: .6rem 0 .3rem; }
+svg { max-width: 100%; height: auto; display: block; }
+figure { margin: 1.2rem 0; max-width: 62rem; }
+figcaption { font-size: .9rem; color: var(--soft); margin-top: .5rem; }
+.demo { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 1rem; max-width: 62rem; display: grid; grid-template-columns: minmax(0, 1fr) 16rem; gap: 1.2rem; }
+.demo canvas { width: 100%; height: auto; border-radius: 4px; display: block; }
+.demo label { display: block; font-size: .9rem; margin-bottom: .7rem; }
+.demo input[type=range], .demo select { width: 100%; }
+.demo output { float: right; font-variant-numeric: tabular-nums; }
+dt { font-weight: 650; margin-top: .8rem; } dd { margin: 0; }
+@media (max-width: 60rem) {
+    .page { display: block; }
+    nav.toc { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); }
+    .demo { grid-template-columns: 1fr; }
+}
+@media print {
+    nav.toc, .tabs, .tools { display: none; } .page { display: block; } .flow[hidden] { display: block !important; }
+    main > section { break-before: page; } body { font-size: 10.5pt; }
+}
+</style>
+</head>
+<body>
+<div class="page">
+<nav class="toc" aria-label="Contenido">
+    <p>Marca cada tema cuando lo domines. Se guarda en este navegador.</p>
+    <ol id="toc"></ol>
+    <p style="margin-top:1rem"><button id="theme">Cambiar claro / oscuro</button></p>
+</nav>
+<main>
+
+<header>
+    <h1>Cómo está hecho el código de la ciudad nocturna</h1>
+    <p>Guía para estudiar el proyecto: organización, jerarquía, comunicación entre piezas, flujos y técnicas gráficas. Está escrita leyendo el código actual, incluidos los cambios de la pelea que aún no tienen commit.</p>
+    <p>Los colores indican siempre la misma capa:</p>
+    <ul class="legend">
+        <li><span class="t core">core</span> motor</li>
+        <li><span class="t world">world</span> escena</li>
+        <li><span class="t inter">interacción</span> persona, interfaz y sonido</li>
+        <li><span class="t gpu">GPU</span> materiales, shaders y post-procesado</li>
+        <li><span class="t data">datos</span> configuración y utilidades</li>
+    </ul>
+</header>
+
+<section id="idea" data-title="La idea general">
+    <h2>La idea general</h2>
+    <p>Es una escena 3D en tiempo real en el navegador: una metrópolis asiática de noche, bajo la lluvia, con un robot (Jaeger) y una criatura (Kaiju) que pelean. Usa <strong>Three.js</strong> sobre WebGL 2, shaders <strong>GLSL</strong> y <strong>Vite</strong> como servidor y empaquetador. No hay framework de interfaz.</p>
+    <p>Lo único que se carga de fuera son los dos personajes (<code>.glb</code> de Blender) y una canción. Todo lo demás se genera por código: 1027 edificios formados por 2413 cajas, el mobiliario, las texturas de los letreros, el mar y casi todo el sonido.</p>
+    <h3>Cinco ideas que explican casi todo</h3>
+    <ol>
+        <li><strong>Un motor central y una escena.</strong> <code>Engine</code> crea las piezas y dirige el bucle. <code>World</code> contiene lo que se ve.</li>
+        <li><strong>Datos separados del dibujo.</strong> Unos archivos deciden <em>qué hay y dónde</em> solo con números; otros convierten esos números en objetos de Three.js.</li>
+        <li><strong>Eventos hacia arriba, llamadas hacia abajo.</strong> Quien manda llama a métodos. Quien está abajo avisa con un evento, sin saber quién escucha.</li>
+        <li><strong>Un estado único para lo que elige la persona.</strong> El clima, el combate, el sonido y los efectos se guardan en <code>SceneState</code>. Botones y teclas lo cambian; la escena y la interfaz reaccionan.</li>
+        <li><strong>El trabajo repetitivo, en la GPU.</strong> Ventanas, lluvia, olas, chispas y semáforos se calculan en shaders. JavaScript solo escribe unos pocos números por frame.</li>
+    </ol>
+    <div class="note">
+        <h4>Orden recomendado para leer el código</h4>
+        <p><code>main.js</code> → <code>core/Engine.js</code> → <code>world/World.js</code> → <code>world/city/City.js</code> → <code>world/city/layout/CityPlanner.js</code> → <code>world/city/BuildingInstances.js</code> → <code>materials/WindowMaterial.js</code> con <code>shaders/windows/</code> → <code>interaction/Experience.js</code> → <code>world/entities/Combat.js</code>. Con esos nueve ya entiendes el proyecto; el resto repite los mismos patrones.</p>
+    </div>
+</section>
+
+<section id="carpetas" data-title="Carpetas y capas">
+    <h2>Carpetas y capas</h2>
+    <div class="layers">
+        <div class="layer" style="--c:var(--inter)"><b>Interacción</b><p>Lo que la persona hace, ve en los botones y oye. El motor funciona sin esta capa.</p><div><span>Experience</span><span>SceneState</span><span>UI</span><span>Shortcuts</span><span>Picker</span><span>Soundscape</span></div></div>
+        <div class="link">↓ llama a métodos &nbsp;·&nbsp; ↑ recibe eventos</div>
+        <div class="layer" style="--c:var(--core)"><b>Core</b><p>El motor: tiempo, tamaño, carga, cámara y dibujo.</p><div><span>Engine</span><span>Time</span><span>Sizes</span><span>Resources</span><span>CameraManager</span><span>Renderer</span></div></div>
+        <div class="link">↓ <code>world.update(delta, elapsed)</code> en cada frame</div>
+        <div class="layer" style="--c:var(--world)"><b>World</b><p>Todo lo que vive en la escena.</p><div><span>Environment</span><span>City</span><span>Entity</span><span>Atmosphere</span><span>Combat</span><span>Entrance</span><span>Reflections</span><span>WalkMap</span></div></div>
+        <div class="link">↓ crea materiales y escribe uniforms</div>
+        <div class="layer" style="--c:var(--gpu)"><b>GPU</b><p>Cómo se calcula cada píxel.</p><div><span>materials/</span><span>shaders/</span><span>postprocessing/</span></div></div>
+        <div class="link">las cuatro capas leen de aquí</div>
+        <div class="layer" style="--c:var(--data)"><b>Datos y utilidades</b><p>Medidas, plan de la ciudad, looks, coreografía, azar con semilla y geometría 2D.</p><div><span>config/</span><span>utils/</span></div></div>
+    </div>
+
+    <h3>Qué hay en cada carpeta de <code>src/</code></h3>
+    <div class="scroll"><table>
+        <thead><tr><th>Carpeta</th><th>Archivos</th><th>Líneas aprox.</th><th>Responsabilidad</th></tr></thead>
+        <tbody>
+        <tr><td><span class="t core">core/</span></td><td class="n">9</td><td class="n">1170</td><td>Motor, bucle, cámara y sus modos (órbita, vuelo, a pie, dron), carga de archivos y renderer.</td></tr>
+        <tr><td><span class="t world">world/</span></td><td class="n">50</td><td class="n">7150</td><td>La escena. Es la carpeta más grande y se divide en <code>city</code>, <code>streetscape</code>, <code>environment</code>, <code>entities</code>, <code>effects</code> y <code>helpers</code>.</td></tr>
+        <tr><td><span class="t gpu">materials/</span></td><td class="n">5</td><td class="n">330</td><td>Clases que unen un shader con sus parámetros.</td></tr>
+        <tr><td><span class="t gpu">shaders/</span></td><td class="n">33</td><td class="n">1000</td><td>Código GLSL. <code>includes/</code> es la biblioteca común: azar, ruido y ondas.</td></tr>
+        <tr><td><span class="t gpu">postprocessing/</span></td><td class="n">2</td><td class="n">220</td><td>Bloom con tone mapping, y la cortina que compara greybox y noche.</td></tr>
+        <tr><td><span class="t inter">interaction/</span></td><td class="n">3</td><td class="n">340</td><td>Conecta a la persona con la escena: teclas, clics y acciones.</td></tr>
+        <tr><td><span class="t inter">state/ · ui/ · audio/</span></td><td class="n">4</td><td class="n">770</td><td>Estado elegido, interfaz HTML/CSS y sonido con Web Audio.</td></tr>
+        <tr><td><span class="t data">config/</span></td><td class="n">7</td><td class="n">1110</td><td>Solo datos: números, colores, posiciones y textos.</td></tr>
+        <tr><td><span class="t data">utils/</span></td><td class="n">5</td><td class="n">320</td><td><code>Random</code>, <code>rect</code>, <code>polyline</code>, <code>Debug</code> y <code>ReferenceOverlay</code>.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Fuera de <code>src/</code>: <code>public/</code> se sirve tal cual (modelos, música, decodificador Draco, imágenes de referencia), <code>tools/</code> tiene comprobaciones que se ejecutan con Node o Python, y <code>docs/</code> explica cada técnica.</p>
+
+    <h3>Los archivos de configuración</h3>
+    <div class="scroll"><table>
+        <thead><tr><th>Archivo</th><th>Responde a…</th></tr></thead>
+        <tbody>
+        <tr><td><code>measurements.js</code></td><td>¿Cuánto mide? Un piso, 3 m; un carril, 3,5 m; el Jaeger, 79 m. <strong>1 unidad = 1 metro.</strong> Es el archivo más importado de todos.</td></tr>
+        <tr><td><code>cityPlan.js</code></td><td>¿Qué hay y dónde? Semilla, calles, costa, edificios a mano, letreros y personajes.</td></tr>
+        <tr><td><code>config.js</code></td><td>¿Cómo se ve? Vistas de cámara, <em>looks</em> (<code>noche</code> y <code>greybox</code>) y tipos de ventana.</td></tr>
+        <tr><td><code>streetscape.js</code></td><td>¿Qué mobiliario lleva cada tramo de la avenida?</td></tr>
+        <tr><td><code>interaction.js</code></td><td>¿Qué puede elegir la persona? Climas, vistas, modos y textos.</td></tr>
+        <tr><td><code>fight.js</code></td><td>¿En qué segundo pasa cada cosa de la pelea?</td></tr>
+        <tr><td><code>sources.js</code></td><td>¿Qué archivos hay que cargar antes de empezar?</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="jerarquia" data-title="Jerarquía">
+    <h2>Jerarquía: quién crea a quién</h2>
+    <p>Hay dos jerarquías distintas y conviene no mezclarlas. La primera es de <strong>clases</strong>: quién crea, actualiza y destruye a quién.</p>
+    <ul class="tree">
+        <li><span class="t data">main.js</span>
+            <ul>
+                <li><span class="t core">Engine</span> una sola instancia (Singleton)
+                    <ul>
+                        <li><span class="t data">Debug</span> panel y FPS, solo con <code>#debug</code></li>
+                        <li><span class="t core">Sizes</span> tamaño de la ventana → evento <code>resize</code></li>
+                        <li><span class="t core">Time</span> reloj → evento <code>tick</code></li>
+                        <li><span class="t core">THREE.Scene</span></li>
+                        <li><span class="t core">Resources</span> carga los <code>.glb</code> → evento <code>ready</code></li>
+                        <li><span class="t core">CameraManager</span>
+                            <ul><li>OrbitControls · FlyNavigation · WalkNavigation · CameraTravel</li></ul></li>
+                        <li><span class="t core">Renderer</span>
+                            <ul><li><span class="t gpu">PostProcessing</span> · <span class="t gpu">GreyboxCurtain</span> (esta la asigna World)</li></ul></li>
+                        <li><span class="t world">World</span> se construye al recibir <code>ready</code>
+                            <ul>
+                                <li><span class="t world">Environment</span> Lighting · Sky · Rain · Sea → Ocean · Searchlights → 3 Drone</li>
+                                <li><span class="t world">City</span>
+                                    <ul>
+                                        <li><span class="t data">CityPlanner</span> StreetGrid · HeroZone · MidgroundZone · SkylineZone · FlankZone · CoastLine · BuildingIds</li>
+                                        <li>Street · Avenue · Waterfront · BuildingInstances · Signage → NeonSign</li>
+                                        <li>PropLibrary y Streetscape → StreetscapePlanner · WaterfrontPlanner</li>
+                                    </ul></li>
+                                <li><span class="t world">Entity</span> × 2 (Jaeger y Kaiju), cada uno con su EntityProxy</li>
+                                <li>Reflections · Atmosphere → Lightning · Sparks · Combat · Entrance · WalkMap · ScaleReferences</li>
+                            </ul></li>
+                        <li><span class="t data">ReferenceOverlay</span> imagen de referencia superpuesta</li>
+                    </ul></li>
+                <li><span class="t inter">Experience</span> recibe el engine ya creado
+                    <ul><li>SceneState · UI · y, cuando la ciudad existe: Soundscape · Picker · Shortcuts</li></ul></li>
+            </ul></li>
+    </ul>
+
+    <h3>La otra jerarquía: el grafo de escena</h3>
+    <p>Es el árbol de objetos que Three.js recorre para dibujar. Cada nodo hereda la transformación de su padre: si se mueve el grupo del Jaeger, se mueven su modelo y su volumen.</p>
+    <ul class="tree">
+        <li><strong>Scene</strong>
+            <ul>
+                <li>Cámara, Luces, Cielo, Lluvia, Mar, Reflectores (drones)</li>
+                <li><strong>Ciudad</strong> → Calles, Avenida, Frente marítimo, Edificios (instanciados), Mobiliario urbano, Letreros</li>
+                <li><strong>Jaeger</strong> y <strong>Kaiju</strong> → volumen + modelo → huesos y mallas</li>
+                <li>Luz del reactor, Linterna, Relámpago, Chispas</li>
+            </ul></li>
+    </ul>
+    <div class="note"><p>La luz del reactor cuelga de la escena y no del Jaeger a propósito. Al capturar reflejos se oculta al personaje; si la luz fuera su hija, cambiaría el número de luces visibles y Three.js recompilaría los materiales.</p></div>
+
+    <h3>Contrato común de las clases</h3>
+    <p>Casi todas siguen el mismo ciclo de vida, así que al abrir un archivo nuevo ya sabes qué buscar:</p>
+    <div class="scroll"><table>
+        <thead><tr><th>Método</th><th>Cuándo se llama</th><th>Qué hace</th></tr></thead>
+        <tbody>
+        <tr><td><code>constructor()</code></td><td>Una vez</td><td>Crea geometrías, materiales y objetos.</td></tr>
+        <tr><td><code>setLook(look)</code></td><td>Al cambiar de aspecto</td><td>Aplica colores, luces y opciones.</td></tr>
+        <tr><td><code>update(delta, elapsed)</code></td><td>Cada frame</td><td>Avanza su animación.</td></tr>
+        <tr><td><code>setDebug(folder)</code></td><td>Una vez</td><td>Añade sus controles al panel. Si no hay panel, no hace nada.</td></tr>
+        <tr><td><code>dispose()</code></td><td>Al destruir</td><td>Libera memoria de la GPU, que el recolector de basura de JavaScript no limpia.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Los nombres con <code>#</code> (<code>#build</code>, <code>#place</code>) son <strong>privados</strong>: solo se usan dentro de su clase. Lo que no lleva <code>#</code> es lo que otras clases pueden usar.</p>
+</section>
+
+<section id="comunicacion" data-title="Comunicación">
+    <h2>Cómo se comunican las piezas</h2>
+    <p>Hay seis mecanismos. Saber cuál se usa en cada caso, y por qué, es una pregunta típica de exposición.</p>
+
+    <h3>1. Singleton: acceso al motor desde cualquier sitio</h3>
+<pre><code>let instance = null
+export default class Engine {
+    constructor(canvas) {
+        if (instance) return instance   // las siguientes veces, la misma
+        instance = this
+        …</code></pre>
+    <p><code>new Engine()</code> no crea otro motor: devuelve el que ya existe. Evita pasar <code>scene</code>, <code>time</code> o <code>camera</code> por cinco niveles de constructores. La desventaja es que esconde dependencias, por eso solo lo usan seis clases: CameraManager, Renderer, ReferenceOverlay, World, City y Environment. Las demás reciben lo que necesitan como parámetro.</p>
+
+    <h3>2. Eventos: avisar sin saber quién escucha</h3>
+    <p>Se usa <code>THREE.EventDispatcher</code>, que ya trae la librería. El que emite no importa a los que escuchan.</p>
+    <div class="scroll"><table>
+        <thead><tr><th>Emisor</th><th>Evento</th><th>Quién escucha y qué hace</th></tr></thead>
+        <tbody>
+        <tr><td><span class="t core">Time</span></td><td><code>tick</code></td><td>Engine actualiza y dibuja. Después, Experience.</td></tr>
+        <tr><td><span class="t core">Sizes</span></td><td><code>resize</code></td><td>Engine ajusta la cámara y el renderer.</td></tr>
+        <tr><td><span class="t core">Resources</span></td><td><code>ready</code></td><td>World construye la escena.</td></tr>
+        <tr><td><span class="t core">CameraManager</span></td><td><code>mode</code> <code>view</code> <code>speed</code> <code>lock</code></td><td>Experience actualiza el estado y la interfaz.</td></tr>
+        <tr><td><span class="t core">WalkNavigation</span></td><td><code>step</code> <code>land</code> <code>flashlight</code></td><td>Experience: sonido de pasos y aviso.</td></tr>
+        <tr><td><span class="t world">City</span></td><td><code>build</code></td><td>World vuelve a conectar luces, costa, drones y mapa a pie.</td></tr>
+        <tr><td><span class="t world">Atmosphere</span></td><td><code>lightning</code></td><td>Experience: el trueno llega con retraso.</td></tr>
+        <tr><td><span class="t world">Atmosphere</span></td><td><code>settled</code></td><td>World vuelve a capturar los reflejos.</td></tr>
+        <tr><td><span class="t world">Combat</span></td><td><code>stomp</code> <code>hit</code> <code>roar</code> <code>finish</code></td><td>Experience: sacudida, sonido, relámpago y fin del combate.</td></tr>
+        <tr><td><span class="t world">Entrance</span></td><td><code>stomp</code> <code>end</code></td><td>Experience: pisadas y cierre de la llegada.</td></tr>
+        <tr><td><span class="t inter">SceneState</span></td><td><code>change</code></td><td>UI se repinta y Experience aplica el cambio en la escena.</td></tr>
+        <tr><td><span class="t inter">Picker</span></td><td><code>hover</code> <code>drone</code> <code>focus</code></td><td>Experience: etiqueta, seguir un dron o enfocar.</td></tr>
+        </tbody>
+    </table></div>
+    <p class="soft">También se emiten <code>progress</code> y <code>error</code> (Resources) y <code>end</code> (Combat), pero hoy nadie los escucha.</p>
+
+    <h3>3. Llamada directa: de quien manda a quien obedece</h3>
+    <p>Quien creó un objeto llama a sus métodos: <code>engine</code> llama a <code>world.update()</code>, <code>world</code> a <code>environment.setLook(look)</code>. Es lo más simple y se usa siempre hacia abajo.</p>
+
+    <h3>4. Estado central: el ciclo de la interacción</h3>
+    <figure>
+        <svg viewBox="0 0 880 270" role="img" aria-label="La persona cambia SceneState; SceneState avisa a la interfaz y a Experience; Experience llama a la escena; la escena responde con eventos que vuelven a Experience">
+            <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--soft)"/></marker></defs>
+            <g fill="var(--card)" stroke-width="2">
+                <rect x="10" y="95" width="160" height="70" rx="8" stroke="var(--soft)"/>
+                <rect x="260" y="95" width="150" height="70" rx="8" stroke="var(--inter)"/>
+                <rect x="520" y="10" width="150" height="60" rx="8" stroke="var(--inter)"/>
+                <rect x="520" y="95" width="150" height="70" rx="8" stroke="var(--inter)"/>
+                <rect x="755" y="95" width="115" height="70" rx="8" stroke="var(--world)"/>
+            </g>
+            <g fill="var(--ink)" font-size="16" font-weight="600" text-anchor="middle" font-family="Segoe UI, sans-serif">
+                <text x="90" y="126">Botón, tecla</text><text x="90" y="147">o clic</text>
+                <text x="335" y="136">SceneState</text><text x="595" y="46">UI</text><text x="595" y="136">Experience</text><text x="812" y="136">Escena</text>
+            </g>
+            <g stroke="var(--soft)" stroke-width="2" fill="none" marker-end="url(#a)">
+                <path d="M170 130H258"/><path d="M410 115L518 48"/><path d="M410 130H518"/><path d="M670 130H753"/>
+                <path d="M812 165V225H595V167"/><path d="M560 165V205H335V167"/>
+            </g>
+            <g fill="var(--soft)" font-size="14" text-anchor="middle" font-family="Segoe UI, sans-serif">
+                <text x="214" y="120">set()</text><text x="440" y="72">change</text><text x="465" y="149">change</text><text x="711" y="120">métodos</text>
+                <text x="703" y="246">eventos: hit, mode, finish…</text><text x="447" y="225">set()</text>
+            </g>
+        </svg>
+        <figcaption>El botón y la tecla no hablan con la escena. Los dos cambian el mismo dato, por eso nunca se contradicen. <code>set()</code> no avisa si el valor es igual al anterior, y así el ciclo no se repite sin fin.</figcaption>
+    </figure>
+    <p>Las acciones sin estado que recordar, como viajar a una vista, seguir un dron o lanzar un relámpago, se llaman directamente.</p>
+
+    <h3>5. Uniforms compartidos: un número para muchos materiales</h3>
+<pre><code>static shared = {
+    uWetness: { value: 1 },     // el mismo objeto en todas las superficies
+    uTime:    { value: 0 }, …
+}</code></pre>
+    <p>Todas las superficies mojadas guardan una <em>referencia</em> al mismo objeto. Al escribir <code>uWetness.value = 0.25</code>, se secan a la vez la calzada, las aceras y las marcas viales. No hay que recorrerlas ni recompilar nada.</p>
+
+    <h3>6. Funciones o listas inyectadas</h3>
+    <p>Cuando una pieza necesita un dato vivo de otra, <code>World</code> se lo entrega. Así ninguna de las dos importa a la otra:</p>
+<pre><code>map.moving = () => this.combat.feet()          // WalkMap pregunta dónde están los pies
+environment.rain.lightSources = [...farolas, ...letreros]
+environment.searchlights.setOccluders(cuerpos) // lo que corta el haz de los drones</code></pre>
+</section>
+
+<section id="flujos" data-title="Flujos paso a paso">
+    <h2>Flujos paso a paso</h2>
+    <p>Elige un flujo y síguelo con el código abierto al lado.</p>
+    <div class="tabs" role="tablist" id="tabs"></div>
+
+    <div class="flow" data-tab="Arranque"><h3>Desde abrir la página hasta ver la ciudad</h3><ol>
+        <li><span class="t data">index.html</span> Muestra el canvas y el texto «Preparando la ciudad…», y carga <code>main.js</code>.</li>
+        <li><span class="t core">Engine</span> Crea en orden Debug, Sizes, Time, Scene, Resources, Camera, Renderer, World y ReferenceOverlay. El orden importa: cada pieza usa las anteriores.</li>
+        <li><span class="t core">Resources</span> Empieza a descargar los <code>.glb</code> sin bloquear. Son opcionales: antes pregunta si existen.</li>
+        <li><span class="t world">World</span> Todavía no construye nada. Solo se suscribe a <code>ready</code>.</li>
+        <li><span class="t inter">Experience</span> Crea el estado y la interfaz, y escucha <code>tick</code>.</li>
+        <li><span class="t core">Bucle</span> Ya funciona, pero <code>world.update()</code> termina enseguida porque <code>isBuilt</code> es falso.</li>
+        <li><span class="t core">Resources</span> Termina y emite <code>ready</code>.</li>
+        <li><span class="t world">World.#build()</span> Crea entorno, ciudad, personajes, clima, combate y cortina. Aplica el look, captura los reflejos y pone <code>isBuilt = true</code>.</li>
+        <li><span class="t inter">Experience.#start()</span> En el siguiente tick conecta sonido, clics, teclas y eventos.</li>
+        <li><span class="t inter">#warmUp()</span> Dibuja un frame mirando al mar, todavía tapado, para compilar esos shaders. Sin esto habría un tirón de unos 1,5 s en el primer viaje.</li>
+        <li><span class="t inter">UI.ready()</span> Retira la pantalla de carga.</li>
+    </ol></div>
+
+    <div class="flow" data-tab="Un frame"><h3>Lo que ocurre en cada frame</h3><ol>
+        <li><span class="t core">Navegador</span> <code>renderer.setAnimationLoop</code> llama a <code>time.tick(timestamp)</code>.</li>
+        <li><span class="t core">Time</span> Calcula <code>delta</code> (segundos desde el frame anterior, 1/15 como máximo) y emite <code>tick</code>.</li>
+        <li><span class="t core">CameraManager.update</span> Mueve la cámara según el modo o el viaje en curso, y suma la sacudida.</li>
+        <li><span class="t world">World.update</span> En este orden: Atmosphere → Combat → Sparks → Entrance → Entity → Environment (cielo, luces, lluvia, drones, mar) → City → reflejos, si la cámara se ha alejado.</li>
+        <li><span class="t core">Renderer.update</span> Pone a cero los contadores y dibuja.</li>
+        <li><span class="t gpu">Sombras</span> Cuatro mapas de sombra: la luz clave y los tres focos de los drones.</li>
+        <li><span class="t gpu">Mar</span> Si se ve, la escena se dibuja otra vez en espejo dentro de una textura, a media resolución.</li>
+        <li><span class="t gpu">RenderPass</span> Dibuja la escena en una textura HDR.</li>
+        <li><span class="t gpu">UnrealBloomPass → OutputPass</span> Añade el resplandor; después aplica exposición, tone mapping y sRGB.</li>
+        <li><span class="t gpu">GreyboxCurtain</span> Solo si está activa: redibuja la parte izquierda en gris.</li>
+        <li><span class="t inter">Experience.#update</span> Con el frame ya dibujado, quita la sacudida de la cámara, busca qué hay bajo el ratón y actualiza el sonido.</li>
+    </ol>
+    <p>Combat va antes que Entity porque primero se decide la pose y luego se colocan el reactor y su luz sobre el hueso ya movido.</p></div>
+
+    <div class="flow" data-tab="Tecla K: combate"><h3>De pulsar K al último golpe</h3><ol>
+        <li><span class="t inter">Shortcuts</span> <code>KeyK</code> ejecuta <code>state.toggle('combat')</code>. El botón «Combate» hace exactamente lo mismo.</li>
+        <li><span class="t inter">SceneState</span> Emite <code>change</code>. La UI marca el botón.</li>
+        <li><span class="t inter">Experience</span> <code>apply.combat(true)</code>: termina la llegada si estaba en curso, inicia el combate, anima al Kaiju, enciende la sirena (si el sonido está activo) y muestra el aviso.</li>
+        <li><span class="t world">Combat</span> <code>advance</code> pasa de 0 a 1 en 12 s y el Jaeger da cuatro pasos. Cada paso emite <code>stomp</code>.</li>
+        <li><span class="t inter">Experience</span> Con cada <code>stomp</code> sacude la cámara según la distancia y lanza el sonido desde ese punto.</li>
+        <li><span class="t world">Combat</span> Al llegar arranca <code>clock</code>, el único reloj de la pelea. Los dos personajes leen de él qué instante de su animación mostrar.</li>
+        <li><span class="t data">fight.js</span> Cuando el reloj cruza el <code>at</code> de un golpe, Combat lanza chispas en ese hueso, congela la acción unos 0,1 s y emite <code>hit</code>.</li>
+        <li><span class="t world">Desenlace</span> Entre 19,3 y 23,2 s aparece la espada. En 20,8 s llega el tajo final, con relámpago y cámara lenta.</li>
+        <li><span class="t world">Combat</span> A los 24 s emite <code>finish</code>.</li>
+        <li><span class="t inter">Experience</span> <code>state.set('combat', false)</code>: el botón se apaga solo y el Jaeger se retira.</li>
+    </ol></div>
+
+    <div class="flow" data-tab="Cambio de clima"><h3>De «Lluvia» a «Tormenta»</h3><ol>
+        <li><span class="t inter">UI</span> <code>state.set('weather', 'tormenta')</code>.</li>
+        <li><span class="t inter">Experience</span> <code>atmosphere.setWeather('tormenta')</code> y aviso en pantalla.</li>
+        <li><span class="t world">Atmosphere</span> Guarda el estado <em>actual</em> como origen y el nuevo como destino. Por eso se puede cambiar otra vez a mitad de camino sin saltos.</li>
+        <li><span class="t world">update()</span> Durante 3 s interpola cada número con <code>lerp</code> y un <code>smoothstep</code>.</li>
+        <li><span class="t gpu">#applyWeather()</span> Escribe el resultado en gotas, niebla, nubes, oleaje y humedad del suelo. Solo cambia valores, así que no recompila shaders.</li>
+        <li><span class="t world">World</span> Con <code>settled</code> vuelve a capturar el reflejo, porque el suelo mojado debe mostrar el ambiente nuevo.</li>
+        <li><span class="t world">Relámpagos</span> En tormenta caen cada 9 s de media, con espera aleatoria exponencial.</li>
+    </ol></div>
+
+    <div class="flow" data-tab="Generar la ciudad"><h3>De una semilla a 1027 edificios</h3><ol>
+        <li><span class="t data">cityPlan.js</span> City copia el plan con <code>structuredClone</code>, para que el panel lo modifique sin tocar el original.</li>
+        <li><span class="t data">StreetGrid</span> Suma los anchos de las bandas de la avenida y crea las manzanas a cada lado.</li>
+        <li><span class="t data">HeroZone</span> 7 edificios definidos a mano, los que más se ven.</li>
+        <li><span class="t data">MidgroundZone</span> Divide cada manzana en lotes de 22–40 m. Elige la altura según la cercanía a la avenida y salta los lotes reservados.</li>
+        <li><span class="t data">BuildingMassing</span> Convierte lote y altura en 2 o 3 cajas: podio, torre y coronación.</li>
+        <li><span class="t data">FlankZone, SkylineZone y CoastLine</span> Barrios laterales más bajos, 45 siluetas al fondo y la costa.</li>
+        <li><span class="t data">BuildingIds</span> Da nombre a los edificios de la avenida (H01, AI-01, AD-01…) para personalizarlos.</li>
+        <li><span class="t world">City.build()</span> Aquí empieza Three.js: suelo, avenida, costa y todas las cajas en un <code>InstancedMesh</code>.</li>
+        <li><span class="t world">Streetscape</span> Unas 6000 piezas de mobiliario. En la avenida se colocan por orden de prioridad sobre una rejilla de ocupación.</li>
+        <li><span class="t world">City</span> Añade los letreros y emite <code>build</code>.</li>
+    </ol>
+    <p>La primera vez, City se construye dentro de su constructor, antes de que World pueda escuchar <code>build</code>. Por eso World hace esa conexión a mano al inicio y usa el evento en las reconstrucciones.</p></div>
+
+    <div class="flow" data-tab="Cambio de look"><h3>De noche a greybox</h3><ol>
+        <li><span class="t data">config.looks</span> Un look es un objeto con todo el aspecto: exposición, cielo, niebla, luces, colores, lluvia, mar y bloom.</li>
+        <li><span class="t world">World.applyLook(nombre)</span> Reparte ese objeto entre <code>renderer</code>, <code>environment</code> y <code>city</code>.</li>
+        <li><span class="t world">Personajes</span> En greybox se ve su volumen simple en lugar del modelo.</li>
+        <li><span class="t world">Atmosphere.apply()</span> Vuelve a poner el clima elegido sobre el look nuevo.</li>
+        <li><span class="t gpu">needsUpdate = true</span> Niebla y sombras forman parte del código del shader, así que hay que recompilar.</li>
+        <li><span class="t world">Reflections</span> Captura de nuevo el reflejo.</li>
+    </ol>
+    <p>La cortina «Comparar» no usa este flujo. Recompilar en cada frame sería imposible, así que hace una segunda pasada con materiales planos propios.</p></div>
+</section>
+
+<section id="clases" data-title="Clases más importantes">
+    <h2>Clases más importantes</h2>
+    <p>Si solo puedes estudiar unas pocas, que sean estas.</p>
+    <div class="classes">
+        <article><span class="t core">Engine</span><div class="file">src/core/Engine.js</div><p>Crea todo y dirige el bucle. Su <code>update()</code> resume el programa: cámara, mundo, dibujo.</p></article>
+        <article><span class="t core">CameraManager</span><div class="file">src/core/CameraManager.js</div><p>Una cámara y cuatro modos. También hace los viajes entre vistas y la sacudida, que usa el <em>cuadrado</em> del golpe acumulado: los leves casi no se notan.</p></article>
+        <article><span class="t core">Renderer</span><div class="file">src/core/Renderer.js</div><p>Decide color, exposición y sombras, y dibuja con o sin post-procesado. Incluye el medidor de rendimiento.</p></article>
+        <article><span class="t world">World</span><div class="file">src/world/World.js</div><p>Crea la escena y <strong>conecta sus partes</strong>: farolas con luces, luces con lluvia, costa con mar, edificios con drones.</p></article>
+        <article><span class="t data">CityPlanner</span><div class="file">src/world/city/layout/CityPlanner.js</div><p>Produce el plan completo como datos puros, sin Three.js. Por eso las herramientas de <code>tools/</code> lo comprueban en Node.</p></article>
+        <article><span class="t world">City</span><div class="file">src/world/city/City.js</div><p>Convierte el plan en objetos 3D. Dueña de los materiales de la ciudad, los colores, la corriente eléctrica y la reconstrucción.</p></article>
+        <article><span class="t world">BuildingInstances</span><div class="file">src/world/city/BuildingInstances.js</div><p>Los 1027 edificios en un solo <code>InstancedMesh</code>, con una matriz, un color y los datos de ventanas por caja.</p></article>
+        <article><span class="t gpu">WindowMaterial</span><div class="file">src/materials/WindowMaterial.js</div><p>Amplía el material estándar de Three.js para dibujar ventanas por cálculo, sin texturas.</p></article>
+        <article><span class="t world">Atmosphere</span><div class="file">src/world/Atmosphere.js</div><p>Clima, relámpagos y apagón. Todo es interpolar números y escribirlos en uniforms.</p></article>
+        <article><span class="t world">Lighting</span><div class="file">src/world/environment/Lighting.js</div><p>Luz ambiente, luz clave con sombra y 8 farolas reales que se recolocan delante de la cámara.</p></article>
+        <article><span class="t world">Entity</span><div class="file">src/world/entities/Entity.js</div><p>Un personaje. Oculta al resto si debajo hay un modelo de Blender o un volumen provisional.</p></article>
+        <article><span class="t world">Combat</span><div class="file">src/world/entities/Combat.js</div><p>Avance, pelea y retirada. Un único reloj hace imposible que golpe y reacción se separen.</p></article>
+        <article><span class="t inter">Experience</span><div class="file">src/interaction/Experience.js</div><p>La única pieza que conoce los dos lados, persona y escena. Es el mejor archivo para ver qué puede hacer la aplicación.</p></article>
+        <article><span class="t inter">SceneState</span><div class="file">src/state/SceneState.js</div><p>31 líneas: guarda valores y avisa cuando cambian. Es el centro de la interacción.</p></article>
+    </div>
+</section>
+
+<section id="graficos" data-title="Técnicas gráficas">
+    <h2>Técnicas de computación gráfica</h2>
+
+    <h3>El recorrido de un vértice hasta el píxel</h3>
+<pre><code>posición final = proyección · vista · modelo · instanceMatrix · vértice</code></pre>
+    <ul>
+        <li><strong>instanceMatrix</strong>: coloca y estira cada copia (solo con instanciado).</li>
+        <li><strong>modelo</strong>: del objeto al mundo. <strong>vista</strong>: del mundo a la cámara. <strong>proyección</strong>: aplica la perspectiva.</li>
+        <li>El <strong>vertex shader</strong> se ejecuta por vértice; el <strong>fragment shader</strong>, por cada píxel cubierto.</li>
+        <li><strong>attribute</strong>: dato por vértice o instancia. <strong>uniform</strong>: igual para todo el dibujo. <strong>varying</strong>: pasa del vertex al fragment interpolado.</li>
+    </ul>
+
+    <h3>Instanciado: dibujar miles de cajas con una orden</h3>
+    <p>Un <strong>draw call</strong> es cada orden de dibujo que la CPU envía a la GPU. Con un mesh por caja habría miles y la CPU sería el límite. <code>InstancedMesh</code> envía la caja una vez y una lista de matrices:</p>
+<pre><code>position.set(cx, mass.y, cz)
+scale.set(ancho, mass.height, fondo)
+mesh.setMatrixAt(i, matrix.compose(position, rotation, scale))</code></pre>
+    <p>En la medición de la fase 3 se pasó de 1180 a 34 draw calls. A cambio, el conjunto se dibuja entero o nada: Three.js ya no descarta edificio por edificio lo que queda fuera de cámara. La avenida usa otra técnica, <code>mergeGeometries</code>, que une piezas <em>distintas</em> que nunca se mueven.</p>
+
+    <h3>Ampliar un material en vez de escribirlo desde cero</h3>
+    <p>Los shaders de Three.js se arman con trozos marcados como <code>#include &lt;…&gt;</code>. Con <code>onBeforeCompile</code> se inserta código propio detrás de esas marcas:</p>
+<pre><code>this.onBeforeCompile = (shader) => {
+    Object.assign(shader.uniforms, this.uniforms)
+    shader.fragmentShader = inject(shader.fragmentShader, {
+        '#include &lt;map_fragment&gt;':          fragmentAlbedo,    // color
+        '#include &lt;roughnessmap_fragment&gt;': fragmentRoughness, // rugosidad
+        '#include &lt;emissivemap_fragment&gt;':  fragmentEmissive   // luz propia
+    })
+}</code></pre>
+    <p>Se conservan gratis la iluminación PBR, las sombras, la niebla y el instanciado. Lo usan WindowMaterial, WetAsphaltMaterial, NeonMaterial y SignalMaterial. En cambio, lluvia, cielo, mar, haces y chispas usan un shader completo, porque no necesitan iluminación PBR.</p>
+
+    <h3>Ventanas procedurales: el shader principal</h3>
+    <ol>
+        <li>Pasa la posición de la caja a <strong>metros</strong>, para que una ventana mida igual en cualquier edificio.</li>
+        <li>Divide la fachada en celdas: <code>floor()</code> dice <em>qué</em> ventana es y <code>fract()</code>, <em>en qué punto</em> de ella está el píxel.</li>
+        <li>Dibuja un rectángulo suavizado con <code>smoothstep</code> y <code>fwidth</code>.</li>
+        <li>Con <code>random(id)</code> cada ventana decide si está encendida, su color y su brillo. La misma celda da siempre el mismo resultado.</li>
+        <li>De lejos, si la celda ocupa menos de 1,5 píxeles, usa el valor medio para evitar parpadeos (moiré).</li>
+    </ol>
+    <div class="demo">
+        <canvas id="win" width="720" height="480" role="img" aria-label="Fachada de ventanas generada con la función random del proyecto"></canvas>
+        <div>
+            <label>Vista <select id="wView"><option value="final">Final</option><option value="cell">Celdas (fract)</option><option value="lit">Encendidas</option></select></label>
+            <label>Proporción encendida <output id="oLit"></output><input type="range" id="wLit" min="0" max="1" step="0.01" value="0.25"></label>
+            <label>Ancho de módulo (m) <output id="oBay"></output><input type="range" id="wBay" min="1.6" max="6" step="0.1" value="2.4"></label>
+            <label>Alto de piso (m) <output id="oFloor"></output><input type="range" id="wFloor" min="2.5" max="6" step="0.1" value="3"></label>
+            <label>Semilla <output id="oSeed"></output><input type="range" id="wSeed" min="0" max="100" step="1" value="7"></label>
+        </div>
+    </div>
+    <p class="soft">Versión simplificada en JavaScript de una fachada de 36 × 24 m, con la misma función <code>random</code>. Prueba a cambiar la proporción: las ventanas que ya estaban encendidas siguen encendidas. En el proyecto real, <code>?windowDebug=1</code> a <code>4</code> muestra vistas parecidas.</p>
+
+    <h3>Iluminación por capas</h3>
+    <div class="scroll"><table>
+        <thead><tr><th>Capa</th><th>Técnica</th><th>Para qué</th></tr></thead>
+        <tbody>
+        <tr><td>Ambiente</td><td><code>HemisphereLight</code></td><td>Azulado desde el cielo, cálido desde la calle.</td></tr>
+        <tr><td>Clave</td><td><code>DirectionalLight</code> con sombra de 2048 × 2048</td><td>Da volumen a la zona principal.</td></tr>
+        <tr><td>Farolas</td><td>8 <code>PointLight</code> reales; el resto solo brilla</td><td>Cada luz real se calcula en todos los píxeles iluminados. Por eso siguen a la cámara.</td></tr>
+        <tr><td>Letreros</td><td>Material emisivo; 4 grandes llevan luz</td><td>Un material emisivo brilla, pero no ilumina lo que tiene cerca.</td></tr>
+        <tr><td>Drones</td><td>3 <code>SpotLight</code> con sombra, más un cono aditivo</td><td>Iluminan la pelea; el cono simula la luz en el aire.</td></tr>
+        </tbody>
+    </table></div>
+    <p>Regla que se repite en todo el código: <strong>una luz se apaga con intensidad 0, no quitándola</strong>. Cambiar el número de luces obliga a recompilar los shaders y produce un tirón.</p>
+
+    <h3>Reflejos: dos soluciones distintas</h3>
+    <div class="scroll"><table>
+        <thead><tr><th></th><th>Calle mojada</th><th>Mar</th></tr></thead>
+        <tbody>
+        <tr><th>Técnica</th><td>Environment map: 6 fotos del entorno (<code>CubeCamera</code>) desenfocadas por niveles (PMREM)</td><td><code>Reflector</code>: la escena dibujada otra vez en espejo</td></tr>
+        <tr><th>Cuándo se calcula</th><td>Una vez; se repite si la cámara se aleja 150 m o cambia el ambiente</td><td>En cada frame, si el mar se ve</td></tr>
+        <tr><th>Precisión</th><td>Aproximada: es lo que se ve desde un punto</td><td>Exacta para un plano, luego deformada por las olas</td></tr>
+        <tr><th>Por qué</th><td>El suelo es rugoso y apenas se nota el error</td><td>El agua es casi un espejo y ocupa mucha pantalla</td></tr>
+        </tbody>
+    </table></div>
+
+    <h3>Lluvia en la GPU</h3>
+    <p>24 000 gotas son copias de un rectángulo. Cada una guarda su posición inicial; el vertex shader calcula dónde está ahora y la envuelve con <code>mod()</code> en una caja de 70 × 40 × 70 m centrada en la cámara. La gota que sale por un lado entra por el otro, y siempre llueve donde miras. La CPU no mueve ninguna. Las chispas de la pelea siguen la misma idea.</p>
+
+    <h3>Mar</h3>
+    <p>Seis <strong>olas de Gerstner</strong>: cada punto describe un círculo, y salen crestas afiladas y valles anchos. El efecto <strong>Fresnel</strong> hace que el agua refleje más cuanto más rasante es la mirada. Un mapa de la costa le dice al shader dónde poner espuma y dónde calmar el oleaje.</p>
+
+    <h3>HDR, bloom y tone mapping</h3>
+<pre><code>escena → textura HDR (valores mayores que 1) → bloom → exposición + ACES → sRGB → pantalla</code></pre>
+    <p>El tone mapping va <strong>al final</strong>. Un neón puede valer 4 y una pared blanca 1; si se comprimieran antes, los dos quedarían cerca de 1 y el bloom no sabría cuál debe resplandecer. El umbral está en 2.</p>
+
+    <h3>Transparencias aditivas</h3>
+    <p>Lluvia, haces, neones, chispas y rayo <strong>suman</strong> su luz a lo que hay detrás. Como sumar da lo mismo en cualquier orden, no hay que ordenarlos. Usan <code>depthWrite: false</code> para no taparse entre sí, pero los edificios sí los tapan.</p>
+</section>
+
+<section id="formulas" data-title="Fórmulas y algoritmos">
+    <h2>Fórmulas y algoritmos que se repiten</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Nombre</th><th>Expresión</th><th>Dónde y para qué</th></tr></thead>
+        <tbody>
+        <tr><td>Movimiento por tiempo</td><td><code>x += velocidad · delta</code></td><td>En todo. A 60 o a 144 FPS se avanza lo mismo por segundo.</td></tr>
+        <tr><td>Amortiguado exponencial</td><td><code>x += (meta − x) · (1 − e^(−Δt/τ))</code></td><td>Drones, cámara a pie, linterna. Se acerca con suavidad y no depende de los FPS.</td></tr>
+        <tr><td>Interpolación</td><td><code>lerp(a, b, t) = a + (b − a) · t</code></td><td>Clima y posiciones. Para giros se usa <code>slerp</code> con cuaterniones.</td></tr>
+        <tr><td>Suavizado</td><td><code>smoothstep: 3t² − 2t³</code></td><td>Arranques y frenadas sin tirón; bordes sin dientes de sierra.</td></tr>
+        <tr><td>Niebla exponencial</td><td><code>1 − e^(−(d·ρ)²)</code></td><td>Con ρ = 0,0012 hay un 27 % de niebla a 470 m y un 96 % a 1500 m.</td></tr>
+        <tr><td>Caída de la luz</td><td><code>I / d²</code></td><td>Farolas, focos y linterna (<code>decay = 2</code>).</td></tr>
+        <tr><td>Azar con semilla</td><td>mulberry32</td><td><code>Random.js</code>. La misma semilla da la misma ciudad.</td></tr>
+        <tr><td>Hash de texto</td><td>FNV-1a</td><td>Color de fachada según el nombre del edificio.</td></tr>
+        <tr><td>Ruido fractal</td><td>fBm: 5 octavas de ruido</td><td>Charcos, nubes y espuma.</td></tr>
+        <tr><td>Rayo contra caja</td><td>Método de las <em>slabs</em></td><td><code>Obstacles.js</code>: dónde se corta el haz de un dron.</td></tr>
+        <tr><td>Rejilla espacial</td><td>Celdas de 12 m</td><td><code>WalkMap.js</code>: al caminar solo se miran los obstáculos cercanos.</td></tr>
+        <tr><td>Pasos sin patinar</td><td><code>fase = distancia / longitud de paso</code></td><td><code>Combat</code> y <code>Entrance</code>: la animación avanza con los metros, no con el reloj.</td></tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section id="cambios" data-title="Dónde cambio cada cosa">
+    <h2>Dónde cambio cada cosa</h2>
+    <div class="scroll"><table>
+        <thead><tr><th>Quiero…</th><th>Toco…</th></tr></thead>
+        <tbody>
+        <tr><td>Otra ciudad</td><td><code>cityPlan.seed</code></td></tr>
+        <tr><td>Edificios más altos junto a la avenida</td><td><code>cityPlan.midground.heightBands</code></td></tr>
+        <tr><td>Personalizar un edificio</td><td><code>cityPlan.buildingOverrides</code>, con su ID (se ven con <code>?ids=1</code>)</td></tr>
+        <tr><td>Un letrero nuevo</td><td><code>cityPlan.signs</code></td></tr>
+        <tr><td>Más exposición o bloom</td><td><code>config.looks.noche</code></td></tr>
+        <tr><td>Más niebla</td><td><code>fog</code> de cada clima, en <code>interaction.js</code>. En <code>config.looks.noche.fog</code> solo cuenta el color: el clima sobrescribe la densidad.</td></tr>
+        <tr><td>Un clima nuevo</td><td><code>interaction.js → weather</code>. El botón aparece solo.</td></tr>
+        <tr><td>Una vista nueva</td><td><code>config.camera.presets</code> y <code>interaction.js → views</code></td></tr>
+        <tr><td>Mover un golpe de la pelea</td><td><code>fight.js → hits[].at</code>; debe coincidir con la animación</td></tr>
+        <tr><td>Una tecla nueva</td><td>El objeto de <code>Shortcuts</code> en <code>Experience.#start()</code></td></tr>
+        <tr><td>El dibujo de las ventanas</td><td><code>shaders/windows/fragment_pars.glsl</code></td></tr>
+        <tr><td>Un objeto urbano nuevo</td><td>Forma en <code>PropLibrary</code>, regla en <code>StreetscapePlanner</code>, datos en <code>config/streetscape.js</code></td></tr>
+        </tbody>
+    </table></div>
+    <h3>Direcciones útiles para estudiar</h3>
+    <p>Arranca con <code>npm run dev</code> y añade a la dirección:</p>
+    <div class="scroll"><table>
+        <tbody>
+        <tr><td><code>#debug</code></td><td>Panel de ajustes, FPS, draw calls y triángulos</td></tr>
+        <tr><td><code>?look=greybox</code></td><td>La ciudad en volúmenes grises</td></tr>
+        <tr><td><code>?instancing=0#debug</code></td><td>Un mesh por caja, para ver cómo suben los draw calls</td></tr>
+        <tr><td><code>?windowDebug=1</code> … <code>4</code></td><td>El shader de ventanas por partes</td></tr>
+        <tr><td><code>?rain=0</code>, <code>?bloom=0</code>, <code>?clouds=0</code>, <code>?searchlights=0</code>, <code>?sea=0</code></td><td>La escena sin ese efecto</td></tr>
+        <tr><td><code>?sections=1</code>, <code>?ids=1</code></td><td>Tramos de la avenida y nombres de edificios</td></tr>
+        </tbody>
+    </table></div>
+    <p>En la consola del navegador, <code>engine</code> da acceso a todo: prueba <code>engine.scene.children</code>, <code>engine.world.city.stats</code> o <code>engine.world.atmosphere.current</code>.</p>
+</section>
+
+<section id="criticas" data-title="Puntos débiles">
+    <h2>Puntos débiles que conviene conocer</h2>
+    <p>Son detalles reales del código. Reconocerlos demuestra más dominio que decir que todo es perfecto.</p>
+    <ul>
+        <li><strong>«core no conoce el mundo» no se cumple del todo.</strong> <code>PROYECTO.md</code> lo pone como regla, pero <code>Engine.js</code> importa <code>World</code> y <code>Renderer.js</code> importa <code>PostProcessing</code>. Para cumplirla, <code>main.js</code> podría crear World y entregárselo al motor.</li>
+        <li><strong>Hay importaciones circulares.</strong> Engine importa World, y World importa Engine. Funciona porque <code>new Engine()</code> se ejecuta dentro de los constructores, cuando los módulos ya están cargados.</li>
+        <li><strong>Código duplicado.</strong> El hash de texto y la decisión de si un edificio es de oficinas están en <code>City.js</code> y en <code>WindowTypology.js</code>. Si solo se cambia uno, color y ventanas dejarían de coincidir.</li>
+        <li><strong>Eventos sin oyentes.</strong> <code>progress</code> y <code>error</code> de Resources existen, pero la pantalla de carga no muestra avance ni fallos.</li>
+        <li><strong>Documentación atrasada.</strong> <code>PROYECTO.md</code> aún lista <code>StreetProps.js</code>, sustituido por <code>Streetscape</code>. Las cifras de <code>RENDIMIENTO.md</code> son de la fase 3, con una ciudad más simple y una GPU emulada. No las presentes como el rendimiento actual.</li>
+        <li><strong><code>onBeforeCompile</code> depende de la versión de Three.js.</strong> Si cambian sus marcas internas, los materiales fallan. Los de ventanas y asfalto lo detectan con un error claro; los de neón y semáforos no.</li>
+    </ul>
+</section>
+
+<section id="preguntas" data-title="Preguntas de repaso">
+    <h2>Preguntas de repaso</h2>
+    <p>Responde en voz alta antes de abrir cada una.</p>
+    <p class="tools"><button id="openAll">Abrir todas</button></p>
+
+    <h3>Arquitectura</h3>
+    <details><summary>¿Qué patrón usa Engine y qué problema resuelve?</summary><p>Singleton. Cualquier clase obtiene escena, tiempo o cámara con <code>new Engine()</code> sin recibirlos por parámetro. A cambio, la dependencia queda menos visible.</p></details>
+    <details><summary>¿Por qué World no construye la ciudad en su constructor?</summary><p>Porque los modelos <code>.glb</code> se descargan de forma asíncrona. Espera al evento <code>ready</code>.</p></details>
+    <details><summary>¿Qué ganas al separar CityPlanner de City?</summary><p>El plan son datos puros: se prueba en Node sin navegador, sirve a varias piezas (edificios, drones, mapa a pie, mobiliario) y se puede cambiar el dibujo sin tocar la lógica.</p></details>
+    <details><summary>¿Por qué un botón no llama directamente a Combat?</summary><p>Porque la misma acción tiene botón, tecla y final automático. Si todos cambian <code>SceneState</code>, la interfaz y la escena siempre coinciden.</p></details>
+    <details><summary>¿Cuándo se usa un evento y cuándo una llamada directa?</summary><p>Llamada, cuando el dueño ordena algo a lo que creó. Evento, cuando una pieza interna avisa de algo y no debe saber quién reacciona. Combat no conoce el sonido ni la cámara.</p></details>
+    <details><summary>¿Para qué sirve <code>dispose()</code> si JavaScript tiene recolector de basura?</summary><p>Geometrías, texturas y shaders viven en la memoria de la GPU, que el recolector no gestiona. Sin <code>dispose()</code>, cada reconstrucción de la ciudad perdería memoria.</p></details>
+
+    <h3>Bucle y animación</h3>
+    <details><summary>¿Qué pasaría sin <code>delta</code>?</summary><p>En un monitor de 144 Hz todo iría 2,4 veces más rápido que en uno de 60 Hz.</p></details>
+    <details><summary>¿Por qué se limita delta a 1/15 s?</summary><p>Tras un frame muy lento, un delta grande haría saltar los objetos o atravesar paredes.</p></details>
+    <details><summary>¿Cómo se evita que los pies del Jaeger patinen?</summary><p>El clip de caminar avanza según los metros recorridos, no según el tiempo. Si el cuerpo frena, los pasos frenan igual.</p></details>
+    <details><summary>¿Cómo se sincronizan los dos luchadores?</summary><p>Leen el mismo <code>clock</code>. Golpes, chispas y sonidos salen también de ese reloj. Congelarlo los congela a los dos.</p></details>
+
+    <h3>Gráficos</h3>
+    <details><summary>¿Qué es un draw call y cómo se redujeron?</summary><p>Una orden de dibujo de la CPU a la GPU. Se redujeron con <code>InstancedMesh</code> para formas repetidas y <code>mergeGeometries</code> para piezas estáticas distintas.</p></details>
+    <details><summary>¿Qué se pierde con el instanciado?</summary><p>El descarte por objeto: el conjunto se dibuja entero si alguna parte puede verse. Todas las copias comparten geometría y material.</p></details>
+    <details><summary>¿Cómo sabe una ventana si está encendida?</summary><p>El shader calcula en qué celda está el píxel con <code>floor</code>, pasa esa celda por un hash y compara el resultado con la proporción encendida. Cada 45 s, y en momentos distintos, se vuelve a decidir.</p></details>
+    <details><summary>¿Un letrero de neón ilumina la calle?</summary><p>Su material no: solo decide el color de sus propios píxeles. Los cuatro grandes llevan además una <code>PointLight</code> al lado, y esa sí ilumina.</p></details>
+    <details><summary>¿Por qué el tone mapping va después del bloom?</summary><p>El bloom necesita los valores HDR reales para distinguir lo muy brillante. El tone mapping los comprime cerca de 1.</p></details>
+    <details><summary>¿Por qué la calle y el mar no usan el mismo reflejo?</summary><p>En la calle rugosa basta un reflejo aproximado capturado una vez. El mar es casi un espejo y exige volver a dibujar la escena, así que solo se paga cuando se ve.</p></details>
+    <details><summary>¿Por qué se apaga una luz con intensidad 0 en lugar de quitarla?</summary><p>El número de luces forma parte del código del shader. Cambiarlo obliga a recompilar y la imagen se detiene un momento.</p></details>
+    <details><summary>¿Qué es el efecto Fresnel?</summary><p>Una superficie refleja más cuanto más rasante es la mirada. En el agua, a tus pies ves el fondo y a lo lejos ves el reflejo.</p></details>
+    <details><summary>¿Cómo se evita que la luz de un dron atraviese al Jaeger?</summary><p>El haz se acorta hasta el primer impacto de un rayo contra su volumen simple. El foco usa sombras que solo tienen en cuenta a los personajes y unas cajas simplificadas de los edificios, mediante una capa (<code>Layers</code>).</p></details>
+</section>
+
+<section id="practica" data-title="Ejercicios">
+    <h2>Ejercicios con el código</h2>
+    <p>De menor a mayor dificultad. Haz una copia o un commit antes, y mira el resultado en el navegador.</p>
+    <ol>
+        <li><strong>Semilla.</strong> Cambia <code>seed: 7</code>. Observa qué edificios cambian y cuáles no (los de HeroZone), y explica por qué.</li>
+        <li><strong>Draw calls.</strong> Compara el panel Render con <code>#debug</code> y con <code>?instancing=0#debug</code>.</li>
+        <li><strong>Color.</strong> En <code>fragment_pars.glsl</code> cambia <code>coolChance</code> para que las viviendas tengan más luces frías.</li>
+        <li><strong>Clima.</strong> Añade «Ventisca» en <code>interaction.js</code> sin tocar ningún otro archivo.</li>
+        <li><strong>Evento.</strong> En la consola escribe <code>engine.world.combat.addEventListener('hit', e =&gt; console.log(e.at, e.force))</code>, pulsa K y compara con <code>fight.js</code>.</li>
+        <li><strong>Tecla.</strong> Añade una que active el clima «Niebla» usando <code>state.set</code>. Comprueba que el botón se marca solo.</li>
+        <li><strong>Refactor.</strong> Elimina el hash duplicado de <code>City.js</code> usando el de <code>WindowTypology</code>.</li>
+        <li><strong>Carga.</strong> Haz que la pantalla inicial muestre el avance escuchando <code>progress</code>.</li>
+    </ol>
+</section>
+
+<section id="glosario" data-title="Glosario">
+    <h2>Glosario</h2>
+    <dl>
+        <dt>Albedo</dt><dd>Color propio de una superficie, sin luz.</dd>
+        <dt>Camera match</dt><dd>Calcular la cámara que reproduce el encuadre de una imagen de referencia.</dd>
+        <dt>Environment map</dt><dd>Imagen del entorno que los materiales usan para reflejar.</dd>
+        <dt>Frustum</dt><dd>Pirámide recortada que ve la cámara. Lo de fuera no se dibuja (<em>culling</em>).</dd>
+        <dt>Greybox</dt><dd>Versión con cajas grises para validar escala y composición antes del detalle.</dd>
+        <dt>HDR</dt><dd>Guardar valores de luz mayores que 1.</dd>
+        <dt>Look</dt><dd>En este proyecto, el conjunto de ajustes que define el aspecto de la escena.</dd>
+        <dt>PBR</dt><dd>Iluminación basada en física, con <em>roughness</em> (rugosidad) y <em>metalness</em> (metal).</dd>
+        <dt>Procedural</dt><dd>Generado por reglas y código en vez de modelado a mano.</dd>
+        <dt>Proxy</dt><dd>Volumen simple que sustituye a un modelo. Sigue sirviendo para clics y para cortar haces.</dd>
+        <dt>Shadow map</dt><dd>Imagen de profundidad vista desde la luz. Lo que queda detrás está en sombra.</dd>
+        <dt>Tone mapping</dt><dd>Comprimir la luz HDR al rango de la pantalla. Aquí se usa ACES.</dd>
+        <dt>Uniform</dt><dd>Valor que JavaScript envía al shader, igual para todos los vértices y píxeles de un dibujo.</dd>
+    </dl>
+</section>
+
+</main>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id)
+const store = { get: (k) => { try { return localStorage.getItem(k) } catch { return null } }, set: (k, v) => { try { localStorage.setItem(k, v) } catch {} } }
+
+// Índice con casillas de avance
+const sections = [...document.querySelectorAll('main > section')]
+const links = new Map()
+for (const s of sections) {
+    const li = document.createElement('li'), box = document.createElement('input'), a = document.createElement('a')
+    box.type = 'checkbox'
+    box.setAttribute('aria-label', `Estudiado: ${s.dataset.title}`)
+    box.checked = store.get(`guia-${s.id}`) === '1'
+    box.onchange = () => store.set(`guia-${s.id}`, box.checked ? '1' : '0')
+    a.href = `#${s.id}`
+    a.textContent = s.dataset.title
+    li.append(box, a)
+    $('toc').append(li)
+    links.set(s, a)
+}
+const mark = () => {
+    const current = sections.filter((s) => s.getBoundingClientRect().top < innerHeight * 0.35).at(-1)
+    for (const [s, a] of links) a.classList.toggle('now', s === current)
+}
+addEventListener('scroll', mark, { passive: true })
+mark()
+
+// Tema
+const saved = store.get('guia-tema')
+if (saved) document.documentElement.dataset.theme = saved
+$('theme').onclick = () => {
+    const root = document.documentElement
+    const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+    root.dataset.theme = dark ? 'light' : 'dark'
+    store.set('guia-tema', root.dataset.theme)
+}
+
+// Flujos
+const flows = [...document.querySelectorAll('.flow')]
+flows.forEach((flow, i) => {
+    const b = document.createElement('button')
+    b.textContent = flow.dataset.tab
+    b.setAttribute('role', 'tab')
+    flow.id = `flujo-${i}`
+    flow.setAttribute('role', 'tabpanel')
+    b.setAttribute('aria-controls', flow.id)
+    b.onclick = () => flows.forEach((f, j) => {
+        f.hidden = i !== j
+        $('tabs').children[j].setAttribute('aria-selected', String(i === j))
+    })
+    $('tabs').append(b)
+})
+$('tabs').children[0].click()
+
+// Preguntas
+$('openAll').onclick = (e) => {
+    const all = [...document.querySelectorAll('#preguntas details')]
+    const open = all.some((d) => !d.open)
+    all.forEach((d) => (d.open = open))
+    e.target.textContent = open ? 'Cerrar todas' : 'Abrir todas'
+}
+
+// Demo de ventanas: random() es la de shaders/includes/random.glsl
+const fract = (v) => v - Math.floor(v)
+function random(x, y) {
+    let a = fract(x * 0.1031), b = fract(y * 0.1031), c = fract(x * 0.1031)
+    const d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33)
+    a += d; b += d; c += d
+    return fract((a + b) * c)
+}
+function drawWindows() {
+    const v = (id) => Number($(id).value)
+    const [lit, bay, floor, seed, view] = [v('wLit'), v('wBay'), v('wFloor'), v('wSeed'), $('wView').value]
+    $('oLit').value = `${Math.round(lit * 100)} %`; $('oBay').value = bay.toFixed(1); $('oFloor').value = floor.toFixed(1); $('oSeed').value = seed
+    const canvas = $('win'), g = canvas.getContext('2d')
+    const cols = Math.max(1, Math.round(36 / bay)), rows = Math.max(1, Math.round(24 / floor)) // número entero de ventanas
+    const w = canvas.width / cols, h = canvas.height / rows
+    g.fillStyle = view === 'lit' ? '#000' : '#4a4642'
+    g.fillRect(0, 0, canvas.width, canvas.height)
+    for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
+        const x = i * w, y = canvas.height - (j + 1) * h
+        if (view === 'cell') {
+            const blue = Math.round(random(i, j) * 150)
+            const base = g.createLinearGradient(x, 0, x + w, 0)
+            base.addColorStop(0, `rgb(0,0,${blue})`); base.addColorStop(1, `rgb(255,0,${blue})`)
+            g.globalCompositeOperation = 'source-over'; g.fillStyle = base; g.fillRect(x, y, w, h)
+            const up = g.createLinearGradient(0, y + h, 0, y)
+            up.addColorStop(0, 'rgb(0,0,0)'); up.addColorStop(1, 'rgb(0,255,0)')
+            g.globalCompositeOperation = 'lighter'; g.fillStyle = up; g.fillRect(x, y, w, h)
+            g.globalCompositeOperation = 'source-over'
+            continue
+        }
+        const on = random(i * 1.37, j * 1.37 + seed) <= lit && lit > 0
+        const level = 0.5 + 0.5 * random(i + seed + 7.7, j + seed + 7.7)
+        const tint = random(i + seed + 3.1, j + seed + 3.1) > 0.85 ? [201, 220, 255] : [255, 178, 92]
+        g.fillStyle = view === 'lit' ? (on ? '#fff' : '#000') : on ? `rgb(${tint.map((c) => Math.round(c * level))})` : '#16181c'
+        g.fillRect(x + w * 0.29, y + h * 0.22, w * 0.42, h * 0.45)
+    }
+}
+for (const id of ['wLit', 'wBay', 'wFloor', 'wSeed', 'wView']) $(id).addEventListener('input', drawWindows)
+drawWindows()
+</script>
+</body>
+</html>
