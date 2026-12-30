@@ -6,6 +6,8 @@ import fragmentAlbedo from '../shaders/windows/fragment_albedo.glsl'
 import fragmentRoughness from '../shaders/windows/fragment_roughness.glsl'
 import fragmentEmissive from '../shaders/windows/fragment_emissive.glsl'
 import fragmentDebug from '../shaders/windows/fragment_debug.glsl'
+import skyUniforms from './skyUniforms.js'
+import config from '../config/config.js'
 
 /**
  * WindowMaterial — MeshStandardMaterial con ventanas procedurales (Fase 5).
@@ -20,8 +22,11 @@ import fragmentDebug from '../shaders/windows/fragment_debug.glsl'
  *   fragment <common>               + uniforms, random(), computeFacade() (fragment_pars.glsl)
  *            <map_fragment>         + albedo: pared / balcón / vidrio (fragment_albedo.glsl)
  *            <roughnessmap_fragment>+ vidrio liso                    (fragment_roughness.glsl)
- *            <emissivemap_fragment> + luz de las ventanas encendidas (fragment_emissive.glsl)
+ *            <emissivemap_fragment> + luz de las ventanas y cielo reflejado (fragment_emissive.glsl)
  *            <dithering_fragment>   + vistas de depuración          (fragment_debug.glsl)
+ *
+ * fragment_pars reparte el trabajo: fragment_shapes (la forma de cada tipología), fragment_interior
+ * (habitaciones y cortinas) y fragment_outline (contornos LED).
  *
  * Los datos de cada masa (alto de piso, módulo, tipología…) llegan como atributos de instancia:
  * ver BuildingInstances. Sin esos atributos (alto de piso 0) no se dibujan ventanas.
@@ -30,18 +35,24 @@ export default class WindowMaterial extends THREE.MeshStandardMaterial {
     constructor(parameters = {}) {
         super({ color: '#ffffff', roughness: 0.85, ...parameters })
 
+        this.defines.WINDOW_FRAMES = config.facades.frames.length
+
         // Los uniforms se comparten por referencia: cambiar .value desde la GUI o en update()
         // llega al shader sin recompilar.
         this.uniforms = {
+            ...skyUniforms, // el cielo que refleja el vidrio
+            uGlassReflection: { value: 1 },
             uWindowsEnabled: { value: 1 },
             uWindowIntensity: { value: 1.1 },
             uWindowLitScale: { value: 1 },
+            uWindowFrames: { value: config.facades.frames.map((hex) => new THREE.Color(hex)) },
+            uWindowDetail: { value: 1 }, // habitaciones tras el vidrio (config/quality.js)
             uTime: { value: 0 },
             // ?windowDebug=1…4 abre directamente una vista de depuración
             uWindowDebug: { value: Number(new URLSearchParams(window.location.search).get('windowDebug') ?? 0) },
             uBlackout: { value: new THREE.Vector3(-15, 20, 0) },
-            uWarm: { value: new THREE.Color('#ffb25c') },
-            uCool: { value: new THREE.Color('#c9dcff') }
+            uOutlineEnergy: { value: 1 }, // hora (City.setLight)
+            uOutlineIntensity: { value: 1.2 } // más alto, el tone mapping lo lleva a blanco y se pierde el color
         }
 
         this.onBeforeCompile = (shader) => {
@@ -74,7 +85,7 @@ export default class WindowMaterial extends THREE.MeshStandardMaterial {
      * con el mismo código. Como onBeforeCompile cambia el código, hay que distinguirlo.
      */
     customProgramCacheKey() {
-        return 'window-material-v2'
+        return 'window-material-v5'
     }
 
     /** Activa o desactiva las ventanas sin recompilar (uniform, no #define). */
@@ -91,8 +102,9 @@ export default class WindowMaterial extends THREE.MeshStandardMaterial {
         const u = this.uniforms
         folder.add(u.uWindowIntensity, 'value', 0, 8, 0.01).name('Brillo')
         folder.add(u.uWindowLitScale, 'value', 0, 3, 0.01).name('Proporción encendida ×')
-        folder.addColor(u.uWarm, 'value').name('Color cálido')
-        folder.addColor(u.uCool, 'value').name('Color frío')
+        folder.add(u.uGlassReflection, 'value', 0, 3, 0.01).name('Reflejo del cielo')
+        folder.add(u.uWindowDetail, 'value', 0, 1, 1).name('Interior de las ventanas')
+        folder.add(u.uOutlineIntensity, 'value', 0, 8, 0.01).name('Contornos LED · brillo')
         folder
             .add(u.uWindowDebug, 'value', { final: 0, celdas: 1, 'máscara': 2, encendidas: 3, 'filtrado lejano': 4 })
             .name('Vista de depuración')

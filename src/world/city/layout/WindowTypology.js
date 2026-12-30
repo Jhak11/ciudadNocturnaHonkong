@@ -26,6 +26,7 @@ export default class WindowTypology {
         if (mass.windows) return w[mass.windows] // por masa (p. ej. el podio de H01)
         if (mass.role === 'podium') return w.commercial
         if (spec.windows) return w[spec.windows]
+        if (spec.typology) return spec.typology // reparto de WindowStyles
         if (spec.zone === 'hero' || !WindowTypology.isOffice(spec)) return w.residential
         return WindowTypology.hash(spec.name + 'w') < 0.5 ? w.office : w.curtain
     }

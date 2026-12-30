@@ -47,7 +47,7 @@ Cada masa recibe su tipología (`config.facades.windows`) como **dos atributos d
 
 ```
 aWindow      = (alto de piso m, ancho de módulo m, proporción encendida, semilla)
-aWindowStyle = (ancho de ventana 0–1, alto 0–1, tipología 0–3, escaparate 0/1)
+aWindowStyle = (ancho de ventana 0–1, alto 0–1, tipología + 10 × marco, escaparate 0/1)
 ```
 
 | Tipología | Piso | Módulo | Ventana | Encendidas |
@@ -56,13 +56,27 @@ aWindowStyle = (ancho de ventana 0–1, alto 0–1, tipología 0–3, escaparate
 | 1 · balcones | 3.3 m | 3.2 m | 32 × 26 % (sobre losa del 32 %) | 5 % |
 | 2 · oficinas | 3.4 m | 3.0 m | 90 × 50 % | 25 % |
 | 3 · muro cortina | 3.8 m | 1.6 m | 94 × 88 % | 15 % |
+| 5 · dos hojas correderas | 3.0 m | 2.9 m | 62 × 50 % | 14 % |
+| 6 · mirador | 3.0 m | 3.4 m | 56 × 48 % | 13 % |
+| 7 · balcón cerrado | 3.1 m | 3.8 m | 94 × 46 % | 12 % |
+| 8 · oficinas en franja vertical | 3.8 m | 2.2 m | 58 % × todo el alto | 18 % |
+| 9 · vivienda pública | 2.8 m | 2.0 m | 44 × 40 % | 17 % |
 | comercial | 4.5 m | 4.0 m | 55 × 40 % + escaparate | 12 % (escaparate 85 %) |
 
 Cómo se asigna la tipología a cada masa:
 - **Podio**: comercial.
 - **Corona**: sin ventanas.
-- **Torre**: la tipología `windows` del edificio hero (`cityPlan.js`). En la zona media, residencial si la
-  fachada es clara, y oficinas o muro cortina si es oscura.
+- **Torre**: la tipología `windows` del edificio hero (`cityPlan.js`). En el resto,
+  `WindowStyles` recorre la lista de su clase (bloque bajo, torre de viviendas u oficinas) y elige la primera
+  que no use un vecino. También le da su marco y un ancho de módulo hasta un 12 % distinto.
+
+### Forma e interior
+
+- `fragment_shapes.glsl`: una rama por tipología. Todas devuelven vidrio, marco, relieve de la pared (alféizar,
+  sombra debajo, losas) y sombra del dintel, con su valor medio para la distancia.
+- `fragment_interior.glsl`: *interior mapping*. El rayo de la cámara entra por la ventana y se calcula contra qué
+  cara de una caja choca primero (fondo, tabique, techo o suelo). Al moverse parece que hay una habitación, sin un
+  solo triángulo. Solo de cerca, en ventanas encendidas y en calidad alta. Las cortinas se ven en todas.
 
 ## Paso 3 · Ampliar el shader de Three.js, no reescribirlo
 

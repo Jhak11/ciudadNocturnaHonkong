@@ -149,7 +149,7 @@ const streetscape = {
         esplanade: { x: [-146, 88], axis: 27, // axis: semiancho libre en el eje de la avenida
              bollards: { spacing: 3, z: 248 }, palms: { spacing: 14, z: 255 } },
         road: { z: 239, x: [-855, 485], crosswalk: { width: 4, depth: 13 } },
-        pier: { eave: 1.8, bay: 4.5, lampSpacing: 17, tower: { width: 5, height: 11 }, glass: '#ffdcae', glow: 1.1, sign: '海濱渡輪碼頭' },
+        pier: { eave: 1.8, bay: 4.5, lampSpacing: 17, tower: { width: 5, height: 11 }, glass: '#ffdcae', glow: 1.1, sign: 'MUELLE DEL FERRI' },
         quay: { moorings: { spacing: 18, offset: 1.2 }, fenders: { spacing: 9, offset: -0.35 } },
         port: {
             craneInset: 4, // del borde a las patas delanteras

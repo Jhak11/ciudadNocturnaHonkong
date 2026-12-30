@@ -128,6 +128,7 @@ export default class World {
         this.engine.renderer.postProcessing.setSamples(quality.samples)
         this.environment.sea.ocean.setQuality(quality)
         this.engine.sizes.setQuality(quality)
+        this.city.setQuality(quality)
         this.#applyShadowQuality()
     }
 

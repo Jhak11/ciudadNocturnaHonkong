@@ -175,13 +175,13 @@ export default class DressingPlanner {
         for (const mass of b.masses) {
             const line = DressingPlanner.#faceLine(mass.rect, face)
             const grid = WindowTypology.grid(mass, b, line.length)
-            if (!grid || grid.w.type === 3) continue // sin ventanas, o muro cortina (sin aparatos)
+            if (!grid || grid.w.type === 3 || grid.w.type === 8) continue // sin ventanas, o fachada de vidrio (sin aparatos)
             const { w, bays, floors, floorHeight, base } = grid
             const bay = line.length / bays
             const y0 = mass.y ?? 0
             const paired = w.type === 4
             // Altura del aparato dentro del piso: bajo el alféizar o, en las pareadas, a media altura
-            const center = { 0: 0.55, 1: 0.64, 2: 0.55 }[w.type] ?? 0.5
+            const center = { 0: 0.55, 1: 0.64, 2: 0.55, 5: 0.55, 6: 0.55, 7: 0.65, 9: 0.55 }[w.type] ?? 0.5
             const sill = floorHeight * (center - w.height / 2) - ac.height / 2 - 0.08
             for (let k = 0; k < floors; k++) {
                 const floorBase = y0 + base + k * floorHeight

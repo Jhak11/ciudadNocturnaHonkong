@@ -1,6 +1,7 @@
 import * as THREE from 'three'
 import { rectWidth, rectDepth, rectCenter } from '../../utils/rect.js'
 import Building from './Building.js'
+import BuildingLights from './layout/BuildingLights.js'
 
 /**
  * BuildingInstances — TODAS las masas de todos los edificios en un único THREE.InstancedMesh.
@@ -21,7 +22,10 @@ import Building from './Building.js'
  * Fase 5: el material es un WindowMaterial y cada instancia lleva además dos atributos
  * (InstancedBufferAttribute) con los datos de sus ventanas:
  *   aWindow      = (alto de piso, ancho de módulo, proporción encendida, semilla)
- *   aWindowStyle = (ancho de ventana, alto de ventana, tipología, escaparate)
+ *   aWindowStyle = (ancho de ventana, alto de ventana, tipología + 10 × marco, escaparate)
+ * y otros dos con su luz (layout/BuildingLights):
+ *   aWindowLight = (color de la luz de las ventanas, brillo)
+ *   aOutline     = (color del contorno LED, modo; 0 = sin contorno)
  */
 export default class BuildingInstances {
     /**
@@ -39,6 +43,7 @@ export default class BuildingInstances {
         // compartida, que también usan los meshes del modo sin instanciar.
         this.geometry = Building.geometry.clone()
         this.#setWindowAttributes(windowsFor)
+        this.#setLightAttributes()
 
         this.mesh = new THREE.InstancedMesh(this.geometry, material, this.items.length)
         this.mesh.name = 'Edificios (instanciados)'
@@ -70,14 +75,33 @@ export default class BuildingInstances {
         const windowData = new Float32Array(n * 4)
         const style = new Float32Array(n * 4)
         this.items.forEach(({ spec, mass, index }, i) => {
-            const w = windowsFor(mass, spec)
-            if (!w) return // ceros: alto de piso 0 → el shader no dibuja ventanas
             const seed = (index * 7919) % 997 // entera (ver `flat` en el shader); la misma para todas las masas del edificio
+            windowData[i * 4 + 3] = seed
+            const w = windowsFor(mass, spec)
+            if (!w) return // alto de piso 0 → el shader no dibuja ventanas
             windowData.set([w.floor, w.bay, w.lit, seed], i * 4)
-            style.set([w.width, w.height, w.type, w.type === 4 ? w.ground : w.storefront ? 1 : 0], i * 4) // w: escaparate (0/1) o, en pareadas, alto de la planta baja
+            style.set([w.width, w.height, w.type + 10 * (w.frame ?? 0), w.type === 4 ? w.ground : w.storefront ? 1 : 0], i * 4) // w: escaparate (0/1) o, en pareadas, alto de la planta baja
         })
         this.geometry.setAttribute('aWindow', new THREE.InstancedBufferAttribute(windowData, 4))
         this.geometry.setAttribute('aWindowStyle', new THREE.InstancedBufferAttribute(style, 4))
+    }
+
+    #setLightAttributes() {
+        const n = this.items.length
+        const windowLight = new Float32Array(n * 4)
+        const outlines = new Float32Array(n * 4)
+        const color = new THREE.Color()
+        this.items.forEach(({ spec, mass }, i) => {
+            const light = BuildingLights.windows(spec)
+            color.set(light.color)
+            // Misma luminancia para todos: cambia el tono, no cuánta luz da un edificio
+            color.multiplyScalar(0.6 / (0.2126 * color.r + 0.7152 * color.g + 0.0722 * color.b))
+            windowLight.set([color.r, color.g, color.b, light.level], i * 4)
+            const outline = BuildingLights.outline(mass, spec)
+            if (outline) outlines.set([...color.set(outline.color).toArray(), outline.mode], i * 4)
+        })
+        this.geometry.setAttribute('aWindowLight', new THREE.InstancedBufferAttribute(windowLight, 4))
+        this.geometry.setAttribute('aOutline', new THREE.InstancedBufferAttribute(outlines, 4))
     }
 
     /** Reescribe el color de cada instancia (cambio de modo de color sin reconstruir). */

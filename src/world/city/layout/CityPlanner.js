@@ -7,6 +7,7 @@ import SkylineZone from './SkylineZone.js'
 import FlankZone from './FlankZone.js'
 import CoastLine from './CoastLine.js'
 import BuildingIds from './BuildingIds.js'
+import WindowStyles from './WindowStyles.js'
 
 /**
  * CityPlanner — combina las 3 zonas de profundidad en un único plan de datos.
@@ -19,6 +20,7 @@ import BuildingIds from './BuildingIds.js'
  *   CoastLine → orilla, muelles, puertos, rompeolas, islas y colinas
  *
  *   BuildingIds → IDs (H01…, AI-xx, AD-xx) y cityPlan.buildingOverrides (Fase 11)
+ *   WindowStyles → tipología de ventanas de cada edificio procedural, distinta de la de sus vecinos
  *
  * Resultado: { blocks, avenue, bounds, buildings[], coast } — solo números, sin Three.js.
  */
@@ -52,6 +54,7 @@ export default class CityPlanner {
         const buildings = [...hero, ...mid, ...flanks.buildings, ...skyline]
         BuildingIds.assign(buildings, grid.avenue, plan.ids)
         BuildingIds.applyOverrides(buildings, plan.buildingOverrides)
+        WindowStyles.assign(buildings)
         return { ...grid, blocks: [...grid.blocks, ...flanks.blocks], buildings, coast: new CoastLine(plan.coast).generate() }
     }
 }

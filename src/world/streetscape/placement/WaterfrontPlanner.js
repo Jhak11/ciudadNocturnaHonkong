@@ -159,7 +159,7 @@ export default class WaterfrontPlanner {
         const sign = { kind: 'lightbox', text: p.sign, color: '#ffffff', background: '#17508f', size: [11, 1.9], intensity: 1.3 }
         this.signs.push({ ...sign, name: `${name} (ciudad)`, position: [xc, top - 1, sz0 - p.eave - 0.1], facing: '-z' })
         this.signs.push({ ...sign, name: `${name} (mar)`, position: [xc, top - 1, sz1 + p.eave + 0.1], facing: 'z' })
-        this.signs.push({ kind: 'emblem', text: '渡', color: '#ffd21a', name: `${name} (torre)`, size: [3.4, 3.4], intensity: 3, position: [xc, top + p.tower.height - 1.8, sz0 - p.eave - 0.1], facing: '-z' })
+        this.signs.push({ kind: 'emblem', text: 'FERRI', color: '#ffd21a', name: `${name} (torre)`, size: [3.4, 3.4], intensity: 3, position: [xc, top + p.tower.height - 1.8, sz0 - p.eave - 0.1], facing: '-z' })
     }
 
     /** Borde de un muelle: barandilla a los lados, norays y faroles; el extremo queda abierto para atracar. */

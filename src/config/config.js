@@ -241,10 +241,26 @@ const config = {
      */
     facades: {
         residential: ['#c4b8ad', '#b4ada6', '#cbbfb3', '#a7a29c', '#c0b1a6', '#b9b4ae'],
-        office: ['#4c535d', '#3f4651', '#5c6169', '#373d46'],
+        office: ['#6b7480', '#5d6672', '#7b828b', '#56606c'],
         podium: ['#c9b999', '#baab90', '#ab9f8b', '#c2b5a3'],
         crown: ['#5c5f65', '#4f5258'],
         officeChance: { hero: 0, mid: 0.45, skyline: 0.75 }, // probabilidad de torre de oficinas (vidrio oscuro)
+
+        // Luz de las ventanas: cada edificio elige un color (BuildingLights). Repetir uno lo hace más frecuente
+        lights: {
+            level: [0.6, 1.1], // brillo relativo [mín, máx]
+            residential: ['#ffa646', '#ffa646', '#ffbf73', '#ffd9a0', '#ffc933', '#ff8040', '#b4f090', '#ff9a90'],
+            office: ['#a4c4ff', '#dfe9ff', '#74b4ff', '#ffe6bd', '#8ff0cc', '#ffc266']
+        },
+        // Contornos LED. share: proporción de edificios altos que lo llevan, según dónde están
+        outlines: {
+            minHeight: 45, // m
+            front: { sea: 60, avenue: 110 }, // frente: z mayor que `sea` o a menos de `avenue` m del eje
+            share: { front: 0.28, city: 0.12, skyline: 0.35 },
+            colors: ['#2fd6ff', '#3a7bff', '#ff3fa4', '#a24dff', '#ffb020', '#25ffa0', '#ff4a3a', '#f2f6ff'],
+            styles: ['edges', 'edges', 'crown', 'crown', 'bands'], // aristas · solo cornisa · cada 5 plantas
+            motions: ['still', 'still', 'still', 'breathe', 'climb', 'cycle']
+        },
 
         /**
          * Tipologías de ventana (Fase 5), medidas en la referencia a color:
@@ -253,8 +269,9 @@ const config = {
          *   type: 0 residencial · 1 balcones corridos · 2 oficinas en franja · 3 muro cortina
          *         4 pareadas (dos ventanas por habitación; `ground`: alto de la planta baja sin
          *           ventanas del shader, la viste DressingPlanner; asignación por masa: `mass.windows`)
+         *         5 dos hojas correderas · 6 mirador · 7 balcón cerrado · 8 franjas verticales · 9 vivienda pública
          * Asignación: podio → commercial; corona → sin ventanas; torre → `windows` del edificio
-         * hero o, si no, residential (fachada clara) u office/curtain (fachada oscura).
+         * hero o, si no, la que reparte WindowStyles según `styles`.
          */
         windows: {
             residential: { type: 0, floor: 3.0, bay: 2.4, width: 0.42, height: 0.45, lit: 0.13 },
@@ -262,8 +279,22 @@ const config = {
             office: { type: 2, floor: 3.4, bay: 3.0, width: 0.9, height: 0.5, lit: 0.25 },
             curtain: { type: 3, floor: 3.8, bay: 1.6, width: 0.94, height: 0.88, lit: 0.15 },
             commercial: { type: 0, floor: 4.5, bay: 4.0, width: 0.55, height: 0.4, lit: 0.12, storefront: true },
-            paired: { type: 4, floor: 4.2, bay: 4.45, width: 0.6, height: 0.42, lit: 0.22, ground: 5 } // podio de H01
-        }
+            paired: { type: 4, floor: 4.2, bay: 4.45, width: 0.6, height: 0.42, lit: 0.22, ground: 5 }, // podio de H01
+            sliding: { type: 5, floor: 3.0, bay: 2.9, width: 0.62, height: 0.5, lit: 0.14 },
+            bayWindow: { type: 6, floor: 3.0, bay: 3.4, width: 0.56, height: 0.48, lit: 0.13 },
+            enclosed: { type: 7, floor: 3.1, bay: 3.8, width: 0.94, height: 0.46, lit: 0.12 },
+            fins: { type: 8, floor: 3.8, bay: 2.2, width: 0.58, height: 0.9, lit: 0.18 },
+            publicHousing: { type: 9, floor: 2.8, bay: 2.0, width: 0.44, height: 0.4, lit: 0.17 }
+        },
+        // Qué tipologías puede llevar un edificio procedural (WindowStyles evita que dos vecinos repitan)
+        styles: {
+            lowRise: 40, // m: por debajo, bloque viejo
+            low: ['enclosed', 'sliding', 'residential', 'balcony'],
+            high: ['sliding', 'bayWindow', 'publicHousing', 'residential', 'enclosed', 'balcony'],
+            office: ['office', 'curtain', 'fins']
+        },
+        bayVariation: 0.12, // el ancho del módulo cambia hasta ±12 % entre edificios
+        frames: ['#8f959b', '#d8d5cc', '#3a3027', '#2b2e31', '#33463c'] // aluminio, blanco, bronce, negro, verde. El primero, el de los edificios a mano
     }
 }
 

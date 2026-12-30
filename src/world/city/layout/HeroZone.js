@@ -20,6 +20,8 @@ export default class HeroZone {
             archetype: 'hero',
             facade: def.facade, // albedo medido en la referencia a color (opcional)
             windows: def.windows, // tipología de ventanas de la torre (opcional, Fase 5)
+            light: def.light, // color de la luz de sus ventanas (opcional, BuildingLights)
+            outline: def.outline, // contorno LED (opcional)
             masses: BuildingMassing.stack(def.masses, this.baseY),
             footprint: def.masses[0].rect
         }))

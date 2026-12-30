@@ -10,12 +10,12 @@ import NeonMaterial from '../../materials/NeonMaterial.js'
  * Tipos (`kind`):
  *   'lightbox' → caja de luz: fondo de color y texto (paneles de tiendas, bancos)
  *   'neon'     → tubos: trazos de color con halo y núcleo blanco sobre negro (mezcla aditiva)
- *   'emblem'   → neón circular con un carácter dentro
+ *   'emblem'   → neón circular con un signo o una palabra corta dentro
  *   'poster'   → cartel publicitario retroiluminado (dibujo abstracto)
  *
  * El plano se orienta con `facing` ('x', '-x', 'z', '-z'): la dirección hacia la que mira.
  */
-const FONT = '"Microsoft YaHei", "PingFang SC", "Noto Sans CJK SC", "Hiragino Sans GB", sans-serif'
+const FONT = 'Bahnschrift, "DIN Condensed", "Roboto Condensed", "Arial Narrow", Arial, sans-serif'
 const PIXELS_PER_METER = 48
 const MAX_SIDE = 1024
 
@@ -82,22 +82,51 @@ export default class NeonSign {
         return canvas
     }
 
-    /** Texto horizontal o en columna (letreros verticales) que llena la caja. */
-    static #text(ctx, text, w, h, padding) {
-        const chars = [...text]
-        const vertical = h > w * 1.2
+    /**
+     * Escribe el texto lo más grande que quepa en la caja, midiendo el ancho REAL de cada línea: en
+     * español una «I» y una «M» no ocupan lo mismo.
+     *   - caja ancha: en 1, 2 o 3 líneas, partiendo por palabras
+     *   - caja alta:  letras apiladas o el texto girado 90°, lo que dé mejor tamaño
+     * @param {(text, x, y, size) => void} paint  dibuja una línea centrada en (x, y)
+     */
+    static #text(ctx, text, w, h, padding, paint) {
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
-        if (vertical) {
-            const size = Math.min((h - padding * 2) / chars.length, w - padding * 2) * 0.86
-            ctx.font = `bold ${size}px ${FONT}`
-            const step = (h - padding * 2) / chars.length
-            return chars.map((c, i) => [c, w / 2, padding + step * (i + 0.5)])
+        const [boxW, boxH] = [w - padding * 2, h - padding * 2]
+        const setSize = (size) => (ctx.font = `bold ${size}px ${FONT}`)
+        const widthOf = (line) => (setSize(100), ctx.measureText(line).width / 100) // por píxel de fuente
+        const lineHeight = 1.05
+        const fit = (lines, width, height) => Math.min(width / Math.max(...lines.map(widthOf)), height / (lines.length * lineHeight))
+        const write = (lines, size, x, y) => {
+            setSize(size)
+            lines.forEach((line, i) => paint(line, x, y + (i - (lines.length - 1) / 2) * size * lineHeight + size * 0.06, size))
         }
-        const size = Math.min((w - padding * 2) / chars.length / 0.95, h - padding * 2) * 0.82
-        ctx.font = `bold ${size}px ${FONT}`
-        const step = (w - padding * 2) / chars.length
-        return chars.map((c, i) => [c, padding + step * (i + 0.5), h / 2 + size * 0.04])
+
+        if (h > w * 1.2) {
+            const letters = [...text.replaceAll(' ', '')]
+            const stacked = fit(letters, boxW, boxH)
+            const rotated = fit([text], boxH, boxW)
+            if (stacked > rotated * 0.8) return write(letters, stacked, w / 2, h / 2) // apilado se lee mejor
+            ctx.save()
+            ctx.translate(w / 2, h / 2)
+            ctx.rotate(Math.PI / 2)
+            write([text], rotated, 0, 0)
+            ctx.restore()
+            return
+        }
+        let best = { size: 0 }
+        for (const lines of NeonSign.#breaks(text.split(' '))) {
+            const size = fit(lines, boxW, boxH)
+            if (size > best.size) best = { size, lines }
+        }
+        write(best.lines, best.size, w / 2, h / 2)
+    }
+
+    /** Todas las formas de repartir las palabras en 1, 2 o 3 líneas. */
+    static #breaks(words, left = 3) {
+        const all = [[words.join(' ')]]
+        if (left > 1) for (let i = 1; i < words.length; i++) for (const rest of NeonSign.#breaks(words.slice(i), left - 1)) all.push([words.slice(0, i).join(' '), ...rest])
+        return all
     }
 
     static #lightbox(ctx, w, h, def) {
@@ -108,7 +137,7 @@ export default class NeonSign {
         ctx.lineWidth = border * 0.5
         ctx.strokeRect(border, border, w - border * 2, h - border * 2)
         ctx.fillStyle = def.color ?? '#ffffff'
-        for (const [c, x, y] of NeonSign.#text(ctx, def.text, w, h, border * 2)) ctx.fillText(c, x, y)
+        NeonSign.#text(ctx, def.text, w, h, border * 2.4, (line, x, y) => ctx.fillText(line, x, y))
     }
 
     /** Neón: halo de color (shadowBlur) + trazo de color + núcleo casi blanco, como un tubo real. */
@@ -130,9 +159,8 @@ export default class NeonSign {
         ctx.fillStyle = '#000'
         ctx.fillRect(0, 0, w, h)
         const pad = Math.min(w, h) * 0.12
-        const glyphs = NeonSign.#text(ctx, def.text, w, h, pad)
         const width = Math.max(2, Math.min(w, h) * 0.035)
-        NeonSign.#tube(ctx, def.color, width, () => glyphs.forEach(([c, x, y]) => ctx.strokeText(c, x, y)))
+        NeonSign.#text(ctx, def.text, w, h, pad * 1.3, (line, x, y, size) => NeonSign.#tube(ctx, def.color, Math.max(2, size * 0.06), () => ctx.strokeText(line, x, y)))
         if (def.frame) NeonSign.#tube(ctx, def.color, width, () => ctx.strokeRect(pad * 0.4, pad * 0.4, w - pad * 0.8, h - pad * 0.8))
     }
 
@@ -141,15 +169,16 @@ export default class NeonSign {
         ctx.fillRect(0, 0, w, h)
         const r = Math.min(w, h) * 0.4
         const width = Math.max(3, r * 0.1)
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.font = `bold ${r * 1.1}px ${FONT}`
         NeonSign.#tube(ctx, def.color, width, () => {
             ctx.beginPath()
             ctx.arc(w / 2, h / 2, r, 0, Math.PI * 2)
             ctx.stroke()
-            ctx.strokeText(def.text, w / 2, h / 2 + r * 0.05)
         })
+        const inner = r * 1.5 // caja del texto, dentro del círculo
+        ctx.save()
+        ctx.translate((w - inner) / 2, (h - inner) / 2)
+        NeonSign.#text(ctx, def.text, inner, inner, 0, (line, x, y, size) => NeonSign.#tube(ctx, def.color, Math.max(2, Math.min(width * 0.7, size * 0.07)), () => ctx.strokeText(line, x, y)))
+        ctx.restore()
     }
 
     /** Cartel publicitario abstracto: degradado, formas y un rótulo. */

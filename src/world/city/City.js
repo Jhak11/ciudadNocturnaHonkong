@@ -182,6 +182,7 @@ export default class City extends THREE.EventDispatcher {
     setLight(light, radius, power) {
         this.windowMaterial.uniforms.uBlackout.value.z = radius
         this.windowMaterial.uniforms.uWindowLitScale.value = light.windows
+        this.windowMaterial.uniforms.uOutlineEnergy.value = light.neon * (1 - 0.85 * light.day)
         const m = this.materials
         const props = this.propLibrary.materials
         const emissive = [[m.lampHead, 0.12], [m.edgeLight, 0.2], [props.glow, 0.25], [props.shopfront, 0.3], [props.keepLeftSign, 0.5], [props.lightPool, 0]]
@@ -193,6 +194,11 @@ export default class City extends THREE.EventDispatcher {
         // La vegetación se calibró casi negra, para la noche
         for (const key of ['hill', 'grass']) m[key].color.set(this.look?.surfaces?.[key] ?? this.surfaceDefaults[key]).multiplyScalar(light.land)
         props.foliage.color.setScalar(1 + (light.land - 1) * 0.4)
+    }
+
+    /** @param {{ interiors: boolean }} quality  config/quality.js */
+    setQuality({ interiors }) {
+        this.windowMaterial.uniforms.uWindowDetail.value = interiors ? 1 : 0
     }
 
     /** Materiales que reflejan el environment map (Fase 6). */
