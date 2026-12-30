@@ -1,6 +1,7 @@
 # Ciudad nocturna bajo la lluvia · Three.js
 
 Proyecto del curso de Computación Gráfica. Ver [PROYECTO.md](PROYECTO.md) para el alcance y el plan.
+Historia de la construcción de la ciudad, de cero a hoy: [docs/CONSTRUCCION_CIUDAD.md](docs/CONSTRUCCION_CIUDAD.md).
 
 ## Requisitos
 - Node.js 20.19 o superior, o 22.12 o superior (lo exige Vite)
@@ -34,6 +35,8 @@ Herramientas (Node):
 - `node tools/camera-match.mjs` — proyección inversa: píxeles de la referencia → metros
 - `node tools/streetscape-report.mjs` — IDs de edificio, secciones, cruces y mobiliario por tipo y sección (y lo que la rejilla descartó)
 - `node tools/day-report.mjs` — comprueba las 15 fases del día, la trayectoria del sol y que la noche es la calibrada
+- `node tools/forms-report.mjs` — comprueba las formas de los edificios: que no se salgan de su volumen ni parpadeen
+- `node tools/details-report.mjs` — comprueba balcones, aires y azoteas: que no choquen, ni floten, ni invadan la calzada
 - `node tools/coast-report.mjs` — comprueba que la ciudad queda en tierra firme y los muelles, rompeolas e islas en el agua
 - `node tools/project.mjs` — proyección directa: proxies y edificios hero → píxeles
 - `python tools/compare-regions.py captura.png [--stat mean]` — luminancia por regiones frente a la referencia a color (requiere Pillow; `mean` incluye las ventanas)
@@ -50,6 +53,7 @@ La barra inferior y el panel **Ambiente** lo hacen todo con el ratón; `?` abre 
 | N | Seguir al siguiente dron |
 | G | Comparar greybox y noche con una cortina deslizante |
 | V | Minimapa del *frustum culling*: qué mobiliario se dibuja y cuál se descarta según la cámara |
+| T | Edificios: antes (cajas) y después (formas propias) |
 | J | Ver caminar al Jaeger desde el fondo de la avenida hasta su sitio, con música |
 | I | Animar o congelar al Kaiju (reposo); se activa solo con J y con K |
 | R · B · K · M | Relámpago · apagón · combate (pelea de 24 s y retirada; otra vez K la cancela) · sonido |

@@ -1,6 +1,6 @@
 # Plan · Que la ciudad deje de parecer una maqueta
 
-> **Estado:** hechas de la **1** a la **6**. El resto, propuesta. Los costes son estimaciones, no mediciones.
+> **Estado:** hechas de la **1** a la **6**; la **7**, en prueba (tecla T: antes y después). El resto, propuesta. Los costes son estimaciones, no mediciones.
 > La sección 1 describe la ciudad antes de empezar.
 
 ## 1. Por qué parece una maqueta
@@ -142,6 +142,10 @@ Orden: primero lo que **más se nota con menos trabajo**. Impacto y facilidad va
 - **Cuidado:** cambiar el reparto de azar mueve toda la ciudad. El azar de las formas debe ir en un generador
   aparte. Comprobar colisiones con `stage-report.mjs`.
 - **Listo cuando:** la silueta aérea no se lee como una cuadrícula de cajas.
+- **Hecho.** `BuildingForms` talla cada edificio dentro de su volumen original y `RoofForms` varía la azotea. Las
+  cajas de antes se conservan: la tecla T cambia entre las dos. 973 edificios, de 2413 a 5879 cajas y ~2 a 4 ms más por
+  frame en vistas aéreas (0,4 a pie). Quedan fuera las aletas y los chaflanes, que no son cajas rectas, y los
+  edificios hechos a mano.
 
 #### 8. Balcones, miradores y aires con volumen real
 - **Qué:** piezas que sobresalen, con sombra propia de día: balcón con barandilla, mirador, aire con soporte,
@@ -150,12 +154,18 @@ Orden: primero lo que **más se nota con menos trabajo**. Impacto y facilidad va
   frente a la avenida y al litoral.
 - **Coste:** ~10 000 piezas de 12 a 40 triángulos: +120 000 a 400 000 como máximo. Es **la propuesta más cara**:
   por sectores, con corte a ~200 m y menos cantidad en calidad media y baja.
+- **Hecho.** En toda la ciudad, no solo en la avenida: ~36 000 piezas en las caras que dan a la calle, por sectores de 120 m
+  y hasta 160, 110 o 60 m según la calidad. `FacadePlanner` elige las piezas por tipo de ventana. Quedan fuera las
+  oficinas, que son de vidrio, y los edificios hechos a mano.
 
 #### 9. Azoteas con vida
 - **Qué:** depósitos, casetas de ascensor, antenas, parabólicas, conductos, barandillas, plantas y luces rojas en
   las torres altas. Se nota sobre todo desde el aire y de día.
 - **Cómo:** extender `#roof` a todos los edificios según su altura.
 - **Coste:** ~3000 piezas: +5 a 8 draw calls.
+- **Hecho.** ~11 000 piezas: más de lo estimado, y en sectores de 260 m, así que son decenas de draw calls y no 8. Hasta
+  380, 260 o 150 m según la calidad, y menos desde la calle. Las 178 luces rojas se ven a cualquier distancia. Junto con
+  la 8 suma unos 3 ms por frame. `RoofPlanner` busca sitio entre las casetas.
 
 #### 10. Coches y mobiliario en las calles secundarias
 - **Qué:** coches y taxis aparcados, contenedores, bolardos, cajas de reparto, puestos, señales y árboles.

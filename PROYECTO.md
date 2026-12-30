@@ -2,6 +2,7 @@
 
 > Curso de Computación Gráfica · Unidad 2
 > Stack: **Three.js · WebGL 2 · GLSL · Vite · JavaScript (ES Modules)**
+> Historia de la construcción de la ciudad: [docs/CONSTRUCCION_CIUDAD.md](docs/CONSTRUCCION_CIUDAD.md)
 
 ---
 
@@ -232,12 +233,23 @@ Proyecto3DPacificRim/
     │   │   │   ├── StreetNetwork.js   # Calles secundarias como datos: tramos y cruces
     │   │   │   ├── WindowStyles.js    # Reparte las tipologías de ventana sin repetir entre vecinos
     │   │   │   ├── ShopFronts.js      # Negocio de cada planta baja según el barrio, y sus caras a la calle
+    │   │   │   ├── BuildingForms.js   # Talla cada edificio en cruz, H, L, escalonado… dentro de sus masas
+    │   │   │   ├── RoofForms.js       # Azoteas: casetas, pretiles y plantas técnicas
     │   │   │   ├── BuildingLights.js  # Color de luz y contorno LED de cada edificio
+    │   │   │   ├── FacadeColors.js    # Color de la pared de cada masa
     │   │   │   ├── CoastLine.js       # Costa: polígono de tierra y tramos de orilla
     │   │   │   └── BuildingMassing.js # Regla de las 3 masas: podio → torre → coronación
     │   │   ├── NeonSign.js     # Letrero emisivo (plano + CanvasTexture)
     │   │   ├── Signage.js      # Letreros de cityPlan.signs + PointLights de los grandes (Fase 7)
     │   │   └── StreetProps.js  # Farolas instanciadas (Fase 4); semáforos, coches lejanos (opcional)
+    │   │
+    │   ├── streetscape/        # Mobiliario y piezas instanciadas, por sectores
+    │   │   ├── Streetscape.js  # Lista de piezas → InstancedMesh; corte por distancia y calidad
+    │   │   ├── PropLibrary.js  # Geometría y materiales de la calle; BuildingProps.js: fachadas y azoteas
+    │   │   └── placement/      # DATOS PUROS: dónde va cada pieza (avenida, calles, tiendas, litoral)
+    │   │       ├── FacadePlanner.js   # Balcones, miradores, aires, tendederos y bajantes
+    │   │       ├── RoofPlanner.js     # Depósitos, climatizadoras, jardineras, antenas y balizas
+    │   │       └── BuildingVolumes.js # ¿Choca esta pieza con un edificio o un letrero?
     │   │
     │   ├── DayCycle.js         # Hora → colores y dirección del sol (lógica pura, sin Three.js)
     │   ├── Atmosphere.js       # Hora, climas, relámpagos y apagón: el único que los escribe en la escena
