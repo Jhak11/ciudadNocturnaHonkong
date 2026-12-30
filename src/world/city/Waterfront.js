@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import Random from '../../utils/Random.js'
 import { miterNormals, subdivide } from '../../utils/polyline.js'
+import lawnPaths from './layout/lawnPaths.js'
 import m from '../../config/measurements.js'
 
 /**
@@ -33,7 +34,11 @@ export default class Waterfront {
         for (const pier of coast.piers) this.#buildPier(pier)
         for (const breakwater of coast.breakwaters) this.#buildBreakwater(breakwater)
         for (const island of coast.islands) this.#buildHill(this.parts.rock, island, m.coast.seaLevel - 1)
-        for (const { rect } of coast.lawns) this.#box(this.parts.grass, rect, 0, m.curb + 0.1)
+        for (const lawn of coast.lawns) {
+            this.#box(this.parts.grass, lawn.rect, 0, m.curb + 0.1)
+            // 1 cm entre los dos sentidos: en los cruces no compiten por el mismo plano
+            for (const { axis, rect } of lawnPaths(lawn, m.lawnPath.width)) this.#box(this.parts.promenade, rect, 0, m.curb + 0.1 + m.lawnPath.height - (axis === 'x' ? 0.01 : 0))
+        }
         for (const hill of coast.hills) this.#buildHill(this.parts.hill, hill, -1)
         const { radius, height } = m.lighthouse
         this.#add(this.parts.pierShed, new THREE.CylinderGeometry(radius * 0.65, radius, height, 14).translate(coast.lighthouse[0], height / 2, coast.lighthouse[1]))

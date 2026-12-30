@@ -1,5 +1,6 @@
 import Random from '../../../utils/Random.js'
 import { sampleAlong } from '../../../utils/polyline.js'
+import lawnPaths from '../../city/layout/lawnPaths.js'
 
 /**
  * WaterfrontPlanner — DÓNDE va cada detalle del litoral: paseo, muelles, puerto, noria, refugio, parque,
@@ -62,17 +63,17 @@ export default class WaterfrontPlanner {
     }
 
     /** Mancha de luz en el suelo: las farolas sin luz real también iluminan "algo" a lo lejos. */
-    #pool(x, z, radius, color, glow) {
-        this.#put('lightPool', x, this.m.curb, z, 0, { scale: [radius, 1, radius], color, glow })
+    #pool(x, z, radius, color, glow, y = this.m.curb) {
+        this.#put('lightPool', x, y, z, 0, { scale: [radius, 1, radius], color, glow })
     }
 
-    #lampAt(x, z, rotY, double) {
+    #lampAt(x, z, rotY, double, y = this.m.curb) {
         const L = this.m.props.lamp
         const { pool } = this.data
-        this.#put(double ? 'lampDouble' : 'lamp', x, this.m.curb, z, rotY)
+        this.#put(double ? 'lampDouble' : 'lamp', x, y, z, rotY)
         // El brazo va por +X local: (cos θ, −sin θ) en planta
         for (const s of double ? [1, -1] : [1]) this.lamps.push([x + s * L.arm * Math.cos(rotY), L.height - 0.3, z - s * L.arm * Math.sin(rotY)])
-        this.#pool(x, z, pool.radius, pool.color, pool.glow)
+        this.#pool(x, z, pool.radius, pool.color, pool.glow, y)
     }
 
     #lantern(x, y, z, color, glow, size = 1) {
@@ -252,7 +253,9 @@ export default class WaterfrontPlanner {
     }
 
     /** Árboles repartidos al azar sin pisarse (dardos con distancia mínima) y farolas en el parque. */
-    #lawn({ rect: [x0, z0, x1, z1], trees }) {
+    #lawn(lawn) {
+        const { rect: [x0, z0, x1, z1], trees } = lawn
+        const paths = lawnPaths(lawn, this.m.lawnPath.width)
         const r = this.random
         const { treeScale, lampSpacing } = this.data.park
         const y = this.m.curb + 0.1
@@ -261,11 +264,33 @@ export default class WaterfrontPlanner {
             const [x, z] = [r.range(x0 + 3, x1 - 3), r.range(z0 + 3, z1 - 3)]
             if (placed.some((p) => Math.hypot(p[0] - x, p[1] - z) < 6.5)) continue
             placed.push([x, z])
-            this.#put('tree', x, y, z, r.range(0, 6.28), { scale: this.#uniform(...treeScale) })
+            const [turn, scale] = [r.range(0, 6.28), this.#uniform(...treeScale)] // antes de descartar: así no se rebaraja el resto del litoral
+            if (!WaterfrontPlanner.#onPath(paths, x, z, 1.5)) this.#put('tree', x, y, z, turn, { scale })
         }
-        if (x1 - x0 > 60) return // las arboledas grandes quedan a oscuras
+        if (paths.length) return this.#pathLights(paths, y + this.m.lawnPath.height)
         for (let x = x0 + lampSpacing / 2; x < x1; x += lampSpacing) this.#lampAt(x, z1 + 1.2, Math.PI / 2, false)
         for (let x = x0 + lampSpacing; x < x1; x += lampSpacing) this.#put('bench', x, 0, z1 + 1.4, 0)
+    }
+
+    static #onPath = (paths, x, z, margin = 0) => paths.some(({ rect: [x0, z0, x1, z1] }) => x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin)
+
+    /** Farolas a los lados del camino, alternando, con un banco enfrente. Ninguna en medio de un cruce. */
+    #pathLights(paths, y) {
+        const { lampSpacing, setback } = this.data.park.path
+        for (const { axis, at, from, to } of paths) {
+            const count = Math.round((to - from) / lampSpacing)
+            const out = this.m.lawnPath.width / 2 + setback
+            for (let i = 0; i < count; i++) {
+                const s = from + ((i + 0.5) * (to - from)) / count
+                const side = i % 2 ? 1 : -1
+                const point = (t) => (axis === 'z' ? [at + t, s] : [s, at + t])
+                const [lamp, bench] = [point(side * out), point(-side * out)]
+                // El brazo de la farola y el frente del banco (+X y +Z locales) dan al camino
+                const facing = axis === 'z' ? (side > 0 ? Math.PI : 0) : (side * Math.PI) / 2
+                if (!WaterfrontPlanner.#onPath(paths, ...lamp)) this.#lampAt(...lamp, facing, false, y)
+                if (i % 3 === 0 && !WaterfrontPlanner.#onPath(paths, ...bench)) this.#put('bench', bench[0], y, bench[1], facing - Math.PI / 2)
+            }
+        }
     }
 
     /** Mercado nocturno: dos hileras de puestos enfrentadas, con taburetes y guirnaldas de farolillos. */

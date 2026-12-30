@@ -10,6 +10,9 @@ import cityPlan from '../src/config/cityPlan.js'
 import config from '../src/config/config.js'
 import m from '../src/config/measurements.js'
 import CityPlanner from '../src/world/city/layout/CityPlanner.js'
+import WaterfrontPlanner from '../src/world/streetscape/placement/WaterfrontPlanner.js'
+import lawnPaths from '../src/world/city/layout/lawnPaths.js'
+import streetscape from '../src/config/streetscape.js'
 import { rectsOverlap } from '../src/utils/rect.js'
 import { arcLengths, pointInPolygon, subdivide } from '../src/utils/polyline.js'
 
@@ -61,7 +64,17 @@ zones.forEach((rect, i) => {
 })
 check(isLand(wheel) && isLand(lighthouse), 'la noria o el faro están en el agua')
 
+// Arboledas: cada camino, con farolas y sin nada plantado encima
+const { placements } = new WaterfrontPlanner(layout, streetscape.waterfront, m, cityPlan.seed + 3).generate()
+const paths = lawns.flatMap((lawn) => lawnPaths(lawn, m.lawnPath.width))
+const inside = (p, [x0, z0, x1, z1], margin = 0) => p.x > x0 - margin && p.x < x1 + margin && p.z > z0 - margin && p.z < z1 + margin
+for (const { axis, at, rect } of paths) {
+    check(!placements.some((p) => ['tree', 'lamp', 'bench'].includes(p.type) && inside(p, rect)), `algo tapa el camino ${axis} = ${at}`)
+    check(placements.filter((p) => p.type === 'lamp' && inside(p, rect, 1.5)).length > 1, `el camino ${axis} = ${at} está a oscuras`)
+}
+
 for (const r of runs) console.log(`${r.name.padEnd(16)} ${r.edge.padEnd(10)} ${arcLengths(r.points).at(-1).toFixed(0)} m`)
 console.log(`Calle costera mínima: ${road.toFixed(1)} m · ${layout.blocks.length} manzanas y ${layout.buildings.length} edificios comprobados`)
+console.log(`Arboledas: ${paths.length} caminos, ${placements.filter((p) => p.type === 'lamp' && paths.some(({ rect }) => inside(p, rect, 1.5))).length} farolas`)
 console.log(errors.length ? '✗ ' + errors.join('\n✗ ') : '✓ Costa coherente')
 process.exitCode = errors.length ? 1 : 0

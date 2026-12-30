@@ -97,13 +97,13 @@ const cityPlan = {
         ports: [{ yard: [-850, 160, -440, 232], cranes: [-775, -690, -585, -500], ship: -665 }],
         shelter: { rect: [540, 200, 735, 256], count: 26 }, // barcos amarrados en la ensenada
         wheel: [304, 276],
-        // Zonas verdes [x0, z0, x1, z1]: el parque de la ensenada y los bordes de las colinas
+        // Zonas verdes [x0, z0, x1, z1]: el parque de la ensenada y los bordes de las colinas. `paths`: ejes de los caminos (ver lawnPaths.js)
         lawns: [
             { rect: [408, 153, 448, 188], trees: 9 }, { rect: [456, 153, 496, 188], trees: 9 }, // parque: 4 parterres y dos paseos en cruz
             { rect: [408, 196, 448, 230], trees: 9 }, { rect: [456, 196, 484, 222], trees: 6 },
-            { rect: [545, -70, 900, 136], trees: 130 }, // arboleda al pie de la colina este
-            { rect: [812, 152, 900, 244], trees: 24 },
-            { rect: [-850, 88, -608, 146], trees: 55 } // detrás del puerto
+            { rect: [545, -70, 900, 136], trees: 130, paths: { x: [655, 780], z: [0, 75] } }, // arboleda al pie de la colina este
+            { rect: [812, 152, 900, 244], trees: 24, paths: { x: [856], z: [198] } },
+            { rect: [-850, 88, -608, 146], trees: 55, paths: { x: [-690, -770], z: [117] } } // detrás del puerto
         ],
         market: { x: [536, 734], rows: [{ z: 151, facing: 1 }, { z: 163, facing: -1 }] }, // mercado nocturno, dos hileras enfrentadas
         // Siluetas: islas en el horizonte marino y colinas que cierran los lados por tierra

@@ -217,7 +217,7 @@ const streetscape = {
             flood: '#dfe9ff', // proyectores fríos: contrastan con las farolas cálidas del paseo
             floodGlow: 0.2
         },
-        park: { lampSpacing: 22, treeScale: [0.75, 1.35] },
+        park: { lampSpacing: 22, treeScale: [0.75, 1.35], path: { lampSpacing: 26, setback: 0.6 } },
         market: {
             spacing: 6.6, gap: 0.12, // gap: proporción de puestos que faltan
             awnings: ['#b8322a', '#2f6f8f', '#c8a23a', '#3d7a52', '#d9d2c0', '#a8456b'],
