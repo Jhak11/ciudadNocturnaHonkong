@@ -36,6 +36,7 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Reparto de ventanas sin repetir entre vecinos | — | `city/layout/WindowStyles.js`, `config.facades.styles` | añadir una tipología: una rama en `fragment_shapes.glsl`, su ficha en `windows` y su nombre en `styles` |
 | Interior falso tras las ventanas (interior mapping) | — | `shaders/windows/fragment_interior.glsl`, `interiors` en `config/quality.js` | escaparates, cabinas del ferri: profundidad sin triángulos |
 | Calles secundarias | — | `city/layout/StreetNetwork.js`, `streetscape/placement/SideStreetPlanner.js`, `config/streetscape.js` → `sideStreets` | recorrer tramos y cruces para coches, mobiliario o tráfico |
+| Plantas bajas de toda la ciudad | — | `city/layout/ShopFronts.js` (qué), `streetscape/placement/ShopStreetPlanner.js` (dónde), `GroundFloor.js` (cómo, compartida con `DressingPlanner`), `cityPlan.shopFronts` | otro barrio o negocio son datos; `placement/facade.js` sirve para colgar piezas en cualquier cara |
 | Letreros desde datos + CanvasTexture | 7 | `city/NeonSign.js`, `city/Signage.js` | cualquier texto o imagen generada en el navegador |
 | Post-procesado (bloom) | 8 | `postprocessing/PostProcessing.js` | cualquier efecto de pantalla (viñeta, grano, aberración) |
 | Partículas en GPU | 9 | `environment/Rain.js`, `shaders/rain/` | nieve, chispas, ceniza, polvo |

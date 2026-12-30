@@ -1,6 +1,6 @@
 # Plan · Que la ciudad deje de parecer una maqueta
 
-> **Estado:** hechas de la **1** a la **5**. El resto, propuesta. Los costes son estimaciones, no mediciones.
+> **Estado:** hechas de la **1** a la **6**. El resto, propuesta. Los costes son estimaciones, no mediciones.
 > La sección 1 describe la ciudad antes de empezar.
 
 ## 1. Por qué parece una maqueta
@@ -123,6 +123,10 @@ Orden: primero lo que **más se nota con menos trabajo**. Impacto y facilidad va
 - **Cómo:** `DressingPlanner` ya lo hace con 7 edificios. Falta que genere los ajustes solo, con la semilla y el
   tipo de barrio: comercial, residencial o portuario. Los de `buildingOverrides` mandan.
 - **Coste:** hasta ~8000 piezas. Detalle completo a menos de 250 m; más lejos, lo pinta el shader, como hoy.
+- **Hecho.** 969 edificios y 1861 caras, ~26 000 piezas: el triple de lo estimado, pero solo se dibujan los sectores
+  cercanos (250, 160 o 90 m según la calidad). En dos vistas, a pie y desde el aire, cuesta como mucho ~1 ms por
+  frame. `ShopFronts` elige el negocio según el barrio y `ShopStreetPlanner` coloca las piezas.
+- **Mesura:** dos colores apagados por edificio y un 30 % de los locales sin franja.
 
 #### 7. Edificios con más volumen y formas distintas
 - **Qué:** más allá de las tres cajas:

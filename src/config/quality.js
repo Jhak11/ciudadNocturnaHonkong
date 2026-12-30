@@ -4,12 +4,13 @@
  *   maxPixelRatio  tope de píxeles físicos por píxel CSS     scale     fracción de esa resolución
  *   samples        muestras de MSAA (bordes suaves)          reflection  fracción del reflejo del mar
  *   shadowMap      lado del mapa de sombras (0: sin sombras) droneShadows  sombras de los focos de los drones
+ *   shops          m hasta los que se dibujan las tiendas de toda la ciudad; más lejos las pinta el shader
  *   interiors      habitaciones tras las ventanas encendidas, de cerca
  */
 export const levels = {
-    alta: { label: 'Alta', maxPixelRatio: 2, scale: 1, samples: 4, shadowMap: 2048, droneShadows: true, reflection: 1, interiors: true },
-    media: { label: 'Media', maxPixelRatio: 1, scale: 1, samples: 2, shadowMap: 1024, droneShadows: true, reflection: 0.7, interiors: false },
-    baja: { label: 'Baja', maxPixelRatio: 1, scale: 0.7, samples: 0, shadowMap: 0, droneShadows: false, reflection: 0.5, interiors: false }
+    alta: { label: 'Alta', maxPixelRatio: 2, scale: 1, samples: 4, shadowMap: 2048, droneShadows: true, reflection: 1, shops: 250, interiors: true },
+    media: { label: 'Media', maxPixelRatio: 1, scale: 1, samples: 2, shadowMap: 1024, droneShadows: true, reflection: 0.7, shops: 160, interiors: false },
+    baja: { label: 'Baja', maxPixelRatio: 1, scale: 0.7, samples: 0, shadowMap: 0, droneShadows: false, reflection: 0.5, shops: 90, interiors: false }
 }
 
 const KEY = 'calidad'

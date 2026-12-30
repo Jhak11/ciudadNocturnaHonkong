@@ -8,6 +8,7 @@ import FlankZone from './FlankZone.js'
 import CoastLine from './CoastLine.js'
 import BuildingIds from './BuildingIds.js'
 import WindowStyles from './WindowStyles.js'
+import ShopFronts from './ShopFronts.js'
 
 /**
  * CityPlanner — combina las 3 zonas de profundidad en un único plan de datos.
@@ -21,6 +22,7 @@ import WindowStyles from './WindowStyles.js'
  *
  *   BuildingIds → IDs (H01…, AI-xx, AD-xx) y cityPlan.buildingOverrides (Fase 11)
  *   WindowStyles → tipología de ventanas de cada edificio procedural, distinta de la de sus vecinos
+ *   ShopFronts → negocio de la planta baja según el barrio, y las caras que dan a la calle
  *
  * Resultado: { blocks, avenue, bounds, buildings[], coast } — solo números, sin Three.js.
  */
@@ -54,7 +56,9 @@ export default class CityPlanner {
         const buildings = [...hero, ...mid, ...flanks.buildings, ...skyline]
         BuildingIds.assign(buildings, grid.avenue, plan.ids)
         BuildingIds.applyOverrides(buildings, plan.buildingOverrides)
+        const blocks = [...grid.blocks, ...flanks.blocks]
         WindowStyles.assign(buildings)
-        return { ...grid, blocks: [...grid.blocks, ...flanks.blocks], buildings, coast: new CoastLine(plan.coast).generate() }
+        ShopFronts.assign(buildings, blocks, plan.shopFronts)
+        return { ...grid, blocks, buildings, coast: new CoastLine(plan.coast).generate() }
     }
 }

@@ -117,6 +117,7 @@ const streetscape = {
         shopGlass: ['#ffe6c4', '#fff2dc', '#ffd9a8', '#e8f0ff', '#ffe0ec'], // tonos de escaparate
         bands: ['#d6303c', '#e0457a', '#2f7fd6', '#f2b21e', '#3fae6a'], // franjas de rótulo sin texto
         shutters: ['#8b9097', '#6f7a72', '#9a9488'],
+        portal: '#ffd9a0', // puerta de las viviendas
         shutteredShare: 0.4 // en 'shops': parte de los locales cerrados (ciudad evacuada)
     },
 

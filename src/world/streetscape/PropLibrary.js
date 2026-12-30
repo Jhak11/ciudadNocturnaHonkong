@@ -113,6 +113,7 @@ export default class PropLibrary {
             glow: new THREE.MeshBasicMaterial({ color: '#ffffff' }),
             // Escaparate: interior pintado (luz de techo, estanterías, marco); color × brillo por instancia
             shopfront: new THREE.MeshBasicMaterial({ map: PropLibrary.#shopTexture() }),
+            signBand: new THREE.MeshBasicMaterial(), // aparte de `glow`: de día se ve su pintura (City.setLight)
             shutter: new THREE.MeshStandardMaterial({ map: PropLibrary.#shutterTexture(), roughness: 0.55, metalness: 0.6 }),
             pier: std('#5a5752', 0.85),
             ledge: std('#b3ab9e', 0.8),
@@ -548,7 +549,7 @@ export default class PropLibrary {
     }
 
     #signBand() {
-        return [PropLibrary.#part('rótulo', PropLibrary.#box(1, 1, 0.2, 0, 0, -0.1), this.materials.glow, false, 'color')]
+        return [PropLibrary.#part('rótulo', PropLibrary.#box(1, 1, 0.2, 0, 0, -0.1), this.materials.signBand, false, 'color')]
     }
 
     /** Toldo: 1 m de ancho y 1 m de vuelo hacia +Z, inclinado hacia abajo. */

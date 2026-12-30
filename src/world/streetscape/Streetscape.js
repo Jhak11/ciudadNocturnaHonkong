@@ -3,8 +3,10 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import StreetscapePlanner from './placement/StreetscapePlanner.js'
 import WaterfrontPlanner from './placement/WaterfrontPlanner.js'
 import SideStreetPlanner from './placement/SideStreetPlanner.js'
+import ShopStreetPlanner from './placement/ShopStreetPlanner.js'
 import streetscapeData from '../../config/streetscape.js'
 import m from '../../config/measurements.js'
+import { levels } from '../../config/quality.js'
 
 /**
  * Streetscape — mobiliario urbano y señalización de la escena principal (Fase 11, sprints D0–D2).
@@ -14,8 +16,8 @@ import m from '../../config/measurements.js'
  *   PropLibrary (geometría/material)   →  un InstancedMesh por PARTE de cada tipo
  *   marcas viales                      →  rectángulos fusionados en un mesh por material
  *
- * El litoral (WaterfrontPlanner) y las calles secundarias (SideStreetPlanner) añaden sus elementos a
- * las mismas listas.
+ * El litoral (WaterfrontPlanner), las calles secundarias (SideStreetPlanner) y sus tiendas
+ * (ShopStreetPlanner) añaden sus elementos a las mismas listas.
  *
  * Mismo esquema que los edificios: decidir dónde (datos) y dibujar (Three.js) están separados.
  * Visibilidad por look: farolas → look.streetLights · barandillas → siempre (dan la escala también
@@ -46,6 +48,8 @@ const DRAW_DISTANCE = {
 const SECTOR = 300 // m, litoral
 // Calles secundarias: farolas por cuadros de la planta; más allá de `lamp` metros queda su mancha de luz
 const STREETS = { size: 350, lamp: 600 }
+// Tiendas de toda la ciudad: hasta dónde se dibujan lo decide la calidad gráfica (setQuality)
+const SHOPS = { size: 200 }
 // La escena principal (z −237…230) cabe entera en un sector: partirla por la mitad solo sumaría draw calls
 const AVENUE_SECTOR = { size: 500, start: -250 }
 
@@ -74,6 +78,8 @@ export default class Streetscape {
         const streets = new SideStreetPlanner(layout, streetscapeData.sideStreets, m, plan.seed + 4).generate()
         for (const key of ['placements', 'lamps', 'signs', 'markings']) this.result[key].push(...waterfront[key], ...(streets[key] ?? []))
 
+        this.result.placements.push(...new ShopStreetPlanner(layout.buildings, streetscapeData.dressing, m).generate().placements)
+
         /** Posiciones de las cabezas de farola (para las luces reales de Lighting). */
         this.lamps = this.result.lamps.map((p) => new THREE.Vector3(...p))
 
@@ -89,7 +95,9 @@ export default class Streetscape {
         // litoral compartiera mesh con la avenida, se dibujaría también al mirar hacia la ciudad
         const isCoast = (p) => p.label === 'Litoral'
         const isStreetLamp = (p) => p.label === 'Calles' && p.type === 'lamp'
+        const isShop = (p) => p.label === 'Tiendas'
         const keyOf = (p) => {
+            if (isShop(p)) return `${p.type}|tiendas ${Math.floor(p.x / SHOPS.size)},${Math.floor(p.z / SHOPS.size)}`
             if (isStreetLamp(p)) return `lamp|calles ${Math.floor(p.x / STREETS.size)},${Math.floor(p.z / STREETS.size)}`
             const zone = isCoast(p) ? 'litoral' : 'ciudad'
             if (!DRAW_DISTANCE[p.type]) return `${p.type}|${zone}`
@@ -105,6 +113,7 @@ export default class Streetscape {
         const color = new THREE.Color()
         this.meshes = []
         this.distant = [] // meshes con distancia máxima de dibujo
+        this.shops = [] // ídem, con la que diga la calidad
         for (const [key, list] of groups) {
             const { type } = list[0]
             const parts = this.library.types[type]
@@ -116,7 +125,7 @@ export default class Streetscape {
                 const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length)
                 mesh.name = `${key} · ${part.name}`
                 mesh.userData.group = key // sus partes se descartan juntas (helpers/CullingProbe)
-                mesh.castShadow = part.castShadow && !isStreetLamp(list[0]) // un poste fino en una calle lateral: no se nota
+                mesh.castShadow = part.castShadow && !isStreetLamp(list[0]) && !isShop(list[0]) // postes y pilares finos en calles laterales: no se nota
                 mesh.receiveShadow = true
                 list.forEach((p, i) => {
                     position.set(p.x, p.y, p.z)
@@ -139,7 +148,8 @@ export default class Streetscape {
                 layer.add(mesh)
                 this.meshes.push(mesh)
                 const limit = isStreetLamp(list[0]) ? STREETS.lamp : DRAW_DISTANCE[type]
-                if (limit) this.distant.push({ mesh, limit })
+                if (isShop(list[0])) this.shops.push({ mesh, limit: levels.alta.shops })
+                else if (limit) this.distant.push({ mesh, limit })
             }
         }
     }
@@ -170,7 +180,12 @@ export default class Streetscape {
 
     /** Oculta los sectores lejanos de detalles pequeños (distancia a su esfera envolvente). */
     update(camera) {
-        for (const { mesh, limit } of this.distant) mesh.visible = mesh.boundingSphere.distanceToPoint(camera.position) < limit
+        for (const list of [this.distant, this.shops]) for (const { mesh, limit } of list) mesh.visible = mesh.boundingSphere.distanceToPoint(camera.position) < limit
+    }
+
+    /** @param {{ shops: number }} quality  config/quality.js */
+    setQuality({ shops }) {
+        for (const item of this.shops) item.limit = shops
     }
 
     // ── Look ──────────────────────────────────────────────────────────

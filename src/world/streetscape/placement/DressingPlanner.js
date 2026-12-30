@@ -1,11 +1,12 @@
 import Random from '../../../utils/Random.js'
 import WindowTypology from '../../city/layout/WindowTypology.js'
+import GroundFloor from './GroundFloor.js'
+import { FACES, faceLine, pointOn } from './facade.js'
 
 /**
  * DressingPlanner — viste los edificios con ID según cityPlan.buildingOverrides (sprint D4).
  *
- *   planta baja  → por cada cara elegida, locales de `bay` m: escaparate, persiana o vestíbulo,
- *                  pilares entre locales, franja de rótulo y toldo
+ *   planta baja  → por cada cara elegida, la construye GroundFloor (compartida con ShopStreetPlanner)
  *   rótulos      → los `shopNames` salen como letreros lightbox de Signage (Fase 7)
  *   fachada      → aires acondicionados al azar (densidad) en las caras `acFaces`, ALINEADOS con la
  *                  rejilla de ventanas del shader (WindowTypology): bajo la ventana o, en las
@@ -16,15 +17,6 @@ import WindowTypology from '../../city/layout/WindowTypology.js'
  * Devuelve colocaciones con el mismo formato que StreetscapePlanner (más `scale` y `color`) y las
  * definiciones de letrero. Datos puros: sin Three.js. Con la misma semilla e ID, el mismo resultado.
  */
-
-// Cara → normal hacia fuera y giro: la cara +Z de un elemento de la biblioteca mira a la normal
-const FACES = {
-    '+x': { normal: [1, 0], rotY: Math.PI / 2, facing: 'x' },
-    '-x': { normal: [-1, 0], rotY: -Math.PI / 2, facing: '-x' },
-    '+z': { normal: [0, 1], rotY: 0, facing: 'z' },
-    '-z': { normal: [0, -1], rotY: Math.PI, facing: '-z' }
-}
-
 export default class DressingPlanner {
     /** @param {object[]} signs  letreros del plan (cityPlan.signs): los aires no los tapan */
     constructor(buildings, data, m, seed = 1, signs = []) {
@@ -35,6 +27,7 @@ export default class DressingPlanner {
         this.seed = seed
         this.placements = []
         this.signs = []
+        this.groundFloor = new GroundFloor(data, m.props, { placements: this.placements, signs: this.signs })
     }
 
     generate() {
@@ -44,7 +37,9 @@ export default class DressingPlanner {
             const rng = new Random(this.seed ^ DressingPlanner.#hash(b.id))
             const faces = o.faces ?? [b.id.startsWith('AD') ? '-x' : '+x']
             const names = [...(o.shopNames ?? [])] // compartidos entre caras: cada nombre sale una vez
-            if (o.groundFloor) for (const face of faces) this.#groundFloor(b, face, rng, names, (o.signFaces ?? faces).includes(face))
+            const { groundFloor: kind, awning, mullion, ledge } = o
+            // En H01 la cara +z ya tiene sus rótulos medidos: `signFaces` la deja sin ellos
+            if (kind) for (const face of faces) this.groundFloor.build(b, face, rng, { label: b.id, kind, names, signed: (o.signFaces ?? faces).includes(face), awning, mullion, ledge })
             if (o.acUnits) for (const face of o.acFaces ?? faces) this.#acUnits(b, face, o.acUnits, rng)
             if (o.roof) this.#roof(b, o.roof, rng)
         }
@@ -57,101 +52,8 @@ export default class DressingPlanner {
         return h >>> 0
     }
 
-    /** Recorrido de una cara de una masa: inicio, dirección a lo largo y longitud. */
-    static #faceLine([x0, z0, x1, z1], face) {
-        if (face === '+x') return { origin: [x1, z0], along: [0, 1], length: z1 - z0 }
-        if (face === '-x') return { origin: [x0, z1], along: [0, -1], length: z1 - z0 }
-        if (face === '+z') return { origin: [x1, z1], along: [-1, 0], length: x1 - x0 }
-        return { origin: [x0, z0], along: [1, 0], length: x1 - x0 }
-    }
-
-    /** Punto de la cara: t metros a lo largo, `out` metros hacia fuera. */
-    static #at(line, face, t, out) {
-        const n = FACES[face].normal
-        return [line.origin[0] + line.along[0] * t + n[0] * out, line.origin[1] + line.along[1] * t + n[1] * out]
-    }
-
     #push(type, [x, z], y, face, extra = {}) {
         this.placements.push({ type, x, y, z, rotY: FACES[face].rotY, label: this.current, ...extra })
-    }
-
-    // ── Planta baja ──────────────────────────────────────────────────
-
-    /**
-     * Locales de una cara. Si la masa de la planta baja tiene ventanas pareadas, los locales usan
-     * SUS módulos (mismo número que el shader): escaparate, pilar y rótulo quedan bajo cada par.
-     * @param signed  si la cara lleva franjas y rótulos (en H01 la cara +z ya tiene los suyos medidos)
-     */
-    #groundFloor(b, face, rng, names, signed) {
-        const o = b.overrides
-        const g = this.m.groundFloor
-        const d = this.data
-        const base = b.masses.find((mass) => (mass.y ?? 0) < 0.5) ?? b.masses[0]
-        const line = DressingPlanner.#faceLine(base.rect, face)
-        const grid = WindowTypology.grid(base, b, line.length)
-        const paired = grid?.w.type === 4
-        const n = paired ? grid.bays : Math.max(1, Math.round(line.length / g.bay))
-        const bay = line.length / n
-        const height = paired ? grid.base : g.height // alto de la planta baja
-        const glassH = g.glass + (height - g.height)
-        const bandY = glassH + 0.15 + 0.1 + g.band / 2
-        const kind = o.groundFloor
-        const lobbyBay = Math.floor(n / 2)
-
-        for (let i = 0; i <= n; i++) {
-            // Pilares en los límites de los locales (los extremos, metidos 0.25 m)
-            const t = Math.min(Math.max(i * bay, 0.25), line.length - 0.25)
-            this.#push('pier', DressingPlanner.#at(line, face, t, 0.1), 0, face, { scale: [1, height, 1] })
-        }
-        for (let i = 0; i < n; i++) {
-            const t = (i + 0.5) * bay
-            const width = bay - 0.6
-            const lobby = kind === 'lobby'
-            if (lobby && i !== lobbyBay) continue // vestíbulo: solo el local central tiene puerta
-            const shut = kind === 'shutters' || (kind === 'shops' && rng.chance(d.shutteredShare))
-
-            if (shut) {
-                this.#push('shutter', DressingPlanner.#at(line, face, t, 0.06), 0, face, { scale: [width, glassH + 0.2, 1], color: rng.pick(d.shutters) })
-            } else {
-                const glass = kind === 'bank' ? '#dfe9ff' : rng.pick(d.shopGlass)
-                this.#push('shopfront', DressingPlanner.#at(line, face, t, 0.06), 0.15, face, { scale: [width, glassH, 1], color: glass, glow: lobby ? 0.8 : rng.range(0.35, 0.6) }) // con exposición 2.4, > 0.8 ya sale blanco
-                // Montante central: el escaparate repite el par de ventanas de encima
-                if (o.mullion) this.#push('pier', DressingPlanner.#at(line, face, t, 0.08), 0.15, face, { scale: [0.24, glassH, 0.6] })
-            }
-
-            // Rótulo: todos del mismo ancho y a la misma altura, centrados en su local. Con texto
-            // (Signage) mientras queden nombres; si no, franja de color. También sobre las persianas
-            if (!signed || lobby || kind === 'bank' && !names.length) continue
-            if (names.length) {
-                const [x, z] = DressingPlanner.#at(line, face, t, 0.27)
-                this.signs.push({
-                    name: `${b.id} · ${names[0]}`,
-                    kind: 'lightbox',
-                    text: names.shift(),
-                    color: '#ffffff',
-                    background: rng.pick(d.bands),
-                    position: [x, bandY, z],
-                    size: [width, g.band],
-                    facing: FACES[face].facing,
-                    intensity: 1.6
-                })
-            } else if (kind !== 'bank') {
-                this.#push('signBand', DressingPlanner.#at(line, face, t, 0.26), bandY, face, { scale: [width, g.band, 1], color: rng.pick(d.bands), glow: shut ? 0.25 : 0.55 })
-            }
-
-            if (o.awning && !shut) {
-                this.#push('awning', DressingPlanner.#at(line, face, t, 0.02), glassH + 0.2, face, { scale: [bay - 0.3, 1, o.awning.depth], color: o.awning.color })
-            }
-        }
-
-        // Saliente corrido sobre la planta baja: losa + antepecho (el balcón del primer piso)
-        if (o.ledge) {
-            const mid = DressingPlanner.#at(line, face, line.length / 2, 0)
-            const along = line.length + 2 * o.ledge.depth // dobla la esquina
-            this.#push('slab', mid, height - 0.3, face, { scale: [along, 0.3, o.ledge.depth] })
-            const front = DressingPlanner.#at(line, face, line.length / 2, o.ledge.depth - 0.12)
-            this.#push('slab', front, height, face, { scale: [along, 0.75, 0.12] })
-        }
     }
 
     // ── Aires acondicionados ─────────────────────────────────────────
@@ -173,7 +75,7 @@ export default class DressingPlanner {
     #acUnits(b, face, density, rng) {
         const ac = this.m.acUnit
         for (const mass of b.masses) {
-            const line = DressingPlanner.#faceLine(mass.rect, face)
+            const line = faceLine(mass.rect, face)
             const grid = WindowTypology.grid(mass, b, line.length)
             if (!grid || grid.w.type === 3 || grid.w.type === 8) continue // sin ventanas, o fachada de vidrio (sin aparatos)
             const { w, bays, floors, floorHeight, base } = grid
@@ -192,7 +94,7 @@ export default class DressingPlanner {
                 for (let c = paired ? 1 : 0; c < bays; c++) {
                     if (!rng.chance(density)) continue
                     const t = paired ? c * bay : (c + 0.5) * bay
-                    const [x, z] = DressingPlanner.#at(line, face, t, ac.depth / 2)
+                    const [x, z] = pointOn(line, face, t, ac.depth / 2)
                     if (this.#onSign(face, x, y, z)) continue
                     this.#push('acUnit', [x, z], y, face, { color: rng.pick(['#d8d6d0', '#c4c2bc', '#b0aea8']) })
                 }

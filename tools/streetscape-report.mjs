@@ -7,6 +7,7 @@
  *   - secciones y cruces detectados
  *   - elementos por tipo y por sección, y los descartados por la rejilla de ocupación
  *   - calles secundarias: tramos, cruces, y farolas o marcas mal colocadas (dentro de un edificio, en el mar…)
+ *   - plantas bajas de toda la ciudad: negocios por barrio, piezas, y las que chocan con otro edificio
  *   - reparto de tipologías de ventana y vecinos que la repiten
  */
 import cityPlan from '../src/config/cityPlan.js'
@@ -16,6 +17,7 @@ import m from '../src/config/measurements.js'
 import CityPlanner from '../src/world/city/layout/CityPlanner.js'
 import StreetscapePlanner from '../src/world/streetscape/placement/StreetscapePlanner.js'
 import SideStreetPlanner from '../src/world/streetscape/placement/SideStreetPlanner.js'
+import ShopStreetPlanner from '../src/world/streetscape/placement/ShopStreetPlanner.js'
 import { pointInPolygon } from '../src/utils/polyline.js'
 
 const hero = config.camera.presets.hero
@@ -85,6 +87,18 @@ console.log('Farolas dentro de un edificio:', count(posts, (p) => ground.some((r
 console.log('Farolas fuera de una acera:', count(posts, (p) => !layout.blocks.some(({ rect }) => inside(p.x, p.z, rect))))
 console.log('Marcas sobre una acera:', count(streets.markings, (k) => layout.blocks.some(({ rect }) => k.x + k.w / 2 > rect[0] + 0.01 && k.x - k.w / 2 < rect[2] - 0.01 && k.z + k.d / 2 > rect[1] + 0.01 && k.z - k.d / 2 < rect[3] - 0.01)))
 console.log('Fuera de tierra firme:', count([...posts, ...streets.markings], (p) => !pointInPolygon([p.x, p.z], layout.coast.land)))
+
+// ── Plantas bajas ──
+const shops = new ShopStreetPlanner(layout.buildings, streetscape.dressing, m).generate().placements
+const tally = (list) => Object.entries(Object.groupBy(list, (x) => x)).map(([k, l]) => `${k} ${l.length}`).join(', ')
+const withShops = layout.buildings.filter((b) => b.shops)
+console.log('\n── Plantas bajas de toda la ciudad ──')
+console.log(`Edificios ${withShops.length} · caras ${withShops.reduce((n, b) => n + b.shops.faces.length, 0)} · piezas ${shops.length}`)
+console.log('Negocios:', tally(withShops.map((b) => b.shops.kind)))
+console.log('Piezas:', tally(shops.map((p) => p.type)))
+// Un paso hacia fuera desde cada pieza: no debe haber otro edificio
+console.log('Piezas dentro de un edificio:', count(shops, (p) => ground.some((rect) => inside(p.x + Math.sin(p.rotY) * 0.5, p.z + Math.cos(p.rotY) * 0.5, rect))))
+console.log('Piezas fuera de su manzana:', count(shops, (p) => !layout.blocks.some(({ rect }) => inside(p.x, p.z, rect))))
 
 // ── Ventanas ──
 const towers = layout.buildings.filter((b) => b.typology && b.zone !== 'skyline')

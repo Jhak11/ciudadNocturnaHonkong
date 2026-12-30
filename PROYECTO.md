@@ -231,6 +231,7 @@ Proyecto3DPacificRim/
     │   │   │   ├── FlankZone.js       # Barrios laterales, más bajos, hacia las colinas
     │   │   │   ├── StreetNetwork.js   # Calles secundarias como datos: tramos y cruces
     │   │   │   ├── WindowStyles.js    # Reparte las tipologías de ventana sin repetir entre vecinos
+    │   │   │   ├── ShopFronts.js      # Negocio de cada planta baja según el barrio, y sus caras a la calle
     │   │   │   ├── BuildingLights.js  # Color de luz y contorno LED de cada edificio
     │   │   │   ├── CoastLine.js       # Costa: polígono de tierra y tramos de orilla
     │   │   │   └── BuildingMassing.js # Regla de las 3 masas: podio → torre → coronación

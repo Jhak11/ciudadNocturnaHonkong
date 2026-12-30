@@ -253,6 +253,23 @@ const cityPlan = {
         'AD-04': { groundFloor: 'restaurant', shopNames: ['CAFÉ DRAGÓN', 'LA FORTUNA'], awning: { color: '#c8a23a', depth: 1.4 }, acUnits: 0.4, roof: ['waterTank', 'antennas'] }
     },
     // Escena principal para numerar AI/AD: de la sección S5 (z 140) a la S4 (z −237)
+    // ── Plantas bajas del resto de la ciudad (layout/ShopFronts) ───────
+    // kinds: peso de cada negocio · closed: parte de los locales con la persiana echada · awnings: con toldo
+    shopFronts: {
+        reach: 14, // m: una cara más cerca que esto del borde de su manzana da a la calle
+        bay: 5.2, // m: ancho aproximado de un local
+        commercial: 160, // m a cada lado del eje de la avenida
+        port: 90, // z a partir de la cual el barrio es portuario
+        districts: {
+            commercial: { kinds: { shops: 6, restaurant: 2, bank: 1, lobby: 1 }, closed: 0.25, awnings: 0.4 },
+            residential: { kinds: { shops: 5, restaurant: 1, lobby: 3, shutters: 1 }, closed: 0.45, awnings: 0.3 },
+            port: { kinds: { shutters: 5, shops: 3, restaurant: 2 }, closed: 0.6, awnings: 0.15 }
+        },
+        // Franjas de rótulo: cada edificio usa dos de estos colores. Apagados, y no en todos los locales, para
+        // que la calle no compita con los letreros de la avenida
+        bands: { share: 0.7, glow: 0.4, colors: ['#8f2f33', '#2c5a7d', '#a8822f', '#3c6b4d', '#6d4a78', '#b9b2a2', '#9a5a34', '#4a5560'] },
+        awnings: ['#b8322a', '#2f6f8f', '#c8a23a', '#3d7a4f', '#8a8f94']
+    },
     ids: { range: [-237, 140], frontage: 4 },
 
     // ── Zona MEDIA: procedural ───────────────────────────────────────
