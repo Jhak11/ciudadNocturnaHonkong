@@ -297,6 +297,7 @@ está completa; I5 e I6 son mejoras.
 | P2 Cortina greybox ↔ noche | G o *Comparar*; se arrastra la línea o se mueve con las flechas | `postprocessing/GreyboxCurtain.js`, `shaders/greybox/` |
 | Hora del día | Panel *Ambiente*: control de 0 a 24 h, avanzar o detener, velocidad y accesos; tecla O: siguiente fase | `config/daytime.js`, `world/DayCycle.js`, `world/Atmosphere.js` |
 | Minimapa del *frustum culling* | V o panel *Ambiente*: en verde lo que se dibuja; en amarillo, lo descartado por lejano; en rojo, lo que queda fuera del cono | `world/helpers/CullingProbe.js`, `ui/CullingMap.js` |
+| Luces de contorno de los edificios | Panel *Ambiente* → *Edificios*: las enciende o las apaga todas; ventanas, letreros y farolas no cambian | `City.setOutlines`, uniform `uOutlinesEnabled` |
 | P3 «Ver sin…» | Panel *Ambiente*: reflejos, bloom, lluvia y niebla, con un aviso que explica cada técnica | `World.setEffect` |
 
 Cambios respecto al plan:

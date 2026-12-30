@@ -73,6 +73,7 @@ export default class UI {
         this.speedButtons = daytime.speeds.map((minutes) => h('button', { 'data-name': minutes, onclick: () => this.state.set('dayMinutes', minutes) }, `${minutes} min`))
         this.weatherButtons = Object.entries(data.weather).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('weather', name) }, label))
         this.qualityButtons = Object.entries(levels).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('quality', name) }, label))
+        this.outlinesButton = h('button', { onclick: () => this.state.toggle('outlines') }, 'Luces de contorno')
         this.blackoutButton = h('button', { onclick: () => this.state.toggle('blackout') }, 'Apagón', key('B'))
         this.combatButton = h('button', { onclick: () => this.state.toggle('combat') }, 'Combate', key('K'))
         this.entranceButton = h('button', { onclick: () => this.state.toggle('entrance') }, 'Ver caminar', key('J'))
@@ -93,6 +94,8 @@ export default class UI {
             h('div', { class: 'ui-grid is-three', role: 'group', 'aria-labelledby': 'ui-speed' }, ...this.speedButtons),
             h('h2', {}, 'Clima'),
             h('div', { class: 'ui-grid' }, ...this.weatherButtons),
+            h('h2', {}, 'Edificios'),
+            h('div', { class: 'ui-grid is-one' }, this.outlinesButton),
             h('h2', {}, 'Sucesos'),
             h('div', { class: 'ui-grid' }, h('button', { onclick: () => this.actions.bolt() }, 'Relámpago', key('R')), this.blackoutButton, this.combatButton, this.entranceButton, this.idleButton),
             h('h2', { id: 'ui-without' }, 'Ver sin…'),
@@ -226,6 +229,7 @@ export default class UI {
         this.qualityButtons.forEach((b) => press(b, b.dataset.name === s.quality))
         this.viewButtons.forEach((b) => press(b, b.dataset.name === s.view))
         this.modeButtons.forEach((b) => press(b, b.dataset.name === s.mode))
+        press(this.outlinesButton, s.outlines)
         press(this.blackoutButton, s.blackout)
         press(this.combatButton, s.combat)
         press(this.entranceButton, s.entrance)

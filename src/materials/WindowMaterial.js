@@ -51,6 +51,7 @@ export default class WindowMaterial extends THREE.MeshStandardMaterial {
             // ?windowDebug=1…4 abre directamente una vista de depuración
             uWindowDebug: { value: Number(new URLSearchParams(window.location.search).get('windowDebug') ?? 0) },
             uBlackout: { value: new THREE.Vector3(-15, 20, 0) },
+            uOutlinesEnabled: { value: 1 },
             uOutlineEnergy: { value: 1 }, // hora (City.setLight)
             uOutlineIntensity: { value: 1.2 } // más alto, el tone mapping lo lleva a blanco y se pierde el color
         }
@@ -85,12 +86,17 @@ export default class WindowMaterial extends THREE.MeshStandardMaterial {
      * con el mismo código. Como onBeforeCompile cambia el código, hay que distinguirlo.
      */
     customProgramCacheKey() {
-        return 'window-material-v5'
+        return 'window-material-v6'
     }
 
     /** Activa o desactiva las ventanas sin recompilar (uniform, no #define). */
     set windowsEnabled(enabled) {
         this.uniforms.uWindowsEnabled.value = enabled ? 1 : 0
+    }
+
+    /** Enciende o apaga los contornos LED, también sin recompilar. */
+    set outlinesEnabled(enabled) {
+        this.uniforms.uOutlinesEnabled.value = enabled ? 1 : 0
     }
 
     update(elapsed) {

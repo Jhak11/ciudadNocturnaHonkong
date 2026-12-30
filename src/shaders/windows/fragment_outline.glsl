@@ -1,6 +1,7 @@
 // ── Contorno LED de los edificios ──────────────────────────────────
 // Una línea de luz a menos de unos centímetros del borde de cada cara. No hay geometría: la posición
 // del fragmento en metros ya dice a qué distancia está del borde.
+uniform float uOutlinesEnabled;  // botón «Luces de contorno»: 0 = la ciudad sin ellas
 uniform float uOutlineEnergy;    // según la hora
 uniform float uOutlineIntensity;
 flat varying vec4 vOutline;      // color · modo: estilo (1 aristas, 2 cornisa, 3 plantas) + 10 × movimiento
@@ -13,7 +14,7 @@ float ledLine(float distanceToEdge, float pixel) {
 
 vec3 buildingOutline() {
     vec3 pixel = fwidth(vFacadePosition); // fuera de los if: las derivadas lo exigen
-    float energy = uOutlineEnergy * uOutlineIntensity * uWindowsEnabled;
+    float energy = uOutlineEnergy * uOutlineIntensity * uOutlinesEnabled * uWindowsEnabled;
     vec3 normal = floor(vFacadeNormal + 0.5);
     if (vOutline.w < 0.5 || energy <= 0.0 || normal.y < -0.5) return vec3(0.0);
 

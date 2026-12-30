@@ -198,6 +198,11 @@ export default class City extends THREE.EventDispatcher {
         props.foliage.color.setScalar(1 + (light.land - 1) * 0.4)
     }
 
+    /** Contornos LED de los edificios. Sin ellos la ciudad queda con ventanas, letreros y farolas. */
+    setOutlines(on) {
+        this.windowMaterial.outlinesEnabled = on
+    }
+
     /** @param {{ interiors: boolean }} quality  config/quality.js */
     setQuality({ interiors }) {
         this.windowMaterial.uniforms.uWindowDetail.value = interiors ? 1 : 0
