@@ -6,6 +6,8 @@
  *   - IDs de edificio (y avisa si no coinciden con la tabla de docs/PLAN_DETALLES.md §4.2)
  *   - secciones y cruces detectados
  *   - elementos por tipo y por sección, y los descartados por la rejilla de ocupación
+ *   - calles secundarias: tramos, cruces, y farolas o marcas mal colocadas (dentro de un edificio, en el mar…)
+ *   - reparto de tipologías de ventana y vecinos que la repiten
  */
 import cityPlan from '../src/config/cityPlan.js'
 import config from '../src/config/config.js'
@@ -13,6 +15,8 @@ import streetscape from '../src/config/streetscape.js'
 import m from '../src/config/measurements.js'
 import CityPlanner from '../src/world/city/layout/CityPlanner.js'
 import StreetscapePlanner from '../src/world/streetscape/placement/StreetscapePlanner.js'
+import SideStreetPlanner from '../src/world/streetscape/placement/SideStreetPlanner.js'
+import { pointInPolygon } from '../src/utils/polyline.js'
 
 const hero = config.camera.presets.hero
 const layout = new CityPlanner(cityPlan, { position: hero.position, target: hero.target, fov: hero.fov, aspect: 16 / 9 }).generate()
@@ -65,3 +69,35 @@ for (const p of result.placements.filter((p) => /^(H\d|A[ID]-)/.test(p.label))) 
 console.log('\n── Planta baja, fachada y azotea por ID ──')
 for (const [id, types] of Object.entries(dressed)) console.log(id.padEnd(6), Object.entries(types).map(([k, n]) => `${k} ${n}`).join(', '))
 console.log('Rótulos con texto:', result.signs.map((s) => s.text).join(' · '))
+
+// ── Calles secundarias ──
+const planner = new SideStreetPlanner(layout, streetscape.sideStreets, m, cityPlan.seed + 4)
+const streets = planner.generate()
+const inside = (x, z, [x0, z0, x1, z1], margin = 0) => x > x0 - margin && x < x1 + margin && z > z0 - margin && z < z1 + margin
+const ground = layout.buildings.flatMap((b) => b.masses.filter((mass) => mass.y < 3).map((mass) => mass.rect))
+const posts = streets.placements.filter((p) => p.type === 'lamp')
+const count = (list, test) => list.filter(test).length
+const byMaterial = Object.groupBy(streets.markings, (k) => k.material)
+console.log('\n── Calles secundarias ──')
+console.log(`Tramos ${planner.network.segments.length} · cruces ${planner.network.crossings.length} · farolas ${posts.length}`)
+console.log('Marcas:', Object.entries(byMaterial).map(([k, list]) => `${k} ${list.length}`).join(', '))
+console.log('Farolas dentro de un edificio:', count(posts, (p) => ground.some((rect) => inside(p.x, p.z, rect, 0.2))))
+console.log('Farolas fuera de una acera:', count(posts, (p) => !layout.blocks.some(({ rect }) => inside(p.x, p.z, rect))))
+console.log('Marcas sobre una acera:', count(streets.markings, (k) => layout.blocks.some(({ rect }) => k.x + k.w / 2 > rect[0] + 0.01 && k.x - k.w / 2 < rect[2] - 0.01 && k.z + k.d / 2 > rect[1] + 0.01 && k.z - k.d / 2 < rect[3] - 0.01)))
+console.log('Fuera de tierra firme:', count([...posts, ...streets.markings], (p) => !pointInPolygon([p.x, p.z], layout.coast.land)))
+
+// ── Ventanas ──
+const towers = layout.buildings.filter((b) => b.typology && b.zone !== 'skyline')
+const byWindow = Object.groupBy(towers, (b) => Object.keys(config.facades.windows).find((k) => config.facades.windows[k].type === b.typology.type && !config.facades.windows[k].storefront))
+console.log('\n── Tipologías de ventana ──')
+console.log(Object.entries(byWindow).map(([k, list]) => `${k} ${list.length}`).join(', '))
+const gap = (a, b) => Math.max(a[0] - b[2], b[0] - a[2], a[1] - b[3], b[1] - a[3], 0)
+let pairs = 0
+let repeated = 0
+for (let i = 0; i < towers.length; i++)
+    for (let j = i + 1; j < towers.length; j++) {
+        if (gap(towers[i].masses[0].rect, towers[j].masses[0].rect) > 5) continue
+        pairs++
+        if (towers[i].typology.type === towers[j].typology.type) repeated++
+    }
+console.log(`Vecinos en la misma manzana con la misma ventana: ${repeated} de ${pairs}`)

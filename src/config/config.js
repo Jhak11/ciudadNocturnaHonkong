@@ -69,6 +69,8 @@ const config = {
         tramStop: '#c9c2b0',
         roadLine: '#d8d8d8',
         crosswalk: '#d8d8d8', // amarillo en el look nocturno (como en la referencia)
+        patch: '#404449', // asfalto reparado
+        manhole: '#2e3034',
         // Mar y frente marítimo
         sea: '#5b7d93',
         promenade: '#8f8b80',
@@ -220,6 +222,8 @@ const config = {
                 tramStop: '#b9b2a2',
                 roadLine: '#cfcbc2',
                 crosswalk: '#d9b04a',
+                patch: '#2a2927',
+                manhole: '#1b1a19',
                 sea: '#0f1a22',
                 promenade: '#5f5b54',
                 quay: '#4b4a47',

@@ -134,6 +134,17 @@ const streetscape = {
         S0: []
     },
 
+    // ── Calles secundarias de toda la ciudad (SideStreetPlanner) ───────
+    // Con mesura: acompañan a la avenida, no compiten con ella
+    sideStreets: {
+        avenueClear: 26, // m desde la avenida: su bocacalle ya está vestida
+        line: { dash: 3, every: 9, width: 0.15, margin: 8 }, // margin: libre junto al cruce (paso y detención)
+        crosswalk: { gap: 1, width: 3, stop: { gap: 1.4, width: 0.35 } },
+        patch: { chance: 0.4, long: [2, 7], wide: [1.2, 2.4] },
+        manhole: { chance: 0.6, size: 0.8 },
+        lamps: { spacing: 36, setback: 0.6, pool: { radius: 8, color: '#ffc58f', glow: 0.16 } }
+    },
+
     // ── Litoral: paseo, muelles, puerto y rompeolas (WaterfrontPlanner) ─
     // offset: metros desde el borde del agua hacia tierra; cada tipo tiene su franja
     waterfront: {

@@ -84,6 +84,8 @@ export default class City extends THREE.EventDispatcher {
             // Marcas viales: pintura iluminada por las farolas (antes, MeshBasic: brillaba sola)
             roadLine: wet(c.roadLine, { wet: 0.8, puddles: 0.35 }, 0.6),
             crosswalk: wet(c.crosswalk, { wet: 0.8, puddles: 0.35 }, 0.6),
+            patch: wet(c.patch, { wet: 0.9, puddles: 0.2 }),
+            manhole: wet(c.manhole, { wet: 1 }, 0.5),
             // Frente marítimo (greybox del mar)
             promenade: wet(c.promenade, { wet: 0.7, puddles: 0.15 }),
             quay: wet(c.quay, { wet: 0.9, puddles: 0.3 }),
@@ -204,7 +206,7 @@ export default class City extends THREE.EventDispatcher {
     /** Materiales que reflejan el environment map (Fase 6). */
     get reflectiveMaterials() {
         const m = this.materials
-        return [m.ground, m.sidewalk, m.promenade, m.quay, m.median, m.tramLane, m.trackBed, m.roadLine, m.crosswalk, m.rail, m.railing, m.lampPost, ...this.propLibrary.reflectiveMaterials]
+        return [m.ground, m.sidewalk, m.promenade, m.quay, m.median, m.tramLane, m.trackBed, m.roadLine, m.crosswalk, m.patch, m.manhole, m.rail, m.railing, m.lampPost, ...this.propLibrary.reflectiveMaterials]
     }
 
     /**

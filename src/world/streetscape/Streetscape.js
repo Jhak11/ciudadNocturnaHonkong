@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import StreetscapePlanner from './placement/StreetscapePlanner.js'
 import WaterfrontPlanner from './placement/WaterfrontPlanner.js'
+import SideStreetPlanner from './placement/SideStreetPlanner.js'
 import streetscapeData from '../../config/streetscape.js'
 import m from '../../config/measurements.js'
 
@@ -13,7 +14,8 @@ import m from '../../config/measurements.js'
  *   PropLibrary (geometría/material)   →  un InstancedMesh por PARTE de cada tipo
  *   marcas viales                      →  rectángulos fusionados en un mesh por material
  *
- * El litoral (WaterfrontPlanner) añade sus elementos a las mismas listas.
+ * El litoral (WaterfrontPlanner) y las calles secundarias (SideStreetPlanner) añaden sus elementos a
+ * las mismas listas.
  *
  * Mismo esquema que los edificios: decidir dónde (datos) y dibujar (Three.js) están separados.
  * Visibilidad por look: farolas → look.streetLights · barandillas → siempre (dan la escala también
@@ -31,8 +33,9 @@ const GLOW = new Set(['lantern', 'shopfront', 'mast', 'lampDouble', 'signBand'])
 const LAYER_OF = { lamp: 'lamps', lightPool: 'lamps', railing: 'railings', crane: 'volumes', container: 'volumes', ship: 'volumes', boat: 'volumes', wheel: 'volumes', tetrapod: 'volumes' }
 
 /**
- * Detalles pequeños: a más de N metros miden uno o dos píxeles y no se dibujan. En el litoral, además,
- * se parten en sectores para que el corte (y el frustum culling) actúe por trozos.
+ * Detalles pequeños: a más de N metros miden uno o dos píxeles y no se dibujan. Además se parten en
+ * sectores (el litoral a lo largo de x; la avenida, de z) para que el corte y el frustum culling actúen
+ * por trozos: con una sola malla por tipo, ver un banco obligaría a dibujar los de toda la avenida.
  */
 const DRAW_DISTANCE = {
     tree: 900,
@@ -40,7 +43,11 @@ const DRAW_DISTANCE = {
     signalPole: 350, vehicleHead: 420, pedHead: 300, keepLeft: 300, acUnit: 380, dish: 380, antenna: 600, shutter: 450, awning: 450,
     car: 450, taxi: 450, van: 450, bus: 650, tram: 650, waterTank: 600, stall: 450, stool: 220
 }
-const SECTOR = 300 // m
+const SECTOR = 300 // m, litoral
+// Calles secundarias: farolas por cuadros de la planta; más allá de `lamp` metros queda su mancha de luz
+const STREETS = { size: 350, lamp: 600 }
+// La escena principal (z −237…230) cabe entera en un sector: partirla por la mitad solo sumaría draw calls
+const AVENUE_SECTOR = { size: 500, start: -250 }
 
 export default class Streetscape {
     /**
@@ -64,7 +71,8 @@ export default class Streetscape {
         this.result = new StreetscapePlanner(layout, plan, streetscapeData, m).generate()
         this.sections = this.result.sections
         const waterfront = new WaterfrontPlanner(layout, streetscapeData.waterfront, m, plan.seed + 3).generate()
-        for (const key of ['placements', 'lamps', 'signs', 'markings']) this.result[key].push(...waterfront[key])
+        const streets = new SideStreetPlanner(layout, streetscapeData.sideStreets, m, plan.seed + 4).generate()
+        for (const key of ['placements', 'lamps', 'signs', 'markings']) this.result[key].push(...waterfront[key], ...(streets[key] ?? []))
 
         /** Posiciones de las cabezas de farola (para las luces reales de Lighting). */
         this.lamps = this.result.lamps.map((p) => new THREE.Vector3(...p))
@@ -79,7 +87,15 @@ export default class Streetscape {
     #buildInstances() {
         // Un InstancedMesh se dibuja entero o nada (Three.js solo comprueba su esfera envolvente). Si el
         // litoral compartiera mesh con la avenida, se dibujaría también al mirar hacia la ciudad
-        const keyOf = (p) => (p.label !== 'Litoral' ? p.type : DRAW_DISTANCE[p.type] ? `${p.type}|${Math.floor(p.x / SECTOR)}` : `${p.type}|litoral`)
+        const isCoast = (p) => p.label === 'Litoral'
+        const isStreetLamp = (p) => p.label === 'Calles' && p.type === 'lamp'
+        const keyOf = (p) => {
+            if (isStreetLamp(p)) return `lamp|calles ${Math.floor(p.x / STREETS.size)},${Math.floor(p.z / STREETS.size)}`
+            const zone = isCoast(p) ? 'litoral' : 'ciudad'
+            if (!DRAW_DISTANCE[p.type]) return `${p.type}|${zone}`
+            const sector = isCoast(p) ? p.x / SECTOR : (p.z - AVENUE_SECTOR.start) / AVENUE_SECTOR.size
+            return `${p.type}|${zone} ${Math.floor(sector)}`
+        }
         const groups = Map.groupBy(this.result.placements, keyOf)
         const matrix = new THREE.Matrix4()
         const position = new THREE.Vector3()
@@ -93,13 +109,14 @@ export default class Streetscape {
             const { type } = list[0]
             const parts = this.library.types[type]
             if (!parts) continue
-            const layer = this.layers[(key.includes('|') && GLOW.has(type) ? 'glow' : LAYER_OF[type]) ?? 'props']
+            const layer = this.layers[(isCoast(list[0]) && GLOW.has(type) ? 'glow' : LAYER_OF[type]) ?? 'props']
             // Semáforos: grupo y desfase por instancia para el shader de las lentes
             const signal = list[0].data?.group !== undefined
             for (const part of parts) {
                 const mesh = new THREE.InstancedMesh(part.geometry, part.material, list.length)
                 mesh.name = `${key} · ${part.name}`
-                mesh.castShadow = part.castShadow
+                mesh.userData.group = key // sus partes se descartan juntas (helpers/CullingProbe)
+                mesh.castShadow = part.castShadow && !isStreetLamp(list[0]) // un poste fino en una calle lateral: no se nota
                 mesh.receiveShadow = true
                 list.forEach((p, i) => {
                     position.set(p.x, p.y, p.z)
@@ -121,7 +138,8 @@ export default class Streetscape {
                 mesh.computeBoundingSphere()
                 layer.add(mesh)
                 this.meshes.push(mesh)
-                if (DRAW_DISTANCE[type]) this.distant.push({ mesh, limit: DRAW_DISTANCE[type] })
+                const limit = isStreetLamp(list[0]) ? STREETS.lamp : DRAW_DISTANCE[type]
+                if (limit) this.distant.push({ mesh, limit })
             }
         }
     }
