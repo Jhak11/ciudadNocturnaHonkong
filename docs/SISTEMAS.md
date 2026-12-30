@@ -26,12 +26,16 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Costa: polilínea + perfiles barridos | 2 (mar) | `layout/CoastLine.js`, `city/Waterfront.js`, `utils/polyline.js` | ríos, canales, muros, viaductos: todo lo que siga una línea |
 | Proxies de entidades | 2 | `world/entities/EntityProxy.js` | reservar espacio a cualquier modelo futuro |
 | Instanciado | 3 | `city/BuildingInstances.js`, `streetscape/Streetscape.js` | cualquier objeto repetido (coches, gotas, antenas) |
-| Looks (perfiles de aspecto) | 4 | `config.looks`, `World.applyLook` | modos día/noche/tormenta, comparar con el greybox |
+| Looks (perfiles de aspecto) | 4 | `config.looks`, `World.applyLook` | tratamientos distintos, como el greybox. La hora y el clima **no** son looks: `applyLook` recompila |
 | Iluminación que sigue a la cámara | 4 | `environment/Lighting.js` | cualquier conjunto grande de luces "falsas" |
 | Ampliar MeshStandardMaterial (`onBeforeCompile`) | 5, 6, 7 | `materials/*.js`, `shaders/` | cualquier efecto de superficie que deba conservar PBR, sombras y niebla |
 | Biblioteca GLSL | 5, 6 | `shaders/includes/` | ruido y azar en todos los shaders |
 | Atributos por instancia | 5 | `BuildingInstances.js`, `shaders/windows/` | variar cada copia de un InstancedMesh en el shader |
 | Environment map capturado | 6 | `environment/Reflections.js` | reflejos en el Jaeger (metal), charcos, cristales |
+| Luz propia de cada edificio y contornos LED | — | `city/layout/BuildingLights.js`, `shaders/windows/fragment_outline.glsl`, `config.facades.lights` y `outlines` | dar a un edificio su `light` u `outline` en `cityPlan.hero`; líneas de luz sin geometría |
+| Reparto de ventanas sin repetir entre vecinos | — | `city/layout/WindowStyles.js`, `config.facades.styles` | añadir una tipología: una rama en `fragment_shapes.glsl`, su ficha en `windows` y su nombre en `styles` |
+| Interior falso tras las ventanas (interior mapping) | — | `shaders/windows/fragment_interior.glsl`, `interiors` en `config/quality.js` | escaparates, cabinas del ferri: profundidad sin triángulos |
+| Calles secundarias | — | `city/layout/StreetNetwork.js`, `streetscape/placement/SideStreetPlanner.js`, `config/streetscape.js` → `sideStreets` | recorrer tramos y cruces para coches, mobiliario o tráfico |
 | Letreros desde datos + CanvasTexture | 7 | `city/NeonSign.js`, `city/Signage.js` | cualquier texto o imagen generada en el navegador |
 | Post-procesado (bloom) | 8 | `postprocessing/PostProcessing.js` | cualquier efecto de pantalla (viñeta, grano, aberración) |
 | Partículas en GPU | 9 | `environment/Rain.js`, `shaders/rain/` | nieve, chispas, ceniza, polvo |
@@ -42,9 +46,12 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | IDs de edificio + overrides | 11 | `layout/BuildingIds.js`, `cityPlan.buildingOverrides` | personalizar un edificio concreto sin tocar la semilla |
 | Estado animado en el shader (semáforos) | 11 | `materials/SignalMaterial.js`, `shaders/signals/` | luces intermitentes, letreros que parpadean, alarmas |
 | Caminar con colisiones | — | `world/WalkMap.js`, `core/WalkNavigation.js` | cualquier personaje que deba moverse por la ciudad |
+| Hora del día (15 fases) | — | `config/daytime.js`, `world/DayCycle.js`, `world/Atmosphere.js` | otra fase es un bloque de datos; comprobar con `tools/day-report.mjs` |
+| Cielo compartido por shaders | — | `materials/skyUniforms.js`, `shaders/includes/sky.glsl` | cualquier material que deba reflejar el cielo sin environment map |
 | Clima, relámpagos y apagón | — | `world/Atmosphere.js`, `config/interaction.js` | un clima nuevo es una línea de datos |
 | Estado e interfaz | — | `state/`, `interaction/`, `ui/` | cualquier control nuevo: escribe en `SceneState` |
 | Comparador de fases | — | `postprocessing/GreyboxCurtain.js` | enseñar dos tratamientos de la misma escena sin recompilar |
+| Minimapa del *frustum culling* | — | `helpers/CullingProbe.js`, `ui/CullingMap.js` | enseñar o depurar qué dibuja la cámara |
 | Sonido sintetizado | — | `audio/Soundscape.js` | efectos con posición, sin archivos |
 | Validación | 2–11 | `tools/compare-regions.py`, `Renderer.benchmark` | comprobar regresiones y coste |
 
@@ -188,6 +195,10 @@ El recorte por frame lo sigue haciendo Three.js (`frustumCulled`) objeto a objet
 
 **Coste a tener en cuenta.** Un InstancedMesh se recorta como un único objeto: si una copia es
 visible, se dibujan todas. Menos draw calls a cambio de más triángulos.
+
+**Sectores.** Por eso `Streetscape` parte los detalles pequeños en una malla por tipo y sector: el litoral cada 300 m
+en x y la avenida cada 500 m en z, con la escena principal entera en uno. Los sectores lejanos no se dibujan
+(`DRAW_DISTANCE`). La tecla **V** lo enseña en directo.
 
 **Reutilizar.** Patrón para cualquier objeto repetido:
 

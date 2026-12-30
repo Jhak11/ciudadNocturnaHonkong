@@ -154,6 +154,7 @@ Proyecto3DPacificRim/
 ├── PROYECTO.md                 # Este documento
 ├── docs/
 │   ├── METODOLOGIA_GREYBOX.md  # Metodología de la Fase 2: camera match, zonas, masas, validación
+│   ├── METODOLOGIA_DIA_NOCHE.md   # Ciclo de 24 h: sol, sombras, vidrio que refleja el cielo
 │   ├── METODOLOGIA_MAR.md         # Mar realista: olas, reflejo, Fresnel, espuma y coste
 │   ├── METODOLOGIA_GREYBOX_MAR.md # Mar y litoral: costa asimétrica, volúmenes, detalle e iluminación
 │   ├── RENDIMIENTO.md          # Fase 3: draw calls, instanciado, medición y contrapartidas
@@ -175,7 +176,7 @@ Proyecto3DPacificRim/
     ├── main.js                 # Crea el Engine con el canvas y, encima, la interacción (Experience)
     ├── interaction/            # Experience (conecta escena e interfaz), Picker (ratón), Shortcuts (teclas)
     ├── state/SceneState.js     # Lo que la persona ha elegido; emite 'change'
-    ├── ui/                     # Interfaz HTML/CSS: vistas, modos, panel de ambiente, avisos y ayuda
+    ├── ui/                     # Interfaz HTML/CSS: vistas, modos, panel de ambiente, avisos, ayuda y minimapa (CullingMap)
     ├── audio/Soundscape.js     # Sonido ambiental generado por código (Web Audio)
     ├── style.css               # Canvas a pantalla completa, sin márgenes
     │
@@ -183,6 +184,7 @@ Proyecto3DPacificRim/
     │   ├── config.js           # Motor y herramientas: renderer, presets de cámara (camera match), overlay, colores
     │   ├── measurements.js     # Medidas reales en metros (pisos, calles, podios, personajes)
     │   ├── cityPlan.js         # Plan de la ciudad: trama, zona hero a mano, reglas de la zona media y del horizonte, proxies
+    │   ├── daytime.js          # Las 15 fases del día: hora, colores, luces y energía
     │   └── sources.js          # Lista de assets a cargar: { name, type, path }
     │
     ├── core/                   # El "motor": nada aquí sabe que existe una ciudad
@@ -227,13 +229,17 @@ Proyecto3DPacificRim/
     │   │   │   ├── MidgroundZone.js   # Zona media: lotes y alturas procedurales
     │   │   │   ├── SkylineZone.js     # Horizonte: siluetas dentro del cono de la cámara
     │   │   │   ├── FlankZone.js       # Barrios laterales, más bajos, hacia las colinas
+    │   │   │   ├── StreetNetwork.js   # Calles secundarias como datos: tramos y cruces
+    │   │   │   ├── WindowStyles.js    # Reparte las tipologías de ventana sin repetir entre vecinos
+    │   │   │   ├── BuildingLights.js  # Color de luz y contorno LED de cada edificio
     │   │   │   ├── CoastLine.js       # Costa: polígono de tierra y tramos de orilla
     │   │   │   └── BuildingMassing.js # Regla de las 3 masas: podio → torre → coronación
     │   │   ├── NeonSign.js     # Letrero emisivo (plano + CanvasTexture)
     │   │   ├── Signage.js      # Letreros de cityPlan.signs + PointLights de los grandes (Fase 7)
     │   │   └── StreetProps.js  # Farolas instanciadas (Fase 4); semáforos, coches lejanos (opcional)
     │   │
-    │   ├── Atmosphere.js       # Climas, relámpagos y apagón
+    │   ├── DayCycle.js         # Hora → colores y dirección del sol (lógica pura, sin Three.js)
+    │   ├── Atmosphere.js       # Hora, climas, relámpagos y apagón: el único que los escribe en la escena
     │   ├── WalkMap.js          # Por dónde se puede caminar (colisiones, datos puros)
     │   ├── entities/           # Modelos importados de Blender (y sus volúmenes provisionales)
     │   │   ├── Combat.js       # Modo combate: recorrido, pasos y golpes
@@ -242,6 +248,7 @@ Proyecto3DPacificRim/
     │   │   └── Entity.js       # Un personaje: el .glb si está, su volumen si no
     │   │
     │   └── helpers/
+    │       ├── CullingProbe.js    # Qué mobiliario se dibuja y cuál se descarta (minimapa, tecla V)
     │       └── ScaleReferences.js # Cuadrícula de 10 m, regla vertical, persona, coche, autobús, ejes
     │
     ├── materials/              # Materiales propios (envuelven shaders + uniforms)
@@ -341,7 +348,7 @@ Cada fase deja **algo visible funcionando**, enseña **conceptos concretos** y t
 - **Hacer**: `measurements.js` y `cityPlan.js`; `city/layout/` (planner, trama, zonas, masas); `Building`, `Street`, `Avenue` (8 carriles), `City` con culling por `THREE.Frustum`; `EntityProxy` (robot 79 m, criatura 62 m) con área reservada; `ScaleReferences`; `ReferenceOverlay`; `tools/camera-match.mjs` y `tools/project.mjs`.
 - **Aprender**: grafo de escena, transformaciones, pivote de una caja, cámara estenopeica (FOV, focal en píxeles, horizonte, puntos de fuga), proyección mundo → pantalla (`Vector3.project`), frustum, generación procedimental reproducible.
 - **Entregable**: con el overlay activo, el horizonte, la fuga de la avenida, el podio con su torre, el primer plano y la criatura coinciden con la referencia; el robot está en su sitio con su altura canónica (79 m, 1.4 veces más grande que en la ilustración, por decisión de diseño).
-- **Ampliación (mar)**: `CoastLine`, `Waterfront` y `Sea` cierran el escenario detrás del Kaiju; `FlankZone` y las colinas cierran los lados. `WaterfrontPlanner` añade el detalle y la luz (puerto al oeste; noria, barcos y faro al este). Ver [docs/METODOLOGIA_GREYBOX_MAR.md](docs/METODOLOGIA_GREYBOX_MAR.md).
+- **Ampliación (mar)**: `CoastLine`, `Waterfront` y `Sea` cierran el escenario detrás del Kaiju; `FlankZone` y las colinas cierran los lados. `SideStreetPlanner` viste las calles secundarias. `WaterfrontPlanner` añade el detalle y la luz (puerto al oeste; noria, barcos y faro al este). Ver [docs/METODOLOGIA_GREYBOX_MAR.md](docs/METODOLOGIA_GREYBOX_MAR.md).
 - **Preguntas**: ¿Por qué se escala la geometría con `mesh.scale` y no se crea una geometría nueva por edificio?
 
 ### Fase 3 · Rendimiento: instanciado
