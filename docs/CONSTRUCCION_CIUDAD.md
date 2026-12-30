@@ -40,9 +40,9 @@ gráfica repite un cubo miles de veces y le pinta el detalle con un shader.
 | P1–P4 | Fachadas variadas | Luz propia, contornos LED, español, diez tipos de ventana | `a41457a` | 29 dic |
 | P5 | Calles | Toda la ciudad pintada e iluminada | `541b109` | 29 dic |
 | P6 | Tiendas | Plantas bajas en toda la ciudad | `9407472` | 29 dic |
-| P7 | Formas | Torres en cruz, H, L, U… y azoteas distintas | *sin commit aún* | 29 dic |
-| P8 | Fachadas con volumen | Balcones, miradores, aires, tendederos y bajantes | *sin commit aún* | 29 dic |
-| P9 | Azoteas con vida | Depósitos, climatizadoras, jardineras, antenas y balizas | *sin commit aún* | 29 dic |
+| P7 | Formas | Torres en cruz, H, L, U… y azoteas distintas | `ed82644` | 29 dic |
+| P8 | Fachadas con volumen | Balcones, miradores, aires, tendederos y bajantes | `ed82644` | 29 dic |
+| P9 | Azoteas con vida | Depósitos, climatizadoras, jardineras, antenas y balizas | `ed82644` | 29 dic |
 
 `P1`–`P9` son las propuestas de [PLAN_CIUDAD.md](PLAN_CIUDAD.md).
 
