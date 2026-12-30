@@ -121,6 +121,49 @@ const streetscape = {
         shutteredShare: 0.4 // en 'shops': parte de los locales cerrados (ciudad evacuada)
     },
 
+    // ── Fachadas con volumen en toda la ciudad (FacadePlanner) ─────────
+    // Por tipología de ventana (config.facades.windows[].type). balcony: 'floor' corrido por planta, o la
+    // proporción de vecinos que lo tienen. column: proporción de columnas con mirador. ac, laundry: por ventana
+    facades: {
+        clear: 1, // m libres sobre la planta baja: rótulos y toldos
+        sides: 0.4, // m libres junto a las aristas (ahí va el contorno LED)
+        kits: {
+            0: { ac: 0.24, laundry: 0.03, pipes: true },
+            1: { balcony: 'floor', depth: 1 },
+            5: { ac: 0.22, laundry: 0.03, pipes: true },
+            6: { column: 0.7, depth: 0.5, pipes: true },
+            7: { balcony: 0.5, depth: 0.7, ac: 0.2, pipes: true },
+            9: { ac: 0.24, laundry: 0.04, pipes: true }
+        },
+        podium: { ac: 0.16 },
+        acColors: ['#d8d6d0', '#c4c2bc', '#b0aea8'],
+        cloths: ['#d8d4c8', '#8a9fb0', '#b07a6c', '#a8a07c'],
+        shades: [0.86, 1.08] // cada balcón, algo más claro u oscuro que su pared
+    },
+
+    // ── Azoteas de toda la ciudad (RoofPlanner) ────────────────────────
+    // [mín, máx] por cada 150 m² de azotea; `chance`: probabilidad de que el edificio lo tenga
+    roofs: {
+        margin: 0.7, // m hasta el borde
+        minArea: 24, // m²: más pequeña, se queda vacía
+        homes: {
+            roofTank: { chance: 0.7, amount: [0.6, 1.2] },
+            roofGarden: { chance: 0.35, amount: [2, 5] },
+            duct: { chance: 0.35, amount: [0.5, 1] },
+            roofMast: { chance: 0.5, amount: [0.6, 1.6] },
+            roofDish: { chance: 0.45, amount: [0.6, 1.8] }
+        },
+        office: {
+            chiller: { chance: 0.85, amount: [1.2, 2.6] },
+            duct: { chance: 0.7, amount: [0.8, 1.6] },
+            roofGarden: { chance: 0.15, amount: [2, 4] },
+            roofMast: { chance: 0.25, amount: [0.5, 1] }
+        },
+        most: 5, // por tipo y azotea
+        rail: { chance: 0.4, inset: 0.15 }, // barandilla en lo más alto, si no hay pretil
+        beacon: { minHeight: 75 } // m: a partir de aquí, luz roja en lo más alto
+    },
+
     // ── Composición por sección (sprint D1: S0–S2; el resto, sprint D5) ─
     // rule: 'benches' (pareja de bancos + papelera) · 'planters' (hilera junto al bordillo)
     compositions: {

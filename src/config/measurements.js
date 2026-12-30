@@ -74,7 +74,13 @@ const measurements = {
         acUnit: { width: 0.8, height: 0.5, depth: 0.3 },
         waterTank: { radius: 1.3, height: 2.2, legs: 1.4 },
         antenna: { height: 6, radius: 0.05 },
-        dish: { radius: 0.7 }
+        dish: { radius: 0.7 },
+        // Fachadas y azoteas de toda la ciudad
+        balcony: { height: 1.05 },
+        laundry: { width: 1.5, height: 0.9, depth: 0.7 },
+        chiller: { width: 2.4, height: 1.7, depth: 1.5 },
+        duct: { width: 0.5, height: 0.8 },
+        roofRail: { module: 8, height: 1.05 }
     },
 
     // Dron de carga con reflector (Fase 10, revisión): envergadura entre motores en diagonal

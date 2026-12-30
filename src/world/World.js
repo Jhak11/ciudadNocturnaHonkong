@@ -109,6 +109,12 @@ export default class World {
         this.isBuilt = true
     }
 
+    /** Edificios de dos o tres cajas, o con formas talladas (City.setForms). */
+    setForms(on) {
+        this.city.setForms(on)
+        this.staleReflections = true // el suelo mojado debe reflejar los edificios que se ven
+    }
+
     /**
      * Quita o pone una técnica para ver qué aporta. Nada de esto recompila: son uniforms, intensidades
      * y pasadas que se saltan.
@@ -172,8 +178,8 @@ export default class World {
 
     /** El mar necesita la forma de la costa y saber qué no merece reflejarse. */
     #setSeaCoast() {
-        const { props, railings } = this.city.streetscape.layers
-        this.environment.sea.setCoast(this.city.layout.coast, [this.environment.rain.group, railings, props, this.city.streetscape.markings])
+        const { props, railings, details } = this.city.streetscape.layers
+        this.environment.sea.setCoast(this.city.layout.coast, [this.environment.rain.group, railings, props, details, this.city.streetscape.markings])
     }
 
     /** La lluvia se ilumina con las luces reales: farolas (siguen a la cámara) y letreros grandes. */

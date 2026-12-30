@@ -270,6 +270,22 @@ const cityPlan = {
         bands: { share: 0.7, glow: 0.4, colors: ['#8f2f33', '#2c5a7d', '#a8822f', '#3c6b4d', '#6d4a78', '#b9b2a2', '#9a5a34', '#4a5560'] },
         awnings: ['#b8322a', '#2f6f8f', '#c8a23a', '#3d7a4f', '#8a8f94']
     },
+    // ── Forma de los edificios (layout/BuildingForms y RoofForms). Los números son pesos ──
+    forms: {
+        low: 25, // m: por debajo, bloque bajo
+        shapes: {
+            tower: { cross: 4, H: 2, notched: 2, stepped: 1, plain: 1 }, // vivienda sobre podio
+            office: { stepped: 4, notched: 3, plain: 2 },
+            slab: { L: 3, U: 2, row: 2, stepped: 2, H: 1, plain: 1 },
+            low: { row: 5, L: 2, plain: 2 }
+        },
+        roofs: {
+            homes: { hut: 3, twin: 3, terrace: 4, tiered: 2, flat: 1 },
+            office: { plant: 4, tiered: 3, twin: 2, hut: 1 },
+            wingHut: 0.35, // probabilidad de caseta en la azotea de un ala
+            painted: 0.5 // edificios con las casetas del color de la fachada
+        }
+    },
     ids: { range: [-237, 140], frontage: 4 },
 
     // ── Zona MEDIA: procedural ───────────────────────────────────────

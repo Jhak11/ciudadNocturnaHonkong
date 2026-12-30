@@ -73,6 +73,7 @@ export default class UI {
         this.speedButtons = daytime.speeds.map((minutes) => h('button', { 'data-name': minutes, onclick: () => this.state.set('dayMinutes', minutes) }, `${minutes} min`))
         this.weatherButtons = Object.entries(data.weather).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('weather', name) }, label))
         this.qualityButtons = Object.entries(levels).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('quality', name) }, label))
+        this.formButtons = [[false, 'Antes'], [true, 'Después']].map(([on, label]) => h('button', { onclick: () => this.state.set('forms', on) }, label, on ? key('T') : null))
         this.outlinesButton = h('button', { onclick: () => this.state.toggle('outlines') }, 'Luces de contorno')
         this.blackoutButton = h('button', { onclick: () => this.state.toggle('blackout') }, 'Apagón', key('B'))
         this.combatButton = h('button', { onclick: () => this.state.toggle('combat') }, 'Combate', key('K'))
@@ -95,6 +96,7 @@ export default class UI {
             h('h2', {}, 'Clima'),
             h('div', { class: 'ui-grid' }, ...this.weatherButtons),
             h('h2', {}, 'Edificios'),
+            h('div', { class: 'ui-grid', role: 'group', 'aria-label': 'Forma de los edificios' }, ...this.formButtons),
             h('div', { class: 'ui-grid is-one' }, this.outlinesButton),
             h('h2', {}, 'Sucesos'),
             h('div', { class: 'ui-grid' }, h('button', { onclick: () => this.actions.bolt() }, 'Relámpago', key('R')), this.blackoutButton, this.combatButton, this.entranceButton, this.idleButton),
@@ -198,7 +200,7 @@ export default class UI {
             'section',
             { class: 'ui-help', role: 'dialog', 'aria-label': 'Ayuda', hidden: true },
             h('h2', {}, 'Cómo explorar la ciudad'),
-            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['O', 'Siguiente fase del día'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['V', 'Ver qué dibuja la cámara'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
+            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['O', 'Siguiente fase del día'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['V', 'Ver qué dibuja la cámara'], ['T', 'Edificios: antes y después'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
             this.closeHelp
         ))
     }
@@ -229,6 +231,7 @@ export default class UI {
         this.qualityButtons.forEach((b) => press(b, b.dataset.name === s.quality))
         this.viewButtons.forEach((b) => press(b, b.dataset.name === s.view))
         this.modeButtons.forEach((b) => press(b, b.dataset.name === s.mode))
+        this.formButtons.forEach((b, i) => press(b, s.forms === Boolean(i)))
         press(this.outlinesButton, s.outlines)
         press(this.blackoutButton, s.blackout)
         press(this.combatButton, s.combat)

@@ -9,6 +9,7 @@ import PropLibrary from '../streetscape/PropLibrary.js'
 import Signage from './Signage.js'
 import Building from './Building.js'
 import BuildingInstances from './BuildingInstances.js'
+import FacadeColors from './layout/FacadeColors.js'
 import WindowTypology from './layout/WindowTypology.js'
 import WindowMaterial from '../../materials/WindowMaterial.js'
 import WetAsphaltMaterial from '../../materials/WetAsphaltMaterial.js'
@@ -113,34 +114,14 @@ export default class City extends THREE.EventDispatcher {
 
         // Un único material para todos los edificios instanciados; vive mientras viva la ciudad
         this.windowMaterial = new WindowMaterial()
-    }
-
-    /** Hash FNV-1a de un texto → [0, 1). Mismo nombre, mismo color, sea cual sea la semilla. */
-    static #hash(text) {
-        let h = 2166136261
-        for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 16777619)
-        return (h >>> 0) / 4294967296
-    }
-
-    /** Albedo (hex sRGB) de una masa en el modo 'realista'. */
-    #facadeHex(mass, spec) {
-        const f = config.facades
-        const pick = (list, salt) => list[Math.floor(City.#hash(spec.name + salt) * list.length)]
-        if (mass.role === 'crown' || mass.role === 'spire') return pick(f.crown, 'c')
-        if (spec.facade) return spec.facade
-        if (mass.role === 'podium') return pick(f.podium, 'p')
-        return pick(this.#isOffice(spec) ? f.office : f.residential, 't')
-    }
-
-    #isOffice(spec) {
-        return City.#hash(spec.name + 'o') < (config.facades.officeChance[spec.zone] ?? 0)
+        this.forms = true // formas talladas (setForms)
     }
 
     /** Tipología de ventanas de una masa (config.facades.windows), o null si no tiene. */
     #windowsFor = (mass, spec) => WindowTypology.of(mass, spec)
 
     #facade(mass, spec) {
-        const hex = this.#facadeHex(mass, spec)
+        const hex = FacadeColors.of(mass, spec)
         if (!this.facadeCache.has(hex)) {
             this.facadeCache.set(hex, { color: new THREE.Color(hex), material: new THREE.MeshStandardMaterial({ color: hex, roughness: 0.85 }) })
         }
@@ -187,7 +168,7 @@ export default class City extends THREE.EventDispatcher {
         this.windowMaterial.uniforms.uOutlineEnergy.value = light.neon * (1 - 0.85 * light.day)
         const m = this.materials
         const props = this.propLibrary.materials
-        const emissive = [[m.lampHead, 0.12], [m.edgeLight, 0.2], [props.glow, 0.25], [props.signBand, 1], [props.shopfront, 0.3], [props.keepLeftSign, 0.5], [props.lightPool, 0]]
+        const emissive = [[m.lampHead, 0.12], [m.edgeLight, 0.2], [props.glow, 0.25], [props.signBand, 1], [props.shopfront, 0.3], [props.keepLeftSign, 0.5], [props.lightPool, 0], [props.warning, 0.3]]
         for (const [material, inDaylight] of emissive) {
             material.userData.fullColor ??= material.color.clone()
             material.color.copy(material.userData.fullColor).multiplyScalar(Math.max(light.lamps * power, inDaylight * light.day))
@@ -198,12 +179,32 @@ export default class City extends THREE.EventDispatcher {
         props.foliage.color.setScalar(1 + (light.land - 1) * 0.4)
     }
 
+    /**
+     * Forma de los edificios: las cajas del greybox o las talladas (layout/BuildingForms). Las dos están en la
+     * GPU desde el principio: cambiar es mostrar una y ocultar la otra.
+     */
+    setForms(on) {
+        this.forms = on
+        this.showForms(on)
+    }
+
+    /** Lo mismo, solo para este dibujo (GreyboxCurtain). @returns {boolean} lo que se veía antes */
+    showForms(on) {
+        const { variants } = this
+        if (!variants) return on
+        const before = this.instances === variants.forms
+        this.instances = on ? variants.forms : variants.boxes // la que usan el ratón y el comparador
+        for (const variant of Object.values(variants)) variant.mesh.visible = variant === this.instances
+        this.streetscape?.setDetails(on) // balcones y azoteas cuelgan de las formas talladas: con las cajas flotarían
+        return before
+    }
+
     /** Contornos LED de los edificios. Sin ellos la ciudad queda con ventanas, letreros y farolas. */
     setOutlines(on) {
         this.windowMaterial.outlinesEnabled = on
     }
 
-    /** @param {{ interiors: boolean, shops: number }} quality  config/quality.js */
+    /** @param {{ interiors: boolean, shops: number, facades: number, roofs: number }} quality  config/quality.js */
     setQuality(quality) {
         this.quality = quality
         this.windowMaterial.uniforms.uWindowDetail.value = quality.interiors ? 1 : 0
@@ -279,8 +280,10 @@ export default class City extends THREE.EventDispatcher {
 
         const visible = this.layout.buildings.filter(isVisible)
         if (this.instanced) {
-            this.instances = new BuildingInstances(visible, this.#colorFor, this.#windowsFor, this.windowMaterial)
-            this.group.add(this.instances.mesh)
+            const instancesOf = (massesOf) => new BuildingInstances(visible, this.#colorFor, this.#windowsFor, this.windowMaterial, massesOf)
+            this.variants = { boxes: instancesOf((spec) => spec.masses), forms: instancesOf((spec) => spec.forms ?? spec.masses) }
+            this.group.add(this.variants.boxes.mesh, this.variants.forms.mesh)
+            this.showForms(this.forms)
         } else {
             this.buildings = visible.map((spec) => {
                 const building = new Building(spec, this.#materialFor)
@@ -300,6 +303,7 @@ export default class City extends THREE.EventDispatcher {
 
         // Mobiliario (Fase 11): después del traverse, porque cada parte decide si proyecta sombra
         this.streetscape = new Streetscape(this.layout, this.params, this.propLibrary, this.materials)
+        this.streetscape.setDetails(this.instanced && this.forms)
         if (this.quality) this.streetscape.setQuality(this.quality)
         if (this.look) {
             this.streetscape.setLook(this.look)
@@ -352,7 +356,7 @@ export default class City extends THREE.EventDispatcher {
     /** Cambia el color de cada masa según el modo ('realista', 'masas' o 'zonas'). */
     setColorMode(mode) {
         this.colorMode = mode
-        this.instances?.setColors(this.#colorFor)
+        for (const variant of Object.values(this.variants ?? {})) variant.setColors(this.#colorFor)
         for (const building of this.buildings ?? []) {
             building.group.children.forEach((mesh, i) => {
                 mesh.material = this.#materialFor(building.spec.masses[i], building.spec)
@@ -369,9 +373,9 @@ export default class City extends THREE.EventDispatcher {
         Streetscape.disposeOverlay(this.idsOverlay)
         this.sectionsOverlay = this.idsOverlay = null
         this.signage?.dispose()
-        this.instances?.dispose()
+        for (const variant of Object.values(this.variants ?? {})) variant.dispose()
         this.group?.removeFromParent()
-        this.instances = null
+        this.instances = this.variants = null
         this.buildings = []
     }
 

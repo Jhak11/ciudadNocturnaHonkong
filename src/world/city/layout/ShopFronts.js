@@ -1,3 +1,4 @@
+import Random from '../../../utils/Random.js'
 import WindowTypology from './WindowTypology.js'
 
 /**
@@ -20,7 +21,7 @@ export default class ShopFronts {
             if (!faces.length) continue
             const hash = (salt) => WindowTypology.hash(spec.name + salt)
             const district = data.districts[ShopFronts.#district(rect, data)]
-            const kind = ShopFronts.#weighted(district.kinds, hash('negocio'))
+            const kind = Random.weighted(district.kinds, hash('negocio'))
             spec.shops = {
                 kind,
                 faces,
@@ -47,13 +48,5 @@ export default class ShopFronts {
     static #district([x0, z0, x1, z1], { port, commercial }) {
         if ((z0 + z1) / 2 > port && Math.abs(x0 + x1) / 2 > commercial) return 'port'
         return Math.abs(x0 + x1) / 2 < commercial ? 'commercial' : 'residential'
-    }
-
-    /** Elige una clave según su peso; `roll` va de 0 a 1. */
-    static #weighted(weights, roll) {
-        const entries = Object.entries(weights)
-        let left = roll * entries.reduce((sum, [, weight]) => sum + weight, 0)
-        for (const [key, weight] of entries) if ((left -= weight) < 0) return key
-        return entries[0][0]
     }
 }

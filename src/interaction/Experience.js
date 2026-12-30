@@ -18,7 +18,7 @@ export default class Experience {
     constructor(engine) {
         this.engine = engine
         this.camera = engine.camera
-        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', quality: savedQuality(), outlines: true, blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, minimap: false, cycle: false, dayMinutes: daytime.speeds[1], split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
+        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', quality: savedQuality(), outlines: true, forms: true, blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, minimap: false, cycle: false, dayMinutes: daytime.speeds[1], split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
         this.ui = new UI(this.state, {
             travel: (preset) => this.camera.travelTo(preset),
             mode: (mode) => this.#setMode(mode),
@@ -53,6 +53,10 @@ export default class Experience {
                 engine.world.setQuality(levels[name])
                 saveQuality(name)
                 ui.toast(`Calidad gráfica: ${levels[name].label.toLowerCase()}`)
+            },
+            forms: (on) => {
+                engine.world.setForms(on)
+                ui.toast(on ? 'Después: edificios con formas propias' : 'Antes: edificios de dos o tres cajas')
             },
             outlines: (on) => {
                 engine.world.city.setOutlines(on)
@@ -150,6 +154,7 @@ export default class Experience {
             KeyJ: () => state.toggle('entrance'),
             KeyI: () => state.toggle('idle'),
             KeyG: () => state.toggle('curtain'),
+            KeyT: () => state.toggle('forms'),
             KeyV: () => state.toggle('minimap'),
             KeyM: () => state.toggle('sound'),
             KeyH: () => state.toggle('hidden'),

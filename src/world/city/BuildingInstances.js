@@ -33,11 +33,12 @@ export default class BuildingInstances {
      * @param {(mass, spec) => THREE.Color} colorFor
      * @param {(mass, spec) => object|null} windowsFor  tipología de config.facades.windows (null = sin ventanas)
      * @param {THREE.Material} material  compartido entre reconstrucciones (la GUI lo controla)
+     * @param {(spec) => object[]} massesOf  qué cajas de cada edificio se dibujan
      */
-    constructor(specs, colorFor, windowsFor, material) {
+    constructor(specs, colorFor, windowsFor, material, massesOf = (spec) => spec.masses) {
         // Lista plana: instanceId → { spec, mass }. Sirve para recolorear y, con Raycaster
         // (que devuelve intersection.instanceId), para saber qué edificio se ha tocado.
-        this.items = specs.flatMap((spec, index) => spec.masses.map((mass) => ({ spec, mass, index })))
+        this.items = specs.flatMap((spec, index) => massesOf(spec).map((mass) => ({ spec, mass, index })))
 
         // Geometría propia (24 vértices): los atributos de instancia no deben ir en la caja
         // compartida, que también usan los meshes del modo sin instanciar.
@@ -80,7 +81,7 @@ export default class BuildingInstances {
             const w = windowsFor(mass, spec)
             if (!w) return // alto de piso 0 → el shader no dibuja ventanas
             windowData.set([w.floor, w.bay, w.lit, seed], i * 4)
-            style.set([w.width, w.height, w.type + 10 * (w.frame ?? 0), w.type === 4 ? w.ground : w.storefront ? 1 : 0], i * 4) // w: escaparate (0/1) o, en pareadas, alto de la planta baja
+            style.set([w.width, w.height, w.type + 10 * (w.frame ?? 0), w.type === 4 ? w.ground : w.storefront && !mass.raised ? 1 : 0], i * 4) // w: escaparate (0/1) o, en pareadas, alto de la planta baja
         })
         this.geometry.setAttribute('aWindow', new THREE.InstancedBufferAttribute(windowData, 4))
         this.geometry.setAttribute('aWindowStyle', new THREE.InstancedBufferAttribute(style, 4))

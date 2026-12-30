@@ -42,6 +42,14 @@ export default class Random {
         return this.next() < p
     }
 
+    /** Clave de `weights` ({ clave: peso }) que toca a `roll`, un número en [0, 1). */
+    static weighted(weights, roll) {
+        const entries = Object.entries(weights)
+        let left = roll * entries.reduce((sum, [, weight]) => sum + weight, 0)
+        for (const [key, weight] of entries) if ((left -= weight) < 0) return key
+        return entries[0][0]
+    }
+
     /** Elemento aleatorio de un arreglo. */
     pick(array) {
         return array[Math.floor(this.next() * array.length)]

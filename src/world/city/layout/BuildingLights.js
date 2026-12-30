@@ -26,7 +26,7 @@ export default class BuildingLights {
 
     /** @returns {{ color: string, mode: number } | null}  mode = estilo + 10 × movimiento (lo lee el shader) */
     static outline(mass, spec) {
-        if (mass.role === 'podium' || mass.role === 'spire') return null
+        if (mass.role === 'podium' || mass.role === 'spire' || mass.outline === false) return null
         const o = config.facades.outlines
         let { outline } = spec
         if (!outline) {

@@ -1,8 +1,9 @@
 import * as THREE from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import m from '../../config/measurements.js'
 import SignalMaterial from '../../materials/SignalMaterial.js'
 import NeonMaterial from '../../materials/NeonMaterial.js'
+import BuildingProps from './BuildingProps.js'
+import { box, cylinder, merge, part, paint, tone } from './propGeometry.js'
 
 /**
  * PropLibrary — geometría y material de cada tipo de mobiliario (Fase 11, sprint D1).
@@ -48,6 +49,7 @@ export default class PropLibrary {
             waterTank: this.#waterTank(),
             antenna: this.#antenna(),
             dish: this.#dish(),
+            ...new BuildingProps(this.materials).types, // piezas de fachada y azotea de toda la ciudad
             // Litoral y puerto
             palm: this.#palm(),
             lifebuoy: this.#lifebuoy(),
@@ -266,42 +268,12 @@ export default class PropLibrary {
 
     // ── Ayudas de geometría ───────────────────────────────────────────
 
-    static #box(w, h, d, x = 0, y = 0, z = 0) {
-        return new THREE.BoxGeometry(w, h, d).translate(x, y, z)
-    }
-
-    static #cylinder(rTop, rBottom, h, segments, x = 0, y = 0, z = 0) {
-        return new THREE.CylinderGeometry(rTop, rBottom, h, segments).translate(x, y, z)
-    }
-
-    /** Fusiona y libera las piezas sueltas. */
-    static #merge(list) {
-        const merged = mergeGeometries(list.map((g) => (g.index ? g.toNonIndexed() : g)))
-        list.forEach((g) => g.dispose())
-        return merged
-    }
-
-    /**
-     * @param tint  'color'  → color de la instancia (pintura, toldo, escaparate × glow)
-     *              'lights' → intensidad de los faros de la instancia (apagados / encendidos)
-     */
-    static #part(name, geometry, material, castShadow = false, tint = null) {
-        return { name, geometry, material, castShadow, tint }
-    }
-
-    /** Pone colores por vértice a una geometría (para las partes con vertexColors). */
-    static #paint(geometry, [r, g, b]) {
-        const g2 = geometry.index ? geometry.toNonIndexed() : geometry
-        if (g2 !== geometry) geometry.dispose()
-        const n = g2.attributes.position.count
-        g2.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: n }, () => [r, g, b]).flat(), 3))
-        return g2
-    }
-
-    /** Como #paint, con un color hex: para las partes con el material `matte` o `foliage`. */
-    static #tone(geometry, hex) {
-        return PropLibrary.#paint(geometry, new THREE.Color(hex).toArray())
-    }
+    static #box = box
+    static #cylinder = cylinder
+    static #merge = merge
+    static #part = part
+    static #paint = paint
+    static #tone = tone
 
     /** Estrecha la parte de arriba de una caja a lo largo de z (cabina inclinada). */
     static #taper(geometry, factor) {

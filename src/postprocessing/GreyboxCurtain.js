@@ -78,6 +78,7 @@ export default class GreyboxCurtain {
         const { renderer, world } = this
         const { scene, city, environment, atmosphere, scaleReferences } = world
         const { layers } = city.streetscape
+        const forms = city.showForms(false) // el greybox son las cajas de la fase 2
         this.#massColors()
 
         // 1 · Visibilidad del greybox
@@ -125,6 +126,7 @@ export default class GreyboxCurtain {
         scaleReferences.group.visible = references
         objects.forEach((object, i) => (object.visible = before[i]))
         world.entities.forEach((entity) => entity.setGreybox(false))
+        city.showForms(forms)
     }
 
     dispose() {
