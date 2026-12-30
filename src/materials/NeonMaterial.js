@@ -20,6 +20,7 @@ import fragmentFogAdditive from '../shaders/neon/fragment_fog_additive.glsl'
  */
 export default class NeonMaterial extends THREE.MeshBasicMaterial {
     static time = { value: 0 } // compartido: un solo update por frame para todos los letreros
+    static energy = { value: 1 }
 
     /**
      * @param {object} options
@@ -43,6 +44,7 @@ export default class NeonMaterial extends THREE.MeshBasicMaterial {
         this.additive = additive
         this.uniforms = {
             uTime: NeonMaterial.time,
+            uEnergy: NeonMaterial.energy,
             uSeed: { value: seed },
             uFlickerMode: { value: { none: 0, buzz: 1, broken: 2 }[flicker] ?? 0 },
             uSegments: { value: segments },
@@ -59,6 +61,6 @@ export default class NeonMaterial extends THREE.MeshBasicMaterial {
     }
 
     customProgramCacheKey() {
-        return `neon-v1-${this.additive ? 'add' : 'box'}`
+        return `neon-v2-${this.additive ? 'add' : 'box'}`
     }
 }

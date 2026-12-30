@@ -9,8 +9,9 @@ import * as THREE from 'three'
  *      nivel borroso; un charco, el nítido. Así un solo texture lookup aproxima la integral
  *      de la luz reflejada sobre el lóbulo especular.
  *
- * Se captura UNA vez (y al reconstruir la ciudad o cambiar de look), no cada frame: 6 renders
- * de la escena entera cuestan más que el frame normal.
+ * No se captura en cada frame: 6 renders de la escena entera cuestan más que el frame normal. Al
+ * construir la ciudad o cambiar de look se hace de golpe (`capture`); con la escena en marcha (otra
+ * hora, otro clima, la cámara lejos), una cara por frame (`start` y `step`), y no da un tirón.
  *
  * Limitación: el reflejo es el que se ve DESDE `position`. Un charco a 200 m refleja lo que
  * se vería desde ese punto, no desde el charco (falta paralaje). En una superficie rugosa y
@@ -29,6 +30,7 @@ export default class Reflections {
         this.cubeCamera.position.copy(this.position)
         this.pmrem = new THREE.PMREMGenerator(renderer)
         this.envMap = null
+        this.face = null // cara que toca en la captura repartida
     }
 
     /**
@@ -36,6 +38,7 @@ export default class Reflections {
      *   (el propio suelo: no se refleja a sí mismo y taparía la mitad inferior)
      */
     capture(hide = []) {
+        this.face = null // anula la repartida
         const visibility = hide.map((object) => object.visible)
         hide.forEach((object) => (object.visible = false))
 
@@ -47,6 +50,33 @@ export default class Reflections {
         this.target = this.pmrem.fromCubemap(this.cubeTarget.texture)
         this.envMap = this.target.texture
         return this.envMap
+    }
+
+    /** Empieza una captura repartida: seis frames para las caras y uno para el filtrado. */
+    start() {
+        this.face = 0
+    }
+
+    /** Siguiente paso de la captura en curso. El reflejo anterior se ve hasta que acaba el nuevo. */
+    step(hide = []) {
+        if (this.face === null) return
+        if (this.face === 6) {
+            this.face = null
+            this.pmrem.fromCubemap(this.cubeTarget.texture, this.target) // mismo destino: los materiales no se tocan
+            return
+        }
+        const { renderer, cubeCamera } = this
+        const visibility = hide.map((object) => object.visible)
+        hide.forEach((object) => (object.visible = false))
+        cubeCamera.updateMatrixWorld()
+        const shadows = renderer.shadowMap.autoUpdate
+        renderer.shadowMap.autoUpdate = false // valen las del frame anterior
+        renderer.setRenderTarget(this.cubeTarget, this.face)
+        renderer.render(this.scene, cubeCamera.children[this.face])
+        renderer.setRenderTarget(null)
+        renderer.shadowMap.autoUpdate = shadows
+        hide.forEach((object, i) => (object.visible = visibility[i]))
+        this.face++
     }
 
     /** Reflejo negro del mismo tamaño que el real: ocupa su sitio mientras se compilan los materiales. */

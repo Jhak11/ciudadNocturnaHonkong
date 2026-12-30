@@ -48,6 +48,17 @@ export default class Sea {
         u.uRain.value = rain
     }
 
+    /** @param {object} light  DayCycle.light() */
+    setLight(light) {
+        const { ocean } = this
+        ocean.uniforms.uDeep.value.fromArray(light.seaDeep)
+        ocean.uniforms.uScatter.value.fromArray(light.seaScatter)
+        ocean.uniforms.uFoamColor.value.fromArray(light.foam)
+        ocean.uniforms.uLights.value = light.seaLights
+        ocean.reflectance = light.seaReflect
+        ocean.setReflecting(ocean.reflecting)
+    }
+
     update(camera, elapsed, sizes) {
         if (this.params) this.ocean.update(camera, elapsed, sizes)
     }

@@ -43,7 +43,6 @@ export default class Lightning {
         const [dx, dz] = [Math.sin(angle), Math.cos(angle)]
         this.#build(camera.position.x + dx * distance, camera.position.z + dz * distance, -dz, dx, distance)
         this.sky.uniforms.uFlashDirection.value.set(dx, 0.25, dz).normalize()
-        if (this.time === Infinity) this.base = this.lighting.hemisphere.intensity
         this.time = 0
         return distance
     }
@@ -77,7 +76,7 @@ export default class Lightning {
     #apply(pulse) {
         this.material.color.copy(this.color).multiplyScalar(pulse > 0.04 ? pulse * 14 : 0)
         this.sky.uniforms.uFlash.value = pulse
-        this.lighting.hemisphere.intensity = this.base + pulse * 1.5
+        this.lighting.setFlash(pulse * 1.5)
     }
 
     /** Lo apaga y devuelve la luz ambiente a su valor (también al cambiar de look). */

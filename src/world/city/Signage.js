@@ -32,6 +32,12 @@ export default class Signage {
         }
     }
 
+    /** Brillo según la hora: los letreros y las luces que tiñen la fachada. */
+    setEnergy(energy) {
+        NeonMaterial.energy.value = energy
+        for (const light of this.lights) light.intensity = (light.userData.full ??= light.intensity) * energy
+    }
+
     static update(elapsed) {
         NeonMaterial.time.value = elapsed
     }

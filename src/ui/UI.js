@@ -1,5 +1,6 @@
 import './ui.css'
 import data from '../config/interaction.js'
+import daytime from '../config/daytime.js'
 import { levels } from '../config/quality.js'
 
 /** Crea un elemento: h('button', { class: 'x', onclick }, 'texto', hijo…) */
@@ -21,7 +22,7 @@ const key = (text) => (text ? h('kbd', { 'aria-hidden': 'true' }, text) : null)
  * dato, no en cada frame; solo la etiqueta de un objeto se mueve con él.
  */
 export default class UI {
-    /** @param {SceneState} state  @param {{ travel, mode, bolt }} actions */
+    /** @param {SceneState} state  @param {{ travel, mode, bolt, hour, phase }} actions */
     constructor(state, actions) {
         this.state = state
         this.actions = actions
@@ -46,8 +47,9 @@ export default class UI {
 
     #status() {
         this.weatherText = h('strong')
+        this.timeText = h('span')
         this.detailText = h('span')
-        return h('div', { class: 'ui-status', role: 'status' }, this.weatherText, this.detailText)
+        return h('div', { class: 'ui-status', role: 'status' }, this.weatherText, this.timeText, this.detailText)
     }
 
     #corner() {
@@ -62,6 +64,12 @@ export default class UI {
     }
 
     #panel() {
+        this.clock = h('output', { for: 'ui-hour', class: 'ui-clock' })
+        this.hour = h('input', { type: 'range', min: 0, max: 23.95, step: 0.05, id: 'ui-hour', oninput: (e) => this.actions.hour(Number(e.target.value)) })
+        this.cycleButton = h('button', { onclick: () => this.state.toggle('cycle') })
+        this.nextPhaseButton = h('button', { onclick: () => this.actions.phase() }, 'Siguiente', key('O'))
+        this.phaseButtons = daytime.shortcuts.map(({ id, label }) => h('button', { 'data-name': id, onclick: () => this.actions.phase(id) }, label))
+        this.speedButtons = daytime.speeds.map((minutes) => h('button', { 'data-name': minutes, onclick: () => this.state.set('dayMinutes', minutes) }, `${minutes} min`))
         this.weatherButtons = Object.entries(data.weather).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('weather', name) }, label))
         this.qualityButtons = Object.entries(levels).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.set('quality', name) }, label))
         this.blackoutButton = h('button', { onclick: () => this.state.toggle('blackout') }, 'Apagón', key('B'))
@@ -75,6 +83,12 @@ export default class UI {
         return h(
             'section',
             { class: 'ui-panel', id: 'ui-panel', 'aria-label': 'Ambiente' },
+            h('h2', {}, h('label', { for: 'ui-hour' }, 'Hora del día')),
+            this.clock,
+            this.hour,
+            h('div', { class: 'ui-grid' }, this.cycleButton, this.nextPhaseButton, ...this.phaseButtons),
+            h('h2', { id: 'ui-speed' }, 'Un día dura'),
+            h('div', { class: 'ui-grid is-three', role: 'group', 'aria-labelledby': 'ui-speed' }, ...this.speedButtons),
             h('h2', {}, 'Clima'),
             h('div', { class: 'ui-grid' }, ...this.weatherButtons),
             h('h2', {}, 'Sucesos'),
@@ -145,7 +159,7 @@ export default class UI {
             'section',
             { class: 'ui-help', role: 'dialog', 'aria-label': 'Ayuda', hidden: true },
             h('h2', {}, 'Cómo explorar la ciudad'),
-            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
+            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['O', 'Siguiente fase del día'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
             this.closeHelp
         ))
     }
@@ -164,6 +178,9 @@ export default class UI {
         press(this.buttons.curtain, s.curtain)
         this.effectButtons.forEach((b) => press(b, !s[`fx-${b.dataset.name}`]))
         this.curtain.hidden = !s.curtain
+        press(this.cycleButton, s.cycle)
+        this.cycleButton.textContent = s.cycle ? 'Detener' : 'Avanzar'
+        this.speedButtons.forEach((b) => press(b, Number(b.dataset.name) === s.dayMinutes))
         this.curtain.style.left = `${s.split * 100}%`
         this.handle.setAttribute('aria-valuenow', Math.round(s.split * 100))
         this.buttons.panel.setAttribute('aria-expanded', String(s.panel))
@@ -197,6 +214,16 @@ export default class UI {
         cover?.classList.add('is-done')
         cover?.addEventListener('transitionend', () => cover.remove(), { once: true })
         this.onActivity()
+    }
+
+    /** Solo el reloj: con el día en marcha llega varias veces por segundo. */
+    setTime(hour, phase) {
+        const minutes = Math.round(hour * 60) % 1440
+        const text = `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')} · ${phase.label}`
+        if (this.clock.textContent === text) return
+        this.clock.textContent = this.timeText.textContent = text
+        this.hour.value = hour
+        this.phaseButtons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.name === phase.id)))
     }
 
     setSpeed(speed) {

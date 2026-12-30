@@ -35,6 +35,9 @@ export default class Lighting {
         this.lamps = []
         this.power = 1 // corriente de las farolas: 0 en un apagón (intensidad, no `visible`: no recompila)
         this.focus = new THREE.Vector3(Infinity, 0, 0)
+        this.flash = 0 // relámpago sumado a la luz ambiente
+        this.day = 0
+        this.keyDirection = new THREE.Vector3(0, 1, 0)
         scene.add(this.group)
     }
 
@@ -45,34 +48,73 @@ export default class Lighting {
         this.hemisphere.color.set(hemisphere.sky)
         this.hemisphere.groundColor.set(hemisphere.ground)
         this.hemisphere.intensity = hemisphere.intensity
+        this.flash = 0
+        this.day = 0
 
         this.key.color.set(key.color)
         this.key.intensity = key.intensity
-        this.#placeKey(key)
+        this.shadowSize = key.shadows ? (key.shadowSize ?? 300) : 0
+        this.keyDirection.set(...key.direction).normalize()
+        this.key.castShadow = Boolean(key.shadows)
+        this.key.shadow.mapSize.set(2048, 2048) // 320 m / 2048 texels ≈ 16 cm por texel
+        this.key.shadow.bias = -0.0004 // evita el "shadow acne" (la cara se sombrea a sí misma)
+        this.key.position.copy(this.keyDirection).multiplyScalar(600)
+        this.key.target.position.set(0, 0, 0)
 
         this.#buildStreetLights()
     }
 
-    /**
-     * Una DirectionalLight ilumina en la dirección position → target. Para las sombras, su
-     * cámara ortográfica se centra en el área hero y se ajusta a su tamaño: cuanto más pequeña
-     * el área, más resolución (metros por texel) tiene el shadow map.
-     */
-    #placeKey(key) {
-        const center = new THREE.Vector3(...(key.shadowCenter ?? [0, 0, 0]))
-        const direction = new THREE.Vector3(...key.direction).normalize()
-        this.key.target.position.copy(center)
-        this.key.position.copy(center).addScaledVector(direction, 600)
+    /** Luz de una hora. El sol y la luna son la misma luz. @param {object} light  DayCycle.light() */
+    setLight(light) {
+        this.hemisphere.color.fromArray(light.hemiSky)
+        this.hemisphere.groundColor.fromArray(light.hemiGround)
+        this.hemisphere.intensity = light.hemi + this.flash
+        this.key.color.fromArray(light.key)
+        this.key.intensity = light.keyLight
+        this.keyDirection.fromArray(light.keyDirection)
+        this.day = light.day
+    }
 
-        this.key.castShadow = Boolean(key.shadows)
-        if (!key.shadows) return
-        const half = (key.shadowSize ?? 300) / 2
-        const camera = this.key.shadow.camera
-        Object.assign(camera, { left: -half, right: half, top: half, bottom: -half, near: 50, far: 1400 })
-        camera.updateProjectionMatrix()
-        this.key.shadow.mapSize.set(2048, 2048) // 320 m / 2048 texels ≈ 16 cm por texel
-        this.key.shadow.bias = -0.0004 // evita el "shadow acne" (la cara se sombrea a sí misma)
-        this.key.shadow.normalBias = 0.4
+    /** Destello de un relámpago: se SUMA a la luz ambiente, que mientras tanto puede cambiar de hora. */
+    setFlash(value) {
+        this.hemisphere.intensity += value - this.flash
+        this.flash = value
+    }
+
+    #center = new THREE.Vector3()
+    #right = new THREE.Vector3()
+    #up = new THREE.Vector3()
+
+    /**
+     * Una DirectionalLight ilumina en la dirección position → target. Para las sombras, su cámara
+     * ortográfica cubre un cuadrado delante de la cámara: cuanto más pequeño, más resolución (metros por
+     * texel) tiene el shadow map. De día las sombras se ven lejos, y desde el aire, más: el cuadrado crece
+     * a saltos de ×2.
+     */
+    #placeKey(camera) {
+        if (!this.shadowSize) return
+        const size = this.shadowSize * (this.day > 0.5 ? 2 : 1) * (camera.position.y > 150 ? 2 : 1)
+        const { shadow } = this.key
+        const distance = 440 + size / 2
+        if (shadow.camera.right !== size / 2) {
+            const half = size / 2
+            Object.assign(shadow.camera, { left: -half, right: half, top: half, bottom: -half, near: 50, far: 2 * distance + 200 })
+            shadow.camera.updateProjectionMatrix()
+            shadow.normalBias = (0.4 * size) / 320
+        }
+        camera.getWorldDirection(this.#forward)
+        this.#center.copy(camera.position).addScaledVector(this.#forward, size * 0.4)
+        this.#center.y = 0
+        // Se mueve de texel en texel: si no, los bordes de las sombras temblarían al andar
+        const texel = size / shadow.mapSize.x
+        this.#right.set(0, 0, 1).cross(this.keyDirection).normalize()
+        this.#up.crossVectors(this.keyDirection, this.#right)
+        for (const axis of [this.#right, this.#up]) {
+            const along = this.#center.dot(axis)
+            this.#center.addScaledVector(axis, Math.round(along / texel) * texel - along)
+        }
+        this.key.target.position.copy(this.#center)
+        this.key.position.copy(this.#center).addScaledVector(this.keyDirection, distance)
     }
 
     /** @param {THREE.Vector3[]} lamps  posiciones de las cabezas de todas las farolas */
@@ -104,8 +146,9 @@ export default class Lighting {
     #forward = new THREE.Vector3()
     #candidate = new THREE.Vector3()
 
-    /** Cada frame: si el foco delante de la cámara se ha movido lo bastante, recoloca las luces. */
+    /** Cada frame: sombras alrededor de la cámara y, si el foco delante de la cámara se ha movido lo bastante, recoloca las luces. */
     update(camera) {
+        this.#placeKey(camera)
         const params = this.look?.streetLights
         if (!params || this.streetLights.children.length === 0) return
         for (const light of this.streetLights.children) light.intensity = params.intensity * this.power

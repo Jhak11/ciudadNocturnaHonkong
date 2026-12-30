@@ -91,7 +91,7 @@ export default class World {
         this.reflections = new Reflections(this.engine.renderer.instance, this.scene)
         this.atmosphere = new Atmosphere(this)
         // Al asentarse el clima o el apagón, el suelo mojado debe reflejar la escena nueva
-        this.atmosphere.addEventListener('settled', () => this.#captureReflections(this.reflections.position.toArray()))
+        this.atmosphere.addEventListener('settled', () => (this.staleReflections = true))
         this.sparks = new Sparks(fight.sparks)
         this.scene.add(this.sparks.mesh)
         this.combat = new Combat(this)
@@ -211,9 +211,16 @@ export default class World {
         this.reflections.cubeCamera.position.copy(this.reflections.position)
         this.environment.lighting.update(this.engine.camera.instance)
         if (!this.reflections.envMap) this.#precompile(params.intensity)
-        // Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo
-        const envMap = this.reflections.capture([...this.city.groundObjects, this.environment.sea.group, this.environment.rain.group, this.environment.searchlights.group, ...this.entities.map((e) => e.group)])
+        const envMap = this.reflections.capture(this.#notReflected)
+        this.staleReflections = false
+        this.capturedHour = this.atmosphere.hour
         this.#setEnvironmentMap(envMap, this.effects.reflections ? params.intensity : 0)
+    }
+
+    /** Los drones y sus haces se mueven: en un reflejo estático quedarían congelados en el suelo. */
+    get #notReflected() {
+        const { sea, rain, searchlights } = this.environment
+        return [...this.city.groundObjects, sea.group, rain.group, searchlights.group, ...this.entities.map((e) => e.group)]
     }
 
     /**
@@ -244,6 +251,7 @@ export default class World {
             .add(this, 'lookName', Object.keys(this.looks).filter((k) => k !== 'default'))
             .name('Look')
             .onChange((name) => this.applyLook(name))
+        this.atmosphere.setDebug(folder)
         this.environment.setDebug(folder)
     }
 
@@ -260,16 +268,26 @@ export default class World {
     }
 
     /**
-     * El reflejo es el visto desde un punto: si la cámara se aleja más de `followDistance`, se vuelve
-     * a capturar a nivel de calle bajo ella. Como mucho cada 2 s (son 6 renders de la escena).
+     * El reflejo es el visto desde un punto y a una hora: se repite si la cámara se aleja más de
+     * `followDistance` (a nivel de calle bajo ella), si ha cambiado la luz o si se asienta el clima. Como
+     * mucho cada 2 s, y repartido: una cara del cubo por frame.
      */
     #followReflections(elapsed) {
-        const params = this.looks?.[this.lookName]?.reflections
-        if (!params?.followDistance || elapsed - (this.lastCapture ?? 0) < 2) return
+        const { reflections } = this
+        const params = this.looks[this.lookName].reflections
+        if (!params) return
+        if (reflections.face !== null) return reflections.step(this.#notReflected)
+        if (elapsed - this.lastCapture < 2) return
         const camera = this.engine.camera.instance.position
-        const from = this.reflections.position
-        if (Math.hypot(camera.x - from.x, camera.z - from.z) < params.followDistance) return
-        this.#captureReflections([camera.x, params.position[1], camera.z])
+        const far = Math.hypot(camera.x - reflections.position.x, camera.z - reflections.position.z) > (params.followDistance ?? Infinity)
+        const later = Math.abs(this.atmosphere.hour - this.capturedHour) > 0.05 // 3 min de la escena
+        if (!far && !later && !this.staleReflections) return
+        if (far) reflections.position.set(camera.x, params.position[1], camera.z)
+        reflections.cubeCamera.position.copy(reflections.position)
+        this.staleReflections = false
+        this.capturedHour = this.atmosphere.hour
+        this.lastCapture = elapsed
+        reflections.start()
     }
 
     dispose() {

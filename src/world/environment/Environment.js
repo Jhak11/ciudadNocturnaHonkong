@@ -62,6 +62,16 @@ export default class Environment {
         this.debugFolder?.controllersRecursive().forEach((c) => c.updateDisplay())
     }
 
+    /** Todo lo que cambia con la hora. Solo uniforms, colores e intensidades. @param {object} light  DayCycle.light() */
+    setLight(light) {
+        this.sky.setLight(light)
+        this.fog.color.fromArray(light.fog)
+        this.lighting.setLight(light)
+        this.sea.setLight(light)
+        this.rain.uniforms.uAmbient.value.fromArray(light.rain)
+        this.searchlights.setPower(light.beams)
+    }
+
     setDebug(folder) {
         if (!folder) return
         this.debugFolder = folder

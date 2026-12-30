@@ -55,13 +55,14 @@
 
 .ui-corner { position: absolute; top: 16px; right: 16px; display: flex; gap: 2px; padding: 3px; }
 
-.ui-panel { position: absolute; top: 66px; right: 16px; width: 252px; padding: 12px 14px 14px; max-height: calc(100% - 190px); overflow-y: auto; visibility: hidden; opacity: 0; transition: opacity 0.18s; }
+.ui-panel { position: absolute; top: 66px; right: 16px; width: 252px; padding: 12px 14px 14px; max-height: calc(100% - 190px); overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--linea) transparent; visibility: hidden; opacity: 0; transition: opacity 0.18s; }
 .has-panel .ui-panel { visibility: visible; opacity: 1; }
 .ui-panel h2 { margin: 14px 0 6px; font-size: 13px; font-weight: 500; color: var(--suave); }
 .ui-panel h2:first-child { margin-top: 0; }
 .ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .ui-grid.is-three { grid-template-columns: repeat(3, 1fr); }
 .ui-grid button { background: rgba(233, 228, 218, 0.07); }
+.ui-clock { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
 .ui-panel input { width: 100%; accent-color: var(--ambar); }
 
 /* La ayuda ocupa su propia línea, encima de los botones */
@@ -105,7 +106,7 @@
 .ui[data-locked='true'] :is(.ui-corner, .ui-views, .ui-modes, .ui-panel) { opacity: 0; visibility: hidden; }
 
 .ui > * { transition: opacity 0.4s; }
-.ui.is-idle :is(.ui-status, .ui-corner, .ui-dock) { opacity: 0.45; }
+.ui.is-idle :is(.ui-status, .ui-corner, .ui-dock) { opacity: 0.7; }
 .ui.is-idle .ui-dock:focus-within,
 .ui.is-idle .ui-corner:focus-within { opacity: 1; }
 .ui.is-idle[data-locked='true'] .ui-dock { opacity: 0; }

@@ -21,6 +21,7 @@ Parámetros de URL:
 - `?proxies=0` — oculta al robot y la criatura
 - `?instancing=0` — un mesh por masa, en vez de un `InstancedMesh` (comparación de la Fase 3)
 - `?culling=1` — genera solo lo que ve la cámara hero (por defecto se genera la ciudad completa, para poder recorrerla)
+- `?hora=17.5` — abre la escena a esa hora (0–24; por defecto, 20:30)
 - `?look=noche|greybox` — aspecto nocturno (por defecto) o el greybox de la Fase 2
 - `?windowDebug=1|2|3|4` — vistas de depuración del shader de ventanas: celdas, máscara, encendidas, filtrado lejano
 - `?rain=0`, `?searchlights=0`, `?clouds=0`, `?bloom=0` — apagan un efecto (para comparar aspecto o coste)
@@ -32,6 +33,7 @@ Parámetros de URL:
 Herramientas (Node):
 - `node tools/camera-match.mjs` — proyección inversa: píxeles de la referencia → metros
 - `node tools/streetscape-report.mjs` — IDs de edificio, secciones, cruces y mobiliario por tipo y sección (y lo que la rejilla descartó)
+- `node tools/day-report.mjs` — comprueba las 15 fases del día, la trayectoria del sol y que la noche es la calibrada
 - `node tools/coast-report.mjs` — comprueba que la ciudad queda en tierra firme y los muelles, rompeolas e islas en el agua
 - `node tools/project.mjs` — proyección directa: proxies y edificios hero → píxeles
 - `python tools/compare-regions.py captura.png [--stat mean]` — luminancia por regiones frente a la referencia a color (requiere Pillow; `mean` incluye las ventanas)
@@ -41,6 +43,7 @@ La barra inferior y el panel **Ambiente** lo hacen todo con el ratón; `?` abre 
 
 | Tecla | Acción |
 |---|---|
+| O | Siguiente fase del día (el control de hora está en *Ambiente*) |
 | 1–9 | Viajar a una vista |
 | P | A pie: ratón, WASD, Shift correr, Espacio saltar, C agacharse, L linterna |
 | F | Vuelo libre: ratón, WASD, E/Espacio subir, Q/C bajar, Shift ×4, rueda velocidad |

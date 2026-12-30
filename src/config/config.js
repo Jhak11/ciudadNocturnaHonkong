@@ -133,8 +133,7 @@ const config = {
                 intensity: 0.6,
                 direction: [220, 380, 160], // desde arriba, del lado de la avenida
                 shadows: true,
-                shadowCenter: [-30, 0, -15],
-                shadowSize: 320 // m: lado del área con sombras (cámara ortográfica de la luz)
+                shadowSize: 320 // m: lado del área con sombras, delante de la cámara. De día y desde el aire, mayor (Lighting)
             },
             // Capa 4: farolas. Todas emisivas (falsas) y solo las más cercanas al foco son luces reales
             streetLights: { color: '#ffd2a6', intensity: 260, distance: 55, count: 8, focusDistance: 95 }, // foco: 95 m delante de la cámara

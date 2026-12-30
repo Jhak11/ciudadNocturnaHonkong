@@ -4,6 +4,7 @@ import Shortcuts from './Shortcuts.js'
 import Soundscape from '../audio/Soundscape.js'
 import UI from '../ui/UI.js'
 import data from '../config/interaction.js'
+import daytime from '../config/daytime.js'
 import { levels, saveQuality, savedQuality } from '../config/quality.js'
 
 /**
@@ -17,11 +18,13 @@ export default class Experience {
     constructor(engine) {
         this.engine = engine
         this.camera = engine.camera
-        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', quality: savedQuality(), blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
+        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', quality: savedQuality(), blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, cycle: false, dayMinutes: daytime.speeds[1], split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
         this.ui = new UI(this.state, {
             travel: (preset) => this.camera.travelTo(preset),
             mode: (mode) => this.#setMode(mode),
-            bolt: () => this.engine.world.atmosphere.strike()
+            bolt: () => this.engine.world.atmosphere.strike(),
+            hour: (hour) => this.started && this.engine.world.atmosphere.setHour(hour),
+            phase: (id) => this.#goToPhase(id)
         })
         this.onTick = () => this.#update()
         engine.time.addEventListener('tick', this.onTick) // después de Engine.update: la escena ya está dibujada
@@ -41,6 +44,11 @@ export default class Experience {
                 atmosphere.setWeather(name)
                 ui.toast(`Clima: ${data.weather[name].label}`)
             },
+            cycle: (on) => {
+                atmosphere.playing = on
+                ui.toast(on ? `El día avanza: 24 horas en ${state.get('dayMinutes')} minutos` : 'La hora se detiene')
+            },
+            dayMinutes: (minutes) => (atmosphere.dayMinutes = minutes),
             quality: (name) => {
                 engine.world.setQuality(levels[name])
                 saveQuality(name)
@@ -99,6 +107,8 @@ export default class Experience {
         camera.walk.addEventListener('step', ({ sprint }) => this.sound.footstep(sprint))
         camera.walk.addEventListener('land', () => this.sound.footstep(true))
         camera.walk.addEventListener('flashlight', ({ on }) => ui.toast(on ? 'Linterna encendida' : 'Linterna apagada'))
+        atmosphere.addEventListener('time', ({ hour, phase }) => ui.setTime(hour, phase))
+        ui.setTime(atmosphere.hour, atmosphere.phase)
         atmosphere.addEventListener('lightning', ({ distance }) => this.sound.thunder(distance))
         const stomp = ({ position, force }) => {
             camera.addTrauma(this.#felt(position, 0.42 * force))
@@ -129,6 +139,7 @@ export default class Experience {
             KeyN: () => this.#followNext(),
             KeyL: () => camera.mode === 'caminar' && camera.walk.toggleFlashlight(),
             KeyR: () => atmosphere.strike(),
+            KeyO: () => this.#goToPhase(),
             KeyB: () => state.toggle('blackout'),
             KeyK: () => state.toggle('combat'),
             KeyJ: () => state.toggle('entrance'),
@@ -166,6 +177,15 @@ export default class Experience {
         world.curtain.enabled = false
         position.copy(saved[0])
         quaternion.copy(saved[1])
+    }
+
+    /** @param {string} [id]  sin él, la fase siguiente */
+    #goToPhase(id) {
+        if (!this.started) return
+        const { atmosphere } = this.engine.world
+        if (!atmosphere.active) return this.ui.toast('El greybox no tiene hora del día')
+        const phase = atmosphere.travelTo(id)
+        if (phase) this.ui.toast(phase.label)
     }
 
     /** Un golpe se nota menos cuanto más lejos: a la mitad a 150 m. */

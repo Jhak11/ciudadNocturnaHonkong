@@ -22,6 +22,7 @@ export default class Searchlights {
         this.group = new THREE.Group()
         this.group.name = 'Reflectores (drones)'
         this.drones = []
+        this.power = 1 // de día los haces casi no se ven
         this.targets = {}
         this.center = new THREE.Vector3()
     }
@@ -93,6 +94,11 @@ export default class Searchlights {
         return this.drones.map((d) => d.spot)
     }
 
+    setPower(power) {
+        this.power = power
+        for (const drone of this.drones) drone.setIntensity(this.params.beam.intensity * power, this.params.spot.intensity * power)
+    }
+
     update(delta, elapsed) {
         if (!this.group.visible || !Object.keys(this.targets).length) return
         const dt = Math.min(delta, 0.1) // tras una pausa (pestaña oculta) no da un salto
@@ -110,9 +116,9 @@ export default class Searchlights {
         const self = this
         const values = {
             get beam() { return self.params?.beam.intensity ?? 0 },
-            set beam(v) { if (self.params) self.params.beam.intensity = v; self.drones.forEach((d) => d.setIntensity(v, self.params.spot.intensity)) },
+            set beam(v) { if (self.params) self.params.beam.intensity = v; self.setPower(self.power) },
             get spot() { return self.params?.spot.intensity ?? 0 },
-            set spot(v) { if (self.params) self.params.spot.intensity = v; self.drones.forEach((d) => d.setIntensity(self.params.beam.intensity, v)) },
+            set spot(v) { if (self.params) self.params.spot.intensity = v; self.setPower(self.power) },
             get smoothing() { return self.params?.smoothing ?? 1 },
             set smoothing(v) { if (self.params) self.params.smoothing = v }
         }

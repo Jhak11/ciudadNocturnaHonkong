@@ -2,6 +2,7 @@
 #include ../includes/random.glsl
 
 uniform float uTime;
+uniform float uEnergy;       // brillo de todos los letreros según la hora
 uniform float uSeed;         // cada letrero falla a su ritmo
 uniform float uFlickerMode;  // 0 estable · 1 zumbido · 2 averiado
 uniform float uSegments;     // segmentos (caracteres) que pueden fallar por separado

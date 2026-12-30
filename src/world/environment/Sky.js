@@ -1,15 +1,16 @@
 import * as THREE from 'three'
 import vertexShader from '../../shaders/sky/vertex.glsl'
 import fragmentShader from '../../shaders/sky/fragment.glsl'
+import skyUniforms from '../../materials/skyUniforms.js'
 
 /**
  * Sky — cúpula con un gradiente vertical: horizonte → franja media → cénit.
  *
- * Fase 4: el gradiente se guarda en COLORES POR VÉRTICE (atributo `color`) y la GPU
- * los interpola entre vértices.
- * Fase 10: un ShaderMaterial conserva ese gradiente (calibrado con la referencia) y le suma una
- * capa de nubes de tormenta (fBm con domain warping) proyectada sobre un plano horizontal,
+ * Fase 4: gradiente calibrado con la referencia.
+ * Fase 10: capa de nubes de tormenta (fBm con domain warping) proyectada sobre un plano horizontal,
  * iluminada desde abajo por la ciudad. `setClouds(null)` → solo el gradiente.
+ * Día y noche: el gradiente se calcula por píxel con uniforms (antes, colores por vértice), así que
+ * cambiar de hora no toca la geometría. Se añaden sol, luna y estrellas (setLight).
  *
  *   - side: BackSide      → vemos el interior de la esfera
  *   - fog: false          → la niebla no la tiñe (ya tiene el color del horizonte)
@@ -20,6 +21,12 @@ export default class Sky {
     constructor(radius = 3000) {
         this.geometry = new THREE.SphereGeometry(radius, 48, 48)
         this.uniforms = {
+            ...skyUniforms, // compartidos con el vidrio de las fachadas
+            uDay: { value: 0 },
+            uSunColor: { value: new THREE.Color(0, 0, 0) },
+            uMoon: { value: new THREE.Vector3(0, 1, 0) },
+            uMoonLight: { value: 0 },
+            uStars: { value: 0 },
             uTime: { value: 0 },
             uCloudCover: { value: 0 },
             uCloudScale: { value: 1 },
@@ -52,20 +59,29 @@ export default class Sky {
      *   cada color. Se miden en la referencia: píxel → ángulo con la focal y el pitch de la cámara.
      */
     setColors({ zenith, middle, horizon, middleAt, zenithAt = 1 }) {
-        const c = { zenith: new THREE.Color(zenith), middle: new THREE.Color(middle), horizon: new THREE.Color(horizon) }
-        const position = this.geometry.attributes.position
-        const colors = new Float32Array(position.count * 3)
-        const color = new THREE.Color()
-        const radius = this.geometry.parameters.radius
+        const u = this.uniforms
+        u.uZenith.value.set(zenith)
+        u.uMiddle.value.set(middle)
+        u.uHorizon.value.set(horizon)
+        u.uMiddleAt.value = middleAt
+        u.uZenithAt.value = zenithAt
+    }
 
-        for (let i = 0; i < position.count; i++) {
-            // Elevación: 0 en el horizonte, 1 en el cénit (por debajo del horizonte, color del horizonte)
-            const e = Math.max(0, position.getY(i) / radius)
-            if (e < middleAt) color.lerpColors(c.horizon, c.middle, THREE.MathUtils.smoothstep(e, 0, middleAt))
-            else color.lerpColors(c.middle, c.zenith, THREE.MathUtils.smoothstep(e, middleAt, zenithAt))
-            color.toArray(colors, i * 3) // THREE.Color ya está en espacio lineal
-        }
-        this.geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+    /** Cielo de una hora. @param {object} light  DayCycle.light(): colores lineales [r, g, b] */
+    setLight(light) {
+        const u = this.uniforms
+        u.uZenith.value.fromArray(light.zenith)
+        u.uMiddle.value.fromArray(light.middle)
+        u.uHorizon.value.fromArray(light.horizon)
+        u.uGlow.value.fromArray(light.glow)
+        u.uCloudLit.value.fromArray(light.cloudLit)
+        u.uCloudShadow.value.fromArray(light.cloudShadow)
+        u.uDay.value = light.day
+        u.uSun.value.fromArray(light.sun)
+        u.uSunColor.value.fromArray(light.key).multiplyScalar(light.isSun ? 5 * light.keyLight * light.clear : 0)
+        u.uMoon.value.fromArray(light.moon)
+        u.uMoonLight.value = light.isSun ? 0 : light.keyLight * light.clear
+        u.uStars.value = light.stars * light.clear
     }
 
     /** @param {{ cover, scale, wind, lit, shadow, opacity } | null} clouds */

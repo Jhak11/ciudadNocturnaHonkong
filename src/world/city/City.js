@@ -170,16 +170,29 @@ export default class City extends THREE.EventDispatcher {
     }
 
     /**
-     * Corriente eléctrica (Atmosphere). Ventanas: onda de radio `radius` en el shader. El resto de luces
-     * de la red comparte unos pocos materiales emisivos: se atenúa su color.
+     * Luz propia de la ciudad (Atmosphere): hora × corriente eléctrica. En un apagón las ventanas siguen
+     * una onda de radio `radius` en el shader; el resto de luces de la red comparte unos pocos materiales
+     * emisivos y se atenúa su color. Los letreros tienen su propia energía.
+     *
+     * Esos materiales no reciben luz: apagados del todo serían negros a mediodía. `inDaylight` es el
+     * brillo que tienen de día como simples objetos (el cristal de una farola, un escaparate).
+     *
+     * @param {object} light  DayCycle.light()
      */
-    setPower(radius, power) {
+    setLight(light, radius, power) {
         this.windowMaterial.uniforms.uBlackout.value.z = radius
+        this.windowMaterial.uniforms.uWindowLitScale.value = light.windows
+        const m = this.materials
         const props = this.propLibrary.materials
-        for (const material of [this.materials.lampHead, props.glow, props.shopfront, props.lightPool, props.keepLeftSign, this.materials.edgeLight]) {
+        const emissive = [[m.lampHead, 0.12], [m.edgeLight, 0.2], [props.glow, 0.25], [props.shopfront, 0.3], [props.keepLeftSign, 0.5], [props.lightPool, 0]]
+        for (const [material, inDaylight] of emissive) {
             material.userData.fullColor ??= material.color.clone()
-            material.color.copy(material.userData.fullColor).multiplyScalar(power)
+            material.color.copy(material.userData.fullColor).multiplyScalar(Math.max(light.lamps * power, inDaylight * light.day))
         }
+        this.signage?.setEnergy(light.neon)
+        // La vegetación se calibró casi negra, para la noche
+        for (const key of ['hill', 'grass']) m[key].color.set(this.look?.surfaces?.[key] ?? this.surfaceDefaults[key]).multiplyScalar(light.land)
+        props.foliage.color.setScalar(1 + (light.land - 1) * 0.4)
     }
 
     /** Materiales que reflejan el environment map (Fase 6). */
