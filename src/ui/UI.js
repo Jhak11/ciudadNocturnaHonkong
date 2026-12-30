@@ -200,7 +200,7 @@ export default class UI {
             'section',
             { class: 'ui-help', role: 'dialog', 'aria-label': 'Ayuda', hidden: true },
             h('h2', {}, 'Cómo explorar la ciudad'),
-            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['O', 'Siguiente fase del día'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['V', 'Ver qué dibuja la cámara'], ['T', 'Edificios: antes y después'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
+            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['C', 'Manejar al Jaeger'], ['N', 'Seguir al siguiente dron'], ['O', 'Siguiente fase del día'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['V', 'Ver qué dibuja la cámara'], ['T', 'Edificios: antes y después'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
             this.closeHelp
         ))
     }
@@ -244,7 +244,7 @@ export default class UI {
         this.weatherText.textContent = data.weather[s.weather].label
         this.detailText.textContent = [`viento ${Math.round(Math.hypot(windX, windZ) * 3.6)} km/h`, s.blackout && 'sin luz', s.combat && 'combate en la avenida', s.entrance && 'el Jaeger se acerca', ...Object.entries(data.effects).map(([name, { label }]) => !s[`fx-${name}`] && `sin ${label.toLowerCase()}`)].filter(Boolean).join(' · ')
 
-        const needsLock = !this.locked && (s.mode === 'vuelo' || s.mode === 'caminar')
+        const needsLock = !this.locked && (['vuelo', 'caminar', 'piloto'].includes(s.mode))
         const speed = s.mode === 'vuelo' && this.speed ? `${Math.round(this.speed)} m/s · ` : ''
         this.helpText.textContent = needsLock ? 'Haz clic en la escena para mirar con el ratón' : speed + data.modes[s.mode].help
 

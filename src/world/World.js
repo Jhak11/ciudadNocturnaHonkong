@@ -11,6 +11,7 @@ import fight from '../config/fight.js'
 import Sparks from './effects/Sparks.js'
 import Combat from './entities/Combat.js'
 import Entrance from './entities/Entrance.js'
+import Pilot from './entities/Pilot.js'
 import GreyboxCurtain from '../postprocessing/GreyboxCurtain.js'
 import config from '../config/config.js'
 import { levels } from '../config/quality.js'
@@ -55,6 +56,7 @@ export default class World {
             this.environment.searchlights.setBuildings(this.city.layout.buildings)
             this.#setRainLights()
             this.#setWalkMap()
+            this.pilot.setCity(this.city.layout)
             this.atmosphere.apply()
             this.#captureReflections()
         })
@@ -97,6 +99,8 @@ export default class World {
         this.scene.add(this.sparks.mesh)
         this.combat = new Combat(this)
         this.entrance = new Entrance(this, this.entities.find((e) => e.params.entrance))
+        this.pilot = new Pilot(this, this.entrance.entity)
+        this.engine.camera.pilot.subject = this.pilot
         this.effects = { reflections: true, bloom: true }
         this.culling = new CullingProbe(this.city)
         const { renderer, camera, sizes } = this.engine
@@ -270,6 +274,7 @@ export default class World {
         this.combat.update(delta)
         this.sparks.update(delta)
         this.entrance.update(delta)
+        this.pilot.update(delta)
         for (const entity of this.entities) entity.update(delta, elapsed)
         this.environment.update(delta, elapsed)
         this.city.update(elapsed)

@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import Engine from './Engine.js'
 import FlyNavigation from './FlyNavigation.js'
 import WalkNavigation from './WalkNavigation.js'
+import ChaseNavigation from './ChaseNavigation.js'
 import CameraTravel from './CameraTravel.js'
 import config from '../config/config.js'
 
@@ -12,6 +13,7 @@ import config from '../config/config.js'
  *   'orbita'  → OrbitControls: girar alrededor de un punto (encuadres y presets)
  *   'vuelo'   → FlyNavigation: recorrer toda la escena a velocidad constante (WASD + ratón)
  *   'caminar' → WalkNavigation: a pie, a la altura de los ojos y con colisiones
+ *   'piloto'  → ChaseNavigation: detrás del personaje que maneja la persona
  *   'dron'    → la cámara sigue a un dron y mira hacia donde apunta su foco
  * `?nav=vuelo` o `?nav=caminar` elige el modo inicial. Las teclas están en interaction/Shortcuts.
  *
@@ -53,6 +55,7 @@ export default class CameraManager extends THREE.EventDispatcher {
         this.mode = 'orbita'
         this.fly = new FlyNavigation(this.instance, this.canvas)
         this.walk = new WalkNavigation(this.instance, this.canvas, this.fly.controls, this.scene)
+        this.pilot = new ChaseNavigation(this.instance, this.canvas, this.fly.controls)
         this.travel = new CameraTravel(this.instance)
         this.fly.addEventListener('speed', ({ speed }) => this.dispatchEvent({ type: 'speed', speed }))
         for (const type of ['lock', 'unlock']) this.fly.controls.addEventListener(type, () => this.dispatchEvent({ type: 'lock', locked: type === 'lock' }))
@@ -99,6 +102,11 @@ export default class CameraManager extends THREE.EventDispatcher {
             this.orbitFov = this.instance.fov
             this.#setLens(WALK_FOV, WALK_NEAR)
         }
+        if (mode === 'piloto' && !this.pilot.enable()) {
+            this.mode = 'orbita'
+            this.#enterOrbit()
+            return false
+        }
         if (mode === 'orbita') this.#enterOrbit()
         if (mode !== 'orbita') this.#setView(null)
         this.modeController?.updateDisplay()
@@ -113,6 +121,7 @@ export default class CameraManager extends THREE.EventDispatcher {
             this.walk.disable()
             this.#setLens(this.orbitFov ?? config.camera.fov, config.camera.near)
         }
+        if (mode === 'piloto') this.pilot.disable()
         if (mode === 'dron') this.drone = null
     }
 
@@ -316,6 +325,7 @@ export default class CameraManager extends THREE.EventDispatcher {
         if (!this.travel.update(delta)) {
             if (this.mode === 'vuelo') this.fly.update(delta)
             else if (this.mode === 'caminar') this.walk.update(delta)
+            else if (this.mode === 'piloto') this.pilot.update(delta)
             else if (this.mode === 'dron') this.#updateDrone(delta)
             else this.controls.update()
         }
@@ -326,6 +336,7 @@ export default class CameraManager extends THREE.EventDispatcher {
         this.canvas.removeEventListener('pointerdown', this.onInterrupt)
         this.canvas.removeEventListener('wheel', this.onInterrupt)
         this.walk.dispose()
+        this.pilot.dispose()
         this.fly.dispose()
         this.controls.dispose()
     }

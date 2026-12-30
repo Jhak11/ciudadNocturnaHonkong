@@ -33,7 +33,7 @@ export default class Experience {
     /** La ciudad se construye tras cargar los recursos: el resto se conecta entonces. */
     #start() {
         const { engine, state, camera, ui } = this
-        const { atmosphere, combat, entrance } = engine.world
+        const { atmosphere, combat, entrance, pilot } = engine.world
         this.started = true
         this.sound = new Soundscape(engine.world, camera.instance)
         this.picker = new Picker(engine)
@@ -67,7 +67,10 @@ export default class Experience {
                 ui.toast(on ? 'Apagón en la ciudad' : 'Vuelve la luz')
             },
             combat: (on) => {
-                if (on) state.set('entrance', false) // antes, que llegue a su sitio
+                if (on) {
+                    state.set('entrance', false) // antes, que llegue a su sitio
+                    this.#release()
+                }
                 combat.toggle(on)
                 if (on) state.set('idle', true)
                 this.sound.setSiren(on)
@@ -78,6 +81,7 @@ export default class Experience {
                 if (!on) return entrance.stop()
                 if (state.get('combat')) state.set('combat', false)
                 combat.reset()
+                this.#release()
                 entrance.start()
                 state.set('idle', true) // el Kaiju despierta al verlo llegar
                 state.set('sound', true)
@@ -109,7 +113,10 @@ export default class Experience {
         state.addEventListener('change', ({ key, value }) => apply[key]?.(value))
 
         // ── Escena → estado e interfaz ──
-        camera.addEventListener('mode', ({ mode }) => state.set('mode', mode))
+        camera.addEventListener('mode', ({ mode, previous }) => {
+            state.set('mode', mode)
+            if (previous === 'piloto') pilot.stop() // se queda donde esté
+        })
         camera.addEventListener('view', ({ name }) => state.set('view', name))
         camera.addEventListener('speed', ({ speed }) => ui.setSpeed(speed))
         camera.addEventListener('lock', ({ locked }) => ui.setLocked(locked))
@@ -125,6 +132,8 @@ export default class Experience {
         }
         combat.addEventListener('stomp', stomp)
         entrance.addEventListener('stomp', stomp)
+        pilot.addEventListener('stomp', stomp)
+        pilot.addEventListener('edge', () => ui.toast('El Kaiju corta el paso', { label: 'Combate', run: () => state.set('combat', true) }))
         entrance.addEventListener('end', ({ arrived }) => {
             state.set('entrance', false)
             if (arrived) ui.toast('Gipsy Danger, en posición', { label: 'Parar música', run: () => this.sound.stopMusic() })
@@ -145,6 +154,8 @@ export default class Experience {
             ...Object.fromEntries(data.views.map(({ preset }, i) => [`Digit${i + 1}`, () => camera.travelTo(preset)])),
             KeyF: () => this.#toggleMode('vuelo'),
             KeyP: () => this.#toggleMode('caminar'),
+            // En vuelo y a pie, C es bajar y agacharse
+            KeyC: () => !['vuelo', 'caminar'].includes(camera.mode) && this.#toggleMode('piloto'),
             KeyN: () => this.#followNext(),
             KeyL: () => camera.mode === 'caminar' && camera.walk.toggleFlashlight(),
             KeyR: () => atmosphere.strike(),
@@ -207,8 +218,27 @@ export default class Experience {
     #setMode(mode) {
         if (!this.started) return
         if (mode === 'dron') return this.#followNext()
+        if (mode === 'piloto' && this.camera.mode !== mode) this.#takeControl()
         if (!this.camera.setMode(mode)) this.ui.toast('No hay suelo cerca donde caminar')
         this.engine.canvas.focus?.()
+    }
+
+    /** El Jaeger deja lo que esté haciendo y pasa a la persona. */
+    #takeControl() {
+        const { state, ui } = this
+        const { combat, pilot } = this.engine.world
+        state.set('entrance', false)
+        state.set('combat', false)
+        combat.reset()
+        pilot.start()
+        state.set('idle', true)
+        ui.toast('Tienes el control de Gipsy Danger')
+    }
+
+    /** Vuelve a su sitio: de allí parten el combate y la llegada. */
+    #release() {
+        if (this.camera.mode === 'piloto') this.camera.setMode('orbita')
+        this.engine.world.pilot.home()
     }
 
     #toggleMode(mode) {

@@ -48,6 +48,7 @@ en los otros documentos de `docs/`; aquí está lo que queda **como herramienta*
 | Colocación por reglas + rejilla de ocupación | 11 | `world/streetscape/placement/`, `config/streetscape.js` | coches, escombros, gente: todo lo que se reparte por la calle |
 | IDs de edificio + overrides | 11 | `layout/BuildingIds.js`, `cityPlan.buildingOverrides` | personalizar un edificio concreto sin tocar la semilla |
 | Estado animado en el shader (semáforos) | 11 | `materials/SignalMaterial.js`, `shaders/signals/` | luces intermitentes, letreros que parpadean, alarmas |
+| Manejar a un gigante en tercera persona | — | `world/entities/GiantWalk.js`, `world/entities/Pilot.js`, `core/ChaseNavigation.js` | otro personaje con `envelope`, `step` y clip de caminar; comprobar con `tools/stage-report.mjs` |
 | Caminar con colisiones | — | `world/WalkMap.js`, `core/WalkNavigation.js` | cualquier personaje que deba moverse por la ciudad |
 | Hora del día (15 fases) | — | `config/daytime.js`, `world/DayCycle.js`, `world/Atmosphere.js` | otra fase es un bloque de datos; comprobar con `tools/day-report.mjs` |
 | Cielo compartido por shaders | — | `materials/skyUniforms.js`, `shaders/includes/sky.glsl` | cualquier material que deba reflejar el cielo sin environment map |

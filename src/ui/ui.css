@@ -124,7 +124,7 @@
 
 /* Sin ratón ni teclado no hay vuelo ni paseo a pie */
 @media (pointer: coarse) {
-    .ui kbd, .ui-hint, .ui-modes [data-name='vuelo'], .ui-modes [data-name='caminar'] { display: none; }
+    .ui kbd, .ui-hint, .ui-modes [data-name='vuelo'], .ui-modes [data-name='caminar'], .ui-modes [data-name='piloto'] { display: none; }
     .ui button { min-height: 42px; }
 }
 @media (max-width: 700px) {

@@ -1,5 +1,6 @@
 /**
  * stage-report — ¿cabe cada personaje entre los edificios, en su sitio, al llegar por la avenida y en el combate?
+ * Y manejado por la persona: ¿recorre toda la avenida y puede darse la vuelta en cualquier punto?
  *
  * Uso:  node tools/stage-report.mjs
  *
@@ -11,9 +12,10 @@ import CityPlanner from '../src/world/city/layout/CityPlanner.js'
 import plan from '../src/config/cityPlan.js'
 import config from '../src/config/config.js'
 import interaction from '../src/config/interaction.js'
+import GiantWalk from '../src/world/entities/GiantWalk.js'
 import entrancePath from '../src/world/entities/entrancePath.js'
 
-const { buildings } = new CityPlanner(structuredClone(plan), { ...config.camera.presets.hero, aspect: 16 / 9 }).generate()
+const { buildings, avenue } = new CityPlanner(structuredClone(plan), { ...config.camera.presets.hero, aspect: 16 / 9 }).generate()
 const masses = buildings.flatMap((b) => b.masses.map((m) => ({ name: b.name, rect: m.rect, y0: m.y, y1: m.y + m.height })))
 
 // Cuerpos que no se describen bien por alturas: cajas [x0, y0, z0, x1, y1, z1] en fracciones de la altura y con el
@@ -83,4 +85,27 @@ for (const [name, entity] of Object.entries(plan.entities)) {
     failed ||= names.length > 0
     console.log(`${name}: ${names.length ? 'ROZA ' + names.map(([n, d]) => `${n} (${d.toFixed(1)} m)`).join(', ') : `cabe en todo el recorrido; margen lateral en el combate ~${margin.toFixed(1)} m`}`)
 }
+// ── Manejado por la persona (GiantWalk) ──
+const walk = new GiantWalk(plan.entities.jaeger, buildings, GiantWalk.limitsOf(avenue, interaction.combat.clash.jaeger[2]))
+const go = (z, seconds) => {
+    for (let i = 0; i < seconds * 30; i++) walk.update(1 / 30, { x: 0, z, run: true })
+}
+const [north, south] = walk.limits.z
+walk.reset(plan.entities.jaeger.position[0], plan.entities.jaeger.position[2], 0)
+go(-1, 110)
+const reachesEnd = walk.z < north + 5
+go(1, 120)
+const comesBack = walk.z > south - 5
+let [turns, stuck] = [0, 0]
+for (let z = north + 10; z < south; z += 24)
+    for (const x of [-8, 0, 8])
+        for (const yaw of [0, Math.PI]) {
+            if (!walk.fits(x, z, yaw)) continue
+            walk.reset(x, z, yaw)
+            go(yaw ? 1 : -1, 8)
+            turns++
+            if (Math.cos(walk.yaw - yaw) > -0.99) stuck++
+        }
+failed ||= !reachesEnd || !comesBack || stuck > 0
+console.log(`jaeger, manejado: ${reachesEnd && comesBack ? 'recorre' : 'NO RECORRE'} la avenida (${Math.round(south - north)} m) ida y vuelta; ${turns} medias vueltas, ${stuck} atascadas`)
 process.exit(failed ? 1 : 0)

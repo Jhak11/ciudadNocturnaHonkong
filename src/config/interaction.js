@@ -57,6 +57,7 @@ export default {
         orbita: { label: 'Órbita', help: 'Arrastra: girar · Rueda: acercar · Botón derecho: desplazar · Doble clic: enfocar · Clic en un dron: seguirlo' },
         vuelo: { label: 'Vuelo', key: 'F', help: 'Ratón: mirar · WASD: moverse · E/Q: subir y bajar · Shift: ×4 · Rueda: velocidad · Esc: soltar el ratón' },
         caminar: { label: 'A pie', key: 'P', help: 'Ratón: mirar · WASD: caminar · Shift: correr · Espacio: saltar · C: agacharse · L: linterna · Esc: soltar el ratón' },
+        piloto: { label: 'Jaeger', key: 'C', help: 'W: avanzar hacia donde miras · A, S, D: girar hacia ese lado · Ratón: mirar · Shift: correr · Rueda: acercar · C: soltar al Jaeger' },
         dron: { label: 'Dron', key: 'N', help: 'La cámara sigue al dron · N: siguiente dron · Esc: volver a la órbita' }
     },
 
