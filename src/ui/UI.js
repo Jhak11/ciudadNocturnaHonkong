@@ -2,6 +2,7 @@ import './ui.css'
 import data from '../config/interaction.js'
 import daytime from '../config/daytime.js'
 import { levels } from '../config/quality.js'
+import CullingMap from './CullingMap.js'
 
 /** Crea un elemento: h('button', { class: 'x', onclick }, 'texto', hijo…) */
 const h = (tag, props = {}, ...children) => {
@@ -27,7 +28,7 @@ export default class UI {
         this.state = state
         this.actions = actions
         this.locked = false
-        this.root = h('div', { class: 'ui', 'data-loading': true }, this.#status(), this.#corner(), this.#panel(), this.#dock(), this.#curtain(), this.#toasts(), this.#label(), this.#help(), h('div', { class: 'ui-crosshair', 'aria-hidden': 'true' }))
+        this.root = h('div', { class: 'ui', 'data-loading': true }, this.#status(), this.#corner(), this.#panel(), this.#minimap(), this.#dock(), this.#curtain(), this.#toasts(), this.#label(), this.#help(), h('div', { class: 'ui-crosshair', 'aria-hidden': 'true' }))
         document.body.append(this.root)
         this.onChange = () => this.#render()
         state.addEventListener('change', this.onChange)
@@ -76,6 +77,7 @@ export default class UI {
         this.combatButton = h('button', { onclick: () => this.state.toggle('combat') }, 'Combate', key('K'))
         this.entranceButton = h('button', { onclick: () => this.state.toggle('entrance') }, 'Ver caminar', key('J'))
         this.idleButton = h('button', { onclick: () => this.state.toggle('idle') }, 'Animar Kaiju', key('I'))
+        this.minimapButton = h('button', { onclick: () => this.state.toggle('minimap') }, 'Qué ve la cámara', key('V'))
         this.effectButtons = Object.entries(data.effects).map(([name, { label }]) => h('button', { 'data-name': name, onclick: () => this.state.toggle(`fx-${name}`) }, label))
         this.volume = h('input', { type: 'range', min: 0, max: 1, step: 0.05, id: 'ui-volume', oninput: (e) => this.#setVolume(Number(e.target.value)) })
         // No enciende el sonido: ajusta la música aunque aún no suene
@@ -95,6 +97,8 @@ export default class UI {
             h('div', { class: 'ui-grid' }, h('button', { onclick: () => this.actions.bolt() }, 'Relámpago', key('R')), this.blackoutButton, this.combatButton, this.entranceButton, this.idleButton),
             h('h2', { id: 'ui-without' }, 'Ver sin…'),
             h('div', { class: 'ui-grid', role: 'group', 'aria-labelledby': 'ui-without' }, ...this.effectButtons),
+            h('h2', {}, 'Cómo se dibuja'),
+            h('div', { class: 'ui-grid is-one' }, this.minimapButton),
             h('h2', { id: 'ui-quality' }, 'Calidad gráfica'),
             h('div', { class: 'ui-grid is-three', role: 'group', 'aria-labelledby': 'ui-quality' }, ...this.qualityButtons),
             h('h2', {}, h('label', { for: 'ui-volume' }, 'Volumen de ambiente y efectos')),
@@ -102,6 +106,38 @@ export default class UI {
             h('h2', {}, h('label', { for: 'ui-music' }, 'Volumen de la música')),
             this.musicVolume
         )
+    }
+
+    /** Frustum culling en directo: planta de la ciudad, cono de la cámara y recuento. */
+    #minimap() {
+        const { colors } = data.cullingMap
+        const canvas = h('canvas', { role: 'img', 'aria-label': 'Planta de la ciudad con el cono de visión de la cámara' })
+        this.cullingMap = new CullingMap(canvas, data.cullingMap)
+        this.cullingCounts = {}
+        const row = (name, text) => h('div', { style: `--punto: ${colors[name]}` }, h('dt', {}, text), (this.cullingCounts[name] = h('dd')))
+        this.cullingTotal = h('p')
+        return (this.minimap = h(
+            'section',
+            { class: 'ui-minimap', 'aria-label': 'Qué ve la cámara', hidden: true },
+            canvas,
+            h('dl', {}, row('drawn', 'Se dibuja'), row('far', 'En el cono, pero lejos'), row('outside', 'Fuera del cono')),
+            this.cullingTotal,
+            h('p', {}, 'Un punto verde fuera del cono: se dibuja porque otra parte de su grupo sí se ve.')
+        ))
+    }
+
+    /** @param {object} plan  CullingProbe.plan */
+    setCullingPlan(plan) {
+        this.cullingMap.setPlan(plan)
+    }
+
+    /** @param {object} view  CullingProbe.read() */
+    updateCulling(view) {
+        this.cullingMap.draw(view)
+        const { stats } = view
+        for (const [name, node] of Object.entries(this.cullingCounts)) node.textContent = stats[name].toLocaleString('es')
+        const share = stats.totalTriangles ? Math.round((1 - stats.triangles / stats.totalTriangles) * 100) : 0
+        this.cullingTotal.textContent = `Mobiliario: ${share} % de los triángulos ahorrado · ${stats.drawCalls} draw calls`
     }
 
     /** Mover el volumen con el sonido apagado lo enciende: es lo que se espera de un control de volumen. */
@@ -159,7 +195,7 @@ export default class UI {
             'section',
             { class: 'ui-help', role: 'dialog', 'aria-label': 'Ayuda', hidden: true },
             h('h2', {}, 'Cómo explorar la ciudad'),
-            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['O', 'Siguiente fase del día'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
+            h('div', { class: 'ui-columns' }, h('div', {}, ...modes), rows([['1–9', 'Viajar a una vista'], ['P', 'Bajar a caminar'], ['F', 'Vuelo libre'], ['N', 'Seguir al siguiente dron'], ['O', 'Siguiente fase del día'], ['R', 'Relámpago'], ['B', 'Apagón'], ['K', 'Combate'], ['J', 'Ver caminar al Jaeger'], ['I', 'Animar al Kaiju'], ['G', 'Comparar greybox y noche'], ['V', 'Ver qué dibuja la cámara'], ['M', 'Sonido'], ['H', 'Ocultar la interfaz']])),
             this.closeHelp
         ))
     }
@@ -178,6 +214,8 @@ export default class UI {
         press(this.buttons.curtain, s.curtain)
         this.effectButtons.forEach((b) => press(b, !s[`fx-${b.dataset.name}`]))
         this.curtain.hidden = !s.curtain
+        this.minimap.hidden = !s.minimap
+        press(this.minimapButton, s.minimap)
         press(this.cycleButton, s.cycle)
         this.cycleButton.textContent = s.cycle ? 'Detener' : 'Avanzar'
         this.speedButtons.forEach((b) => press(b, Number(b.dataset.name) === s.dayMinutes))

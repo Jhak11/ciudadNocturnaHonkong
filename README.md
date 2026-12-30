@@ -49,6 +49,7 @@ La barra inferior y el panel **Ambiente** lo hacen todo con el ratón; `?` abre 
 | F | Vuelo libre: ratón, WASD, E/Espacio subir, Q/C bajar, Shift ×4, rueda velocidad |
 | N | Seguir al siguiente dron |
 | G | Comparar greybox y noche con una cortina deslizante |
+| V | Minimapa del *frustum culling*: qué mobiliario se dibuja y cuál se descarta según la cámara |
 | J | Ver caminar al Jaeger desde el fondo de la avenida hasta su sitio, con música |
 | I | Animar o congelar al Kaiju (reposo); se activa solo con J y con K |
 | R · B · K · M | Relámpago · apagón · combate (pelea de 24 s y retirada; otra vez K la cancela) · sonido |

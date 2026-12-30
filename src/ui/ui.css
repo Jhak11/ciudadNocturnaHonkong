@@ -46,6 +46,7 @@
 .ui-views,
 .ui-modes,
 .ui-toast,
+.ui-minimap,
 .ui-label,
 .ui-help { background: var(--fondo); border: 1px solid var(--linea); border-radius: 5px; }
 
@@ -61,9 +62,19 @@
 .ui-panel h2:first-child { margin-top: 0; }
 .ui-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .ui-grid.is-three { grid-template-columns: repeat(3, 1fr); }
+.ui-grid.is-one { grid-template-columns: 1fr; }
 .ui-grid button { background: rgba(233, 228, 218, 0.07); }
 .ui-clock { display: block; font-size: 15px; font-variant-numeric: tabular-nums; }
 .ui-panel input { width: 100%; accent-color: var(--ambar); }
+
+/* Minimapa del frustum culling. Se ve también con el ratón capturado: volar es la mejor forma de entenderlo */
+.ui-minimap { position: absolute; top: 76px; left: 16px; width: 286px; padding: 10px; }
+.ui-minimap canvas { display: block; width: 100%; border-radius: 3px; }
+.ui-minimap dl { margin-top: 8px; }
+.ui-minimap dl > div { display: flex; align-items: center; gap: 7px; }
+.ui-minimap dl > div::before { content: ''; width: 9px; height: 9px; border-radius: 2px; background: var(--punto); }
+.ui-minimap dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
+.ui-minimap p { margin-top: 6px; font-size: 12px; color: var(--suave); }
 
 /* La ayuda ocupa su propia línea, encima de los botones */
 .ui-dock::before { content: ''; order: 1; flex-basis: 100%; height: 0; }

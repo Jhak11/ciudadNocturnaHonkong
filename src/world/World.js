@@ -3,6 +3,7 @@ import Environment from './environment/Environment.js'
 import City from './city/City.js'
 import Entity from './entities/Entity.js'
 import ScaleReferences from './helpers/ScaleReferences.js'
+import CullingProbe from './helpers/CullingProbe.js'
 import Reflections from './environment/Reflections.js'
 import Atmosphere from './Atmosphere.js'
 import WalkMap from './WalkMap.js'
@@ -97,6 +98,7 @@ export default class World {
         this.combat = new Combat(this)
         this.entrance = new Entrance(this, this.entities.find((e) => e.params.entrance))
         this.effects = { reflections: true, bloom: true }
+        this.culling = new CullingProbe(this.city)
         const { renderer, camera, sizes } = this.engine
         this.curtain = renderer.curtain = new GreyboxCurtain(renderer.instance, this, camera.instance, sizes)
         this.#setDebug()

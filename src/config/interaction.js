@@ -42,6 +42,17 @@ export default {
         { preset: 'aerea', label: 'Aérea' }
     ],
 
+    // Minimapa del frustum culling (tecla V). bounds: [x0, z0, x1, z1] en metros; rate: veces por segundo
+    cullingMap: {
+        bounds: [-920, -1130, 920, 560],
+        width: 264, // px
+        rate: 10,
+        colors: {
+            sea: '#0d1a24', land: '#20242b', building: '#3b424d', cone: 'rgba(255, 181, 71, 0.13)', camera: '#ffb547',
+            drawn: '#4fe08c', far: '#ffcf5a', outside: '#ff5f57'
+        }
+    },
+
     modes: {
         orbita: { label: 'Órbita', help: 'Arrastra: girar · Rueda: acercar · Botón derecho: desplazar · Doble clic: enfocar · Clic en un dron: seguirlo' },
         vuelo: { label: 'Vuelo', key: 'F', help: 'Ratón: mirar · WASD: moverse · E/Q: subir y bajar · Shift: ×4 · Rueda: velocidad · Esc: soltar el ratón' },

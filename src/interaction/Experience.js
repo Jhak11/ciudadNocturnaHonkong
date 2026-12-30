@@ -18,7 +18,7 @@ export default class Experience {
     constructor(engine) {
         this.engine = engine
         this.camera = engine.camera
-        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', quality: savedQuality(), blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, cycle: false, dayMinutes: daytime.speeds[1], split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
+        this.state = new SceneState({ mode: 'orbita', view: this.camera.view, weather: 'lluvia', quality: savedQuality(), blackout: false, combat: false, entrance: false, idle: false, sound: false, volume: 0.7, musicVolume: data.music.level, panel: false, help: false, hidden: false, curtain: false, minimap: false, cycle: false, dayMinutes: daytime.speeds[1], split: 0.5, ...Object.fromEntries(Object.keys(data.effects).map((name) => [`fx-${name}`, true])) })
         this.ui = new UI(this.state, {
             travel: (preset) => this.camera.travelTo(preset),
             mode: (mode) => this.#setMode(mode),
@@ -89,7 +89,8 @@ export default class Experience {
                 world.curtain.enabled = on
                 if (on) ui.toast('Arrastra la línea: a la izquierda, el greybox de la fase 2')
             },
-            split: (v) => (engine.world.curtain.split = v)
+            split: (v) => (engine.world.curtain.split = v),
+            minimap: () => (this.nextCulling = 0) // que aparezca ya dibujado
         }
         for (const [name, { label, how }] of Object.entries(data.effects)) {
             apply[`fx-${name}`] = (on) => {
@@ -145,6 +146,7 @@ export default class Experience {
             KeyJ: () => state.toggle('entrance'),
             KeyI: () => state.toggle('idle'),
             KeyG: () => state.toggle('curtain'),
+            KeyV: () => state.toggle('minimap'),
             KeyM: () => state.toggle('sound'),
             KeyH: () => state.toggle('hidden'),
             '?': () => state.toggle('help'),
@@ -224,6 +226,17 @@ export default class Experience {
         this.sound.update()
         const { hovered } = this.picker
         if (hovered) this.ui.moveLabel(this.picker.project(hovered.body.position))
+        this.#updateMinimap(time.elapsed)
+    }
+
+    /** Unas pocas veces por segundo: el ojo no necesita más y contar cuesta CPU. */
+    #updateMinimap(elapsed) {
+        if (!this.state.get('minimap') || this.state.get('hidden') || elapsed < this.nextCulling) return
+        this.nextCulling = elapsed + 1 / data.cullingMap.rate
+        const { city, culling } = this.engine.world
+        if (this.cullingLayout !== city.layout) this.ui.setCullingPlan(culling.plan) // ciudad nueva o primera vez
+        this.cullingLayout = city.layout
+        this.ui.updateCulling(culling.read(this.camera.instance))
     }
 
     dispose() {
