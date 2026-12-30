@@ -11,6 +11,7 @@ import { EventDispatcher } from 'three'
  *
  * Eventos: 'resize'
  */
+
 export default class Sizes extends EventDispatcher {
     constructor() {
         super()
